@@ -1,0 +1,130 @@
+# Spec coverage
+
+One row per spec ID declared in
+[`../SPECIFICATIONS.md`](../SPECIFICATIONS.md), mapped to the test(s) that
+cite it. **Status:**
+
+| Status | Meaning |
+| ------ | ------- |
+| `done` | a test cites this ID and passes |
+| `red` | the test exists and fails — the TDD step-3 state, before the code |
+| `TODO` | no test yet |
+| `n/a` | not an assertable behaviour (the `OBS` entries) |
+| `blocked` | needs a decision first; see [`../DECISIONS.md`](../DECISIONS.md) |
+
+Working test-first, a new spec passes through `red` on its way to `done`:
+add the row, write the failing test, then implement. The gate reports `red`
+and `blocked` rows without failing on them.
+
+`bash tests/coverage-gate.sh` enforces the triangle: every declared ID
+appears here, every ID cited from `tests/` is declared, nothing here is
+undeclared, every row marked `done` is really cited by a test, and every
+status is one of the five above. Add a row when you add a spec, in the
+same commit. Test paths are relative to `tests/`.
+
+
+## 1. Top-level workflow (`main.nf`)
+
+| Spec | Behaviour | Test(s) | Status |
+|------|-----------|---------|--------|
+| `WF-01` | `nextflow run main.nf --help` exits 0 and prints the usage block, without requiring `--... | — | TODO |
+| `WF-02` | `main.nf` compiles on every Nextflow release `manifest.nextflowVersion` admits, includi... | — | TODO |
+| `WF-03` | Startup validation aborts before any process runs, with one aggregated `Parameter valid... | — | TODO |
+| `WF-04` | The workflow exits 0 on the happy path and non-zero on any process failure. | — | TODO |
+| `WF-05` | Each sample is processed independently: a failure in one sample's assembly does not alt... | — | TODO |
+
+## 2. Samplesheet (`--input`, `bin/parse_samplesheet.py`)
+
+| Spec | Behaviour | Test(s) | Status |
+|------|-----------|---------|--------|
+| `SS-01` | CSV and TSV are accepted (detected from the header); a header with missing required col... | — | TODO |
+| `SS-02` | `platform` is one of `ont`, `pacbio_clr`, `pacbio_hifi`, `illumina`; any other value is... | — | TODO |
+| `SS-03` | `sample` matches `^[A-Za-z0-9][A-Za-z0-9_.-]*$` (it becomes a file name prefix); duplic... | — | TODO |
+| `SS-04` | `reads_1` must exist; `reads_2` is optional for `illumina` (single-end allowed) and mus... | — | TODO |
+| `SS-05` | A sample has at most one long-read row and at most one short-read row. Two rows with th... | — | TODO |
+| `SS-06` | Biosample guard. Two rows combined under one `sample` must carry the same non-empty `bi... | — | TODO |
+| `SS-07` | `genetic_code`, when given, is an integer of the NCBI translation tables; invalid value... | — | TODO |
+| `SS-08` | The parser's normalised output (one row per sample, platform-resolved) is byte-identica... | — | TODO |
+
+## 3. Parameter surface
+
+| Spec | Behaviour | Test(s) | Status |
+|------|-----------|---------|--------|
+| `PRM-01` | An undeclared parameter aborts at startup, with the nearest declared name suggested whe... | — | TODO |
+| `PRM-02` | The list of known parameters matches the parameters declared in `nextflow.config` and `... | — | TODO |
+| `PRM-03` | Every parameter `main.nf` reads has a default in `nextflow.config`; a default run emits... | — | TODO |
+| `PRM-04` | Booleans given on the command line as strings (`'true'`/`'false'`) are coerced; any oth... | — | TODO |
+| `PRM-05` | `--mitos_refdata` is required unless `--skip_annotation` is set; the path must exist (d... | — | TODO |
+| `PRM-06` | `--outdir` is required. | — | TODO |
+
+## 4. Platform dispatch (`conf/platforms.config`)
+
+| Spec | Behaviour | Test(s) | Status |
+|------|-----------|---------|--------|
+| `PLT-01` | Every platform in SS-02 has a complete entry in `conf/platforms.config`: read-mapping p... | — | TODO |
+| `PLT-02` | The per-platform values are overridable from the command line (`--assemblers`, `--polis... | — | TODO |
+| `PLT-03` | Under `-stub-run`, each platform drives exactly the processes its entry names (checked... | — | TODO |
+| `PLT-04` | An assembler name not implemented by a module is rejected at startup, listing the valid... | — | TODO |
+
+## 5. Reproducibility
+
+| Spec | Behaviour | Test(s) | Status |
+|------|-----------|---------|--------|
+| `RPR-01` | `--seed` is a non-negative integer, default `1`; anything else is rejected at startup. | — | TODO |
+| `RPR-02` | Seed propagation. Under `-stub-run --seed 42`, the `.command.sh` of every process wrapp... | — | TODO |
+| `RPR-03` | Flye runs with `--deterministic` by default; `--flye_deterministic false` removes it (d... | — | TODO |
+| `RPR-04` | Outputs whose record order depends on the thread count (minimap2 PAF/SAM, DIAMOND tabul... | — | TODO |
+| `RPR-05` | Two runs of `-profile demo` with the same seed produce byte-identical final mitogenome... | — | TODO |
+| `RPR-06` | Tools that remain non-deterministic at fixed seed and threads are listed in `OBS` with... | — | TODO |
+| `RPR-07` | The seed used is written to `pipeline_info/params.json` and to the run summary printed... | — | TODO |
+
+## 6. Environments
+
+| Spec | Behaviour | Test(s) | Status |
+|------|-----------|---------|--------|
+| `ENV-01` | Every module that runs an external tool declares its own environment file with exact ve... | — | TODO |
+| `ENV-02` | medaka, MITOS2 and devider each live in an environment that contains no other assembler... | — | TODO |
+| `ENV-03` | The tool versions installed by CI equal the module pins (drift guard). | — | TODO |
+
+## 7. Provenance
+
+| Spec | Behaviour | Test(s) | Status |
+|------|-----------|---------|--------|
+| `PRV-01` | `pipeline_info/software_versions.yml` lists every tool that ran, with its version, grou... | — | TODO |
+| `PRV-02` | `pipeline_info/params.json` holds the resolved parameters, including per-platform value... | — | TODO |
+| `PRV-03` | Execution report, timeline, trace and DAG are written under `pipeline_info/`, also unde... | — | TODO |
+
+## 8. Output layout
+
+| Spec | Behaviour | Test(s) | Status |
+|------|-----------|---------|--------|
+| `OUT-01` | All results land under `--outdir`; nothing is written beside the input reads. | — | TODO |
+| `OUT-02` | Per-sample results sit in `<outdir>/<sample>/` with fixed sub-directories (to be listed... | — | TODO |
+| `OUT-03` | `--publish_mode` accepts `copy`, `link`, `symlink`, `rellink`; default `copy`. | — | TODO |
+
+## 9. Profiles
+
+| Spec | Behaviour | Test(s) | Status |
+|------|-----------|---------|--------|
+| `CLU-01` | `-profile docker`, `podman`, `apptainer`, `singularity` and `conda` each resolve (`next... | — | TODO |
+| `CLU-02` | The cluster profiles vendored from nf-pore2taxa resolve on the oldest supported and the... | — | TODO |
+
+## 10. Stub run and demo
+
+| Spec | Behaviour | Test(s) | Status |
+|------|-----------|---------|--------|
+| `STB-01` | Every process that invokes an external tool declares a `stub:`. Exempt: pure standard-l... | — | TODO |
+| `STB-02` | `nextflow run main.nf -profile demo -stub-run` completes with every external tool shado... | — | TODO |
+| `STB-03` | No process reaches a real tool, checked independently of the exit status. | — | TODO |
+| `STB-04` | The declared outputs are published under the stub run (structure only). | — | TODO |
+| `STB-05` | A four-row samplesheet (one per platform) plus one long+short pair runs under `-stub-ru... | — | TODO |
+| `DEM-01` | `nextflow run main.nf -profile demo,<engine> --mitos_refdata <path>` runs from a fresh... | — | TODO |
+| `DEM-02` | The demo dataset is committed, synthetic and built by `assets/demo/make_demo.sh` with a... | — | TODO |
+| `DEM-03` | Re-running `make_demo.sh` reproduces the committed files byte for byte. | — | TODO |
+| `DEM-04` | The demo completes in under 10 minutes on 4 CPUs / 8 GB RAM. | — | TODO |
+| `DEM-05` | On the demo, the NUMT-like reads are excluded from polishing (structural check on the p... | — | TODO |
+
+## 11. Out of scope (will not be tested)
+
+| Spec | Behaviour | Test(s) | Status |
+|------|-----------|---------|--------|

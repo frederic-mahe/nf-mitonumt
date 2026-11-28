@@ -1,0 +1,7 @@
+# shellcheck configuration for nf-mitonumt.
+#
+# Resolve `# shellcheck source=...` directives relative to each script's
+# directory, and let shellcheck follow them, so sourced helpers are
+# analysed instead of reported as SC1091.
+source-path=SCRIPTDIR
+external-sources=true
