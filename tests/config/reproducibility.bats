@@ -32,7 +32,7 @@ setup_file() {
             -stub-run -work-dir "${SHARED}/work" \
             --input "${SHEETS}/all_platforms.csv" --outdir "${SHARED}/out" \
             --mitos_refdata "${FIXTURES}/mitos_refdata" --seed 42 \
-            > "${SHARED}/log" 2>&1) || true
+            > "${SHARED}/log" 2>&1 ; echo $? > "${SHARED}/status")
     fi
 }
 
@@ -60,8 +60,7 @@ command_files() {
 # ------------------------------------------------------------------ RPR-02
 
 @test "RPR-02a the shared --seed 42 stub run succeeded" {
-    run grep -c 'SUCCESS\|Succeeded' "${SHARED}/log"
-    [ "${output}" -ge 1 ] || { cat "${SHARED}/log"; return 1; }
+    [ "$(cat "${SHARED}/status")" = "0" ] || { cat "${SHARED}/log"; return 1; }
 }
 
 @test "RPR-02b every task of every seeded process carries the seed" {

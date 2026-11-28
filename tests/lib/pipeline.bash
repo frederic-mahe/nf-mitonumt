@@ -62,3 +62,10 @@ some_process_ran() {
 nf_flat() {
     (cd "${REPO_ROOT}" && nextflow config -flat "$@" 2> /dev/null)
 }
+
+# nextflow config -properties: one "a.b.c=value" line per leaf, nested maps
+# included, in the same format on 25.10 and 26.x (-flat prints a nested map
+# whole, on one line, up to 25.10).
+nf_props() {
+    (cd "${REPO_ROOT}" && nextflow config -properties "$@" 2> /dev/null)
+}

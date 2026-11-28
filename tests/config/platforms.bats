@@ -38,7 +38,7 @@ required_keys() {
 
 # A value of the resolved per-platform table: config_value ont polisher
 config_value() {
-    nf_flat | sed -nE "s/^params\.platforms\.${1}\.${2} = (.*)$/\1/p"
+    nf_props | sed -nE "s/^params\.platforms\.${1}\.${2}=(.*)$/\1/p"
 }
 
 # The processes a stub run launched, one "NAME COUNT" line each, sorted:
@@ -94,12 +94,12 @@ expected_for() {
 # ------------------------------------------------------------------ PLT-01
 
 @test "PLT-01a every platform of SS-02 has every key in conf/platforms.config" {
-    local flat
-    flat="$(nf_flat)"
+    local props
+    props="$(nf_props)"
     local platform key
     for platform in $(ss02_platforms) ; do
         for key in $(required_keys) ; do
-            grep -qE "^params\.platforms\.${platform}\.${key}( |\.)" <<< "${flat}" || {
+            grep -qE "^params\.platforms\.${platform}\.${key}(=|\.)" <<< "${props}" || {
                 echo "platform ${platform} lacks ${key}"; return 1
             }
         done
@@ -108,7 +108,7 @@ expected_for() {
 
 @test "PLT-01b conf/platforms.config holds no platform SS-02 rejects" {
     local configured
-    configured="$(nf_flat | sed -nE 's/^params\.platforms\.([a-z_]+)\..*/\1/p' | sort -u)"
+    configured="$(nf_props | sed -nE 's/^params\.platforms\.([a-z_]+)\..*/\1/p' | sort -u)"
     [ "${configured}" = "$(ss02_platforms | sort)" ]
 }
 
