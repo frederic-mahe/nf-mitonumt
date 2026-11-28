@@ -1,0 +1,6 @@
+name: autocycler_consensus
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - autocycler=0.8.1

@@ -1,0 +1,6 @@
+name: canu_assemble
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - canu=2.3

@@ -27,9 +27,9 @@ same commit. Test paths are relative to `tests/`.
 
 | Spec | Behaviour | Test(s) | Status |
 |------|-----------|---------|--------|
-| `WF-01` | `nextflow run main.nf --help` exits 0 and prints the usage block, without requiring `--... | — | TODO |
-| `WF-02` | `main.nf` compiles on every Nextflow release `manifest.nextflowVersion` admits, includi... | — | TODO |
-| `WF-03` | Startup validation aborts before any process runs, with one aggregated `Parameter valid... | — | TODO |
+| `WF-01` | `nextflow run main.nf --help` exits 0 and prints the usage block, without requiring `--... | `config/help.bats` | done |
+| `WF-02` | `main.nf` compiles on every Nextflow release `manifest.nextflowVersion` admits, includi... | `config/compile.bats` | done |
+| `WF-03` | Startup validation aborts before any process runs, with one aggregated `Parameter valid... | `config/params.bats` | done |
 | `WF-04` | The workflow exits 0 on the happy path and non-zero on any process failure. | — | TODO |
 | `WF-05` | Each sample is processed independently: a failure in one sample's assembly does not alt... | — | TODO |
 
@@ -42,20 +42,20 @@ same commit. Test paths are relative to `tests/`.
 | `SS-03` | `sample` matches `^[A-Za-z0-9][A-Za-z0-9_.-]*$` (it becomes a file name prefix); duplic... | `python/test_parse_samplesheet.py` | done |
 | `SS-04` | `reads_1` must exist; `reads_2` is optional for `illumina` (single-end allowed) and mus... | `python/test_parse_samplesheet.py` | done |
 | `SS-05` | A sample has at most one long-read row and at most one short-read row. Two rows with th... | `python/test_parse_samplesheet.py` | done |
-| `SS-06` | Biosample guard. Two rows combined under one `sample` must carry the same non-empty `bi... | `python/test_parse_samplesheet.py` | done |
-| `SS-07` | `genetic_code`, when given, is an integer of the NCBI translation tables; invalid value... | `python/test_parse_samplesheet.py` | done |
+| `SS-06` | Biosample guard. Two rows combined under one `sample` must carry the same non-empty `bi... | `python/test_parse_samplesheet.py`, `config/params.bats` | done |
+| `SS-07` | `genetic_code`, when given, is an integer of the NCBI translation tables; invalid value... | `python/test_parse_samplesheet.py`, `config/params.bats` | done |
 | `SS-08` | The parser's normalised output (one row per sample, platform-resolved) is byte-identica... | `python/test_parse_samplesheet.py` | done |
 
 ## 3. Parameter surface
 
 | Spec | Behaviour | Test(s) | Status |
 |------|-----------|---------|--------|
-| `PRM-01` | An undeclared parameter aborts at startup, with the nearest declared name suggested whe... | — | TODO |
-| `PRM-02` | The list of known parameters matches the parameters declared in `nextflow.config` and `... | — | TODO |
-| `PRM-03` | Every parameter `main.nf` reads has a default in `nextflow.config`; a default run emits... | — | TODO |
-| `PRM-04` | Booleans given on the command line as strings (`'true'`/`'false'`) are coerced; any oth... | — | TODO |
-| `PRM-05` | `--mitos_refdata` is required unless `--skip_annotation` is set; the path must exist (d... | — | TODO |
-| `PRM-06` | `--outdir` is required. | — | TODO |
+| `PRM-01` | An undeclared parameter aborts at startup, with the nearest declared name suggested whe... | `config/params.bats` | done |
+| `PRM-02` | The list of known parameters matches the parameters declared in `nextflow.config` and `... | `config/known_params.bats` | done |
+| `PRM-03` | Every parameter `main.nf` reads has a default in `nextflow.config`; a default run emits... | `config/declared_params.bats` | done |
+| `PRM-04` | Booleans given on the command line as strings (`'true'`/`'false'`) are coerced; any oth... | `config/params.bats` | done |
+| `PRM-05` | `--mitos_refdata` is required unless `--skip_annotation` is set; the path must exist (d... | `config/params.bats` | done |
+| `PRM-06` | `--outdir` is required. | `config/params.bats` | done |
 
 ## 4. Platform dispatch (`conf/platforms.config`)
 
@@ -70,7 +70,7 @@ same commit. Test paths are relative to `tests/`.
 
 | Spec | Behaviour | Test(s) | Status |
 |------|-----------|---------|--------|
-| `RPR-01` | `--seed` is a non-negative integer, default `1`; anything else is rejected at startup. | — | TODO |
+| `RPR-01` | `--seed` is a non-negative integer, default `1`; anything else is rejected at startup. | `config/params.bats` | done |
 | `RPR-02` | Seed propagation. Under `-stub-run --seed 42`, the `.command.sh` of every process wrapp... | — | TODO |
 | `RPR-03` | Flye runs with `--deterministic` by default; `--flye_deterministic false` removes it (d... | — | TODO |
 | `RPR-04` | Outputs whose record order depends on the thread count (minimap2 PAF/SAM, DIAMOND tabul... | — | TODO |
@@ -90,7 +90,7 @@ same commit. Test paths are relative to `tests/`.
 
 | Spec | Behaviour | Test(s) | Status |
 |------|-----------|---------|--------|
-| `PRV-01` | `pipeline_info/software_versions.yml` lists every tool that ran, with its version, grou... | — | TODO |
+| `PRV-01` | `pipeline_info/software_versions.yml` lists every tool that ran, with its version, grou... | `python/test_collect_versions.py`, `config/provenance.bats` | red |
 | `PRV-02` | `pipeline_info/params.json` holds the resolved parameters, including per-platform value... | — | TODO |
 | `PRV-03` | Execution report, timeline, trace and DAG are written under `pipeline_info/`, also unde... | — | TODO |
 
@@ -100,7 +100,7 @@ same commit. Test paths are relative to `tests/`.
 |------|-----------|---------|--------|
 | `OUT-01` | All results land under `--outdir`; nothing is written beside the input reads. | — | TODO |
 | `OUT-02` | Per-sample results sit in `<outdir>/<sample>/` with fixed sub-directories (to be listed... | — | TODO |
-| `OUT-03` | `--publish_mode` accepts `copy`, `link`, `symlink`, `rellink`; default `copy`. | — | TODO |
+| `OUT-03` | `--publish_mode` accepts `copy`, `link`, `symlink`, `rellink`; default `copy`. | `config/params.bats` | done |
 
 ## 9. Profiles
 
