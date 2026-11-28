@@ -44,6 +44,8 @@ nf_valid() {
 # True when no process was launched. With -ansi-log false, Nextflow prints
 # one line per task: "[xx/xxxxxx] Submitted process > NAME" up to 25.10,
 # "[PROCESS xx/xxxxxx] NAME" from 26.04 on.
+# ${output} is set by bats' `run`, which shellcheck cannot see.
+# shellcheck disable=SC2154
 no_process_ran() {
     [[ "${output}" != *"Submitted process"* ]] \
         && [[ "${output}" != *"Cached process"* ]] \

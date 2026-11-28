@@ -24,7 +24,8 @@ setup() {
 
 @test "WF-02b the entry workflow holds no return statement" {
     # Nextflow 26.10's strict parser rejects `return` in a workflow body
-    # (nf-pore2taxa WF-18). Coarse on purpose: a false alarm is cheap.
+    # (a defect nf-pore2taxa shipped once). Coarse on purpose: a false alarm
+    # is cheap.
     run awk '
         /^workflow[[:space:]]*\{/ { inside = 1; next }
         inside && /^\}/            { inside = 0 }
