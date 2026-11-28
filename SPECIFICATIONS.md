@@ -186,3 +186,70 @@ defaults to `--genetic_code`).
   only; manual smoke test at the adopting site).
 - Acceptance on private or large real datasets: `tests/acceptance/`,
   run by hand, never in CI.
+
+
+## 12. M1 — ONT path (draft, 2026-11-29, awaiting review)
+
+> **Draft written overnight by Claude for the developer's review.**
+> Derived from the Magnan proposal §4.0–§4.4 and §11.2, and from the
+> F192 analysis (§8, §8b). Each choice the proposal leaves open is a
+> `Dxx` entry in [`DECISIONS.md`](DECISIONS.md) (D13–D19), marked
+> `proposed`. The IDs below are implemented on the M1 `tmp_*` branch,
+> which is pushed but **not merged into `dev`**.
+
+The ONT path, per sample: filter reads (QC) → recruit candidate mito
+reads (RCR) → assemble the candidates (ASM, the M0 subworkflow) → select
+the NUMT-free polishing reads (POL) → polish → rotate (FIN) → annotate
+(ANN). Platforms other than ONT keep their M0 read handling until M2: each
+entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
+`chopper` or `none`; `recruit`: true or false; D13, D14).
+
+### 12.1 Read QC and filtering
+
+| ID    | Specification |
+| ----- | ------------- |
+| QC-01 | Reads of a platform whose `preprocess.filter` is `chopper` (ONT) are filtered with `chopper -q <min_read_quality> -l <min_read_length>`; defaults `10` and `300` (§4.0), overridable by `--min_read_quality` / `--min_read_length`. No maximum length is applied. |
+| QC-02 | `nanoq` statistics (reads, bases, N50, mean quality) of the reads before and after filtering are published to `<outdir>/<sample>/qc/` (`<sample>.raw.nanoq.txt`, `<sample>.filtered.nanoq.txt`): the denominators of the read-class report (M3). |
+| QC-03 | `--min_read_quality` is a non-negative number and `--min_read_length` a positive integer; anything else is rejected at startup. |
+
+### 12.2 Recruitment of candidate mito reads
+
+| ID     | Specification |
+| ------ | ------------- |
+| RCR-01 | **Protein bait** (R1 of §4.1; R3 is not in M1, D18). The filtered reads are searched with `diamond blastx --long-reads` against the bait proteins: `assets/baits/hymenoptera_mito_proteins.faa.gz` by default, `--bait_proteins <faa>` to override (D06). The DIAMOND table is sorted before use (RPR-04). |
+| RCR-02 | **Nucleotide bait (optional).** When `--bait_nucleotides <fasta>` is given, the filtered reads are also mapped with `minimap2 -x <mapping_preset> --secondary=no`; its PAF is sorted before use. Without it, the step does not run. |
+| RCR-03 | The candidate read set is the union of the read IDs hit by the baits, computed by `bin/merge_read_ids.py`: sorted, unique, byte-identical for the same inputs whatever their line order; a per-bait and overlap count table is published in `qc/` (`<sample>.recruitment.tsv`). |
+| RCR-04 | On a platform whose `preprocess.recruit` is true (the long-read platforms; D14), only the candidate reads go to the assemblers; the full filtered read set goes to polishing-read selection (POL-01), so reads the baits missed (control region) can still polish. |
+| RCR-05 | `--bait_proteins` and `--bait_nucleotides` must exist when given; the shipped default is checked by a test to be a protein FASTA with the 13 PCGs named `>ACCESSION|gene|PROTEIN_ID`, rebuilt by `assets/baits/build_baits.py` from the committed accession list. |
+
+### 12.3 Assembly
+
+| ID     | Specification |
+| ------ | ------------- |
+| ASM-01 | Arm B of §4.2 is the M0 `ASSEMBLE` subworkflow run on the candidate reads (RCR-04): subsets, the platform's assemblers, Autocycler consensus. Arm A (Flye `--meta` on all reads) and the re-recruitment iteration are not in M1 (D15). |
+
+### 12.4 NUMT-aware polishing
+
+| ID     | Specification |
+| ------ | ------------- |
+| POL-01 | **Selection rule** (D17). `bin/select_polish_reads.py` reads the PAF of all filtered reads against the doubled draft (POL-04). Per read, it keeps the primary hit with the most matches; identity = matches / alignment block length (PAF columns 10/11); aligned fraction = (query end − query start) / read length. A read polishes when identity ≥ `polish_min_identity` (per platform, PLT-01) **and** aligned fraction ≥ `--polish_min_aligned_fraction` (default `0.8`, §8b). |
+| POL-02 | Every read in the PAF gets one row of `<sample>.polish_reads.tsv` (read, length, aligned_bp, aligned_fraction, matches, identity, class), class being `polish`, `low_identity` (NUMT-like: aligned fraction passes, identity fails), `partial` (identity passes, fraction fails) or `low_identity_partial`. Rows are sorted by read ID; the file is published in `<outdir>/<sample>/polish/`. |
+| POL-03 | The selection is deterministic: the same PAF lines in any order give byte-identical outputs. |
+| POL-04 | The draft is doubled (two copies, end to end) by `bin/double_sequence.py` before the selection mapping, so reads that cross the circle junction align over their whole length. |
+| POL-05 | The polisher (Medaka, Racon; Polypolish for Illumina) receives only the selected reads, extracted with `seqkit grep` (D19). |
+| POL-06 | `--polish_min_aligned_fraction` is a number in (0, 1]; anything else is rejected at startup. |
+
+### 12.5 Rotation
+
+| ID     | Specification |
+| ------ | ------------- |
+| FIN-01 | The polished mitogenome (rotation after polishing, to *cox1*: D16) is searched with `diamond blastx` against the bait proteins, and `bin/rotate_mitogenome.py` rotates it so that the best *cox1* hit starts at position 1 on the forward strand (reverse-complementing the sequence when the hit is on the minus strand). The start is the hit's query start, moved back by the unaligned protein N-terminus (3 × (subject start − 1)). |
+| FIN-02 | Rotation only rotates and reverse-complements: the output has the input's length and, as a circle, the same sequence (checked byte-for-byte after undoing the rotation). |
+| FIN-03 | With no *cox1* hit, the sequence is published unrotated and a warning names the sample; the run does not fail. |
+
+### 12.6 Annotation
+
+| ID     | Specification |
+| ------ | ------------- |
+| ANN-01 | MITOS2 runs on the final mitogenome with the sample's genetic code (`-c`) and the `--mitos_refdata` directory as its reference set (`-R . -r <basename>`, so `--mitos_refdata /path/refseq89m` selects `refseq89m`); its outputs are published in `<outdir>/<sample>/annotation/mitos2/`. |
+| ANN-02 | tRNAscan-SE 2 runs in organellar mode (`-O`) on the final mitogenome, as the second opinion on tRNAs (§4.4); output in `<outdir>/<sample>/annotation/trnascan/`. It does not run with `--skip_annotation`. |

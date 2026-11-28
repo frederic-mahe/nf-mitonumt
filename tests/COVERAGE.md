@@ -128,3 +128,28 @@ same commit. Test paths are relative to `tests/`.
 
 | Spec | Behaviour | Test(s) | Status |
 |------|-----------|---------|--------|
+
+## 12. M1 — ONT path (draft, awaiting review)
+
+| Spec | Behaviour | Test(s) | Status |
+|------|-----------|---------|--------|
+| `QC-01` | Reads of a platform whose `preprocess.filter` is `chopper` (ONT) are filtered with `cho... | `config/qc.bats` | red |
+| `QC-02` | `nanoq` statistics (reads, bases, N50, mean quality) of the reads before and after filt... | `config/qc.bats` | red |
+| `QC-03` | `--min_read_quality` is a non-negative number and `--min_read_length` a positive intege... | `config/qc.bats` | red |
+| `RCR-01` | Protein bait (R1 of §4.1; R3 is not in M1, D18). The filtered reads are searched with `... | `config/recruitment.bats` | red |
+| `RCR-02` | Nucleotide bait (optional). When `--bait_nucleotides <fasta>` is given, the filtered re... | `config/recruitment.bats` | red |
+| `RCR-03` | The candidate read set is the union of the read IDs hit by the baits, computed by `bin/... | `python/test_merge_read_ids.py` | done |
+| `RCR-04` | On a platform whose `preprocess.recruit` is true (the long-read platforms; D14), only t... | `config/recruitment.bats` | red |
+| `RCR-05` | `--bait_proteins` and `--bait_nucleotides` must exist when given; the shipped default i... | `python/test_baits.py`, `config/recruitment.bats` | red |
+| `ASM-01` | Arm B of §4.2 is the M0 `ASSEMBLE` subworkflow run on the candidate reads (RCR-04): sub... | `config/recruitment.bats` | red |
+| `POL-01` | Selection rule (D17). `bin/select_polish_reads.py` reads the PAF of all filtered reads ... | `python/test_select_polish_reads.py` | done |
+| `POL-02` | Every read in the PAF gets one row of `<sample>.polish_reads.tsv` (read, length, aligne... | `python/test_select_polish_reads.py` | done |
+| `POL-03` | The selection is deterministic: the same PAF lines in any order give byte-identical out... | `python/test_select_polish_reads.py` | done |
+| `POL-04` | The draft is doubled (two copies, end to end) by `bin/double_sequence.py` before the se... | `python/test_double_sequence.py`, `config/polishing.bats` | red |
+| `POL-05` | The polisher (Medaka, Racon; Polypolish for Illumina) receives only the selected reads,... | `config/polishing.bats` | red |
+| `POL-06` | `--polish_min_aligned_fraction` is a number in (0, 1]; anything else is rejected at sta... | `config/polishing.bats` | red |
+| `FIN-01` | The polished mitogenome (rotation after polishing, to *cox1*: D16) is searched with `di... | `python/test_rotate_mitogenome.py`, `config/rotation.bats` | red |
+| `FIN-02` | Rotation only rotates and reverse-complements: the output has the input's length and, a... | `python/test_rotate_mitogenome.py` | done |
+| `FIN-03` | With no *cox1* hit, the sequence is published unrotated and a warning names the sample;... | `python/test_rotate_mitogenome.py`, `config/rotation.bats` | red |
+| `ANN-01` | MITOS2 runs on the final mitogenome with the sample's genetic code (`-c`) and the `--mi... | `config/annotation.bats` | red |
+| `ANN-02` | tRNAscan-SE 2 runs in organellar mode (`-O`) on the final mitogenome, as the second opi... | `config/annotation.bats` | red |
