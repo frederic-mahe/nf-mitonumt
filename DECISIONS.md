@@ -205,3 +205,92 @@ overriding"; (b) reject an override that names a tool not suitable for a
 platform present in the samplesheet (needs a compatibility table in
 `conf/platforms.config`); (c) per-platform overrides
 (`--ont_assemblers` …).
+
+## M1 draft decisions (2026-11-29, overnight, awaiting review)
+
+The developer asked for M1 to proceed autonomously overnight. Every
+choice below was made by Claude where SPECIFICATIONS.md and the Magnan
+proposal leave the behaviour open; each is `proposed` until the developer
+confirms it. The M1 IDs (SPECIFICATIONS.md §12) rest on them.
+
+## D13 — Where the per-platform read handling lives
+
+**Affects:** `QC-01`, `RCR-04`, `PLT-01`
+**Status:** `proposed`
+
+A `preprocess` map in each entry of `conf/platforms.config`
+(`filter`: `chopper` | `none`; `recruit`: true | false), checked at
+startup on its own, like `suitable` (D12). Not added to `platform_keys()`
+because that would change the message the reviewed `PLT-01d` test pins.
+ONT filters with chopper; CLR, HiFi and Illumina keep `none` until M2
+(§11.2 wants a length filter for CLR and fastp for short reads). The
+chopper cut-offs are global parameters (`--min_read_quality 10`,
+`--min_read_length 300`), not per platform.
+
+## D14 — Which platforms recruit before assembly
+
+**Affects:** `RCR-04`
+**Status:** `proposed`
+
+The three long-read platforms recruit (§11.2: "same" for all); Illumina
+does not in M1, because GetOrganelle seeds and extends from its own
+`animal_mt` database, and DIAMOND blastx on tens of Gb of short reads is
+costly. To revisit in M2 with the *kohli* WGS.
+
+## D15 — Arm A and the re-recruitment iteration
+
+**Affects:** `ASM-01`
+**Status:** `proposed`
+
+M1 implements Arm B of §4.2 only (candidates → subsets → assemblers →
+Autocycler), which the M0 subworkflow already wires. Arm A (Flye `--meta`
+on all reads, with a mito-contig selection script) and the iteration
+(remap all reads to the draft, reassemble once) are left out of M1:
+both need real runs to specify (contig selection thresholds, stopping
+rule). The polishing step already maps all filtered reads, so reads the
+baits miss still polish.
+
+## D16 — Rotation: target, method, order
+
+**Affects:** `FIN-01`..`FIN-03`
+**Status:** `proposed`
+
+Rotate to *cox1* (§4.4 offers trnI or cox1; §11.2 says cox1), found by
+DIAMOND blastx of the polished sequence on the same bait proteins as
+recruitment (no new database), after polishing. The §4.3 advice to
+polish a rotated or doubled copy, so the junction is not a contig edge,
+is not in M1: Medaka and Racon still see the draft's own junction.
+
+## D17 — Identity and aligned-fraction definitions
+
+**Affects:** `POL-01`
+**Status:** `proposed`
+
+As in the F192 analysis (`final/read_best.tsv`, §8b): per read the
+primary hit with the most matches; identity = PAF matches / block length
+(gaps count against it); aligned fraction = query span / read length,
+≥ 0.8 by default (`--polish_min_aligned_fraction`). Cut-offs are compared
+exactly (fractions), inclusive.
+
+## D18 — The third bait (R3)
+
+**Affects:** `RCR-*`
+**Status:** `proposed`
+
+§4.1 names MitoGeneExtractor as R3, §11.2 a k-mer depth bait; neither is
+in M1. R1 (DIAMOND, protein) and R2 (minimap2, nucleotide, optional
+`--bait_nucleotides`, no default) are. The default bait set is the 252
+RefSeq Hymenoptera mitogenomes listed on 2026-11-28 (3,274 proteins); the
+*O. biroi* demo genome (NC_137528.1) is not among them (the RefSeq query
+`complete genome[title]` misses it), so the demo does not recruit with
+its own proteins.
+
+## D19 — Read extraction and files between steps
+
+**Affects:** `RCR-04`, `POL-05`
+**Status:** `proposed`
+
+Our scripts write read IDs; `seqkit grep` (one module, two aliases)
+extracts the reads, so each `bin/` script makes one decision. Reads
+between steps are gzipped with `gzip -n` (no time stamp), so files are
+byte-identical across runs.

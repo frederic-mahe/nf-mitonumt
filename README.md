@@ -4,12 +4,13 @@ Extract, assemble, polish and annotate animal mitogenomes from
 whole-genome reads (Nanopore, PacBio CLR/HiFi, Illumina), keeping
 NUMT-like reads out of the consensus.
 
-> **Status: milestone M0 (skeleton).** The samplesheet, the parameters,
-> the per-platform dispatch, the provenance files and the output layout
-> are in place and tested, but the steps that run third-party tools have
-> not been validated on real data yet: a run produces placeholder files
-> under `-stub-run` only. Real assemblies come with M1 (Nanopore), M2
-> (PacBio, Illumina, short-read polishing). Do not use for analyses yet.
+> **Status: milestone M1 (Nanopore path) in progress.** Read filtering,
+> recruitment of candidate mito reads, assembly, NUMT-aware polishing,
+> rotation and annotation are wired and tested under `-stub-run`; the
+> polishing-read selection is also checked on the demo reads with a real
+> aligner. The full chain has not been validated on real data yet, and
+> PacBio, Illumina and short-read polishing come with M2. Do not use for
+> analyses yet.
 
 
 ## Install
@@ -85,7 +86,11 @@ refused unless `--force_combine` is given.
 |---|---|---|
 | `--seed` | 1 | seed given to every tool that takes one |
 | `--flye_deterministic` | true | Flye `--deterministic` |
-| `--skip_annotation` | false | no MITOS2 (then `--mitos_refdata` is not needed) |
+| `--skip_annotation` | false | no MITOS2 nor tRNAscan-SE (then `--mitos_refdata` is not needed) |
+| `--min_read_quality`, `--min_read_length` | 10, 300 | Nanopore read filter (chopper); no maximum length |
+| `--bait_proteins` | Hymenoptera set | mitochondrial proteins used to recruit candidate reads and to find *cox1*; give your own for other taxa (`assets/baits/build_baits.py` builds one from RefSeq) |
+| `--bait_nucleotides` | none | optional related mitogenomes (FASTA), a second recruitment bait |
+| `--polish_min_aligned_fraction` | 0.8 | a read polishes only if it aligns over this fraction of its length (and above the platform's identity cut-off) |
 | `--assemblers`, `--polisher`, `--mapping_preset`, `--polish_min_identity` | per platform | override the per-platform settings of `conf/platforms.config`, for every sample of the run; the run stops at startup if the value does not suit a platform in the samplesheet (e.g. `--assemblers flye` with an Illumina sample) |
 | `--publish_mode` | copy | or `link`, `symlink`, `rellink` |
 | `--max_cpus`, `--max_memory`, `--max_time` | this machine | ceiling on any single step |
@@ -106,8 +111,14 @@ provided. `slurm` and the site profiles `abims`, `genotoul`, `ifb_core`,
 ```
 results/
 ├── <sample>/
-│   ├── <sample>.mitogenome.fa     final mitogenome
-│   └── annotation/                MITOS2 output
+│   ├── <sample>.mitogenome.fa     final mitogenome, rotated to start at cox1
+│   ├── qc/                        read statistics before/after filtering,
+│   │                              recruitment counts per bait
+│   ├── polish/                    per-read table: identity, aligned fraction,
+│   │                              class (polish / low_identity = NUMT-like / partial)
+│   └── annotation/
+│       ├── mitos2/                MITOS2 output
+│       └── trnascan/              tRNAscan-SE (organellar mode)
 └── pipeline_info/
     ├── params.json                parameters used, per-platform values included
     ├── software_versions.yml      every tool that ran, by step

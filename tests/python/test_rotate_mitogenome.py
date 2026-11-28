@@ -53,7 +53,7 @@ def test_fin01a_plus_strand_hit_moves_cox1_to_position_1(
     assert result.returncode == 0, result.stderr
     assert output_sequence(result) == seq[300:] + seq[:300]
     assert result.stdout.startswith(">s1 rotated=cox1 strand=+ start=301 "
-                                    "length=1000\n")
+                                    "length=1000 source=contig_1\n")
 
 
 def test_fin01b_missing_protein_n_terminus_is_added_back(
@@ -132,7 +132,8 @@ def test_fin03_no_cox1_hit_leaves_the_sequence_unrotated(
     result = run(tmp_path, seq, hit(1, 300, gene="nad1"))
     assert result.returncode == 0
     assert output_sequence(result) == seq
-    assert result.stdout.startswith(">s1 rotated=no length=500\n")
+    assert result.stdout.startswith(">s1 rotated=no length=500 "
+                                    "source=contig_1\n")
     assert "WARNING: s1: no cox1 hit" in result.stderr
     result = run(tmp_path, seq, "")
     assert output_sequence(result) == seq

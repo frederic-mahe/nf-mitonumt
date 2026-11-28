@@ -1,0 +1,47 @@
+// Recruitment of candidate mito reads (RCR-*), on samples whose platform
+// has preprocess.recruit (the long-read platforms, D14):
+//
+//   DIAMOND blastx on the bait proteins            (protein bait, RCR-01)
+//   minimap2 on --bait_nucleotides, when given     (nucleotide bait, RCR-02)
+//   union of the hit read IDs                      (RCR-03)
+//   seqkit grep: the candidate reads               (RCR-04)
+//
+// Other samples pass through with all their reads.
+
+include { DIAMOND_BLASTX as DIAMOND_READS     } from '../modules/diamond_blastx'
+include { MINIMAP2_ALIGN as MINIMAP2_BAITS    } from '../modules/minimap2_align'
+include { MERGE_READ_IDS                      } from '../modules/merge_read_ids'
+include { SEQKIT_GREP as SEQKIT_CANDIDATES    } from '../modules/seqkit_grep'
+
+workflow RECRUIT {
+    take:
+    reads   // [meta, reads]: the filtered reads
+    db      // value channel: the DIAMOND bait database
+
+    main:
+    def to_recruit = reads.filter { meta, files -> meta.preprocess.recruit }
+
+    DIAMOND_READS(to_recruit, db, 'reads')
+    def hits = DIAMOND_READS.out.hits.map { meta, tsv -> [meta, [tsv]] }
+    def ch_versions = DIAMOND_READS.out.versions
+
+    if (params.bait_nucleotides) {
+        def baits = file("${params.bait_nucleotides}", checkIfExists: true)
+        MINIMAP2_BAITS(to_recruit.map { meta, files -> [meta, baits, files] }, 'baits')
+        hits = hits.join(MINIMAP2_BAITS.out.paf)
+            .map { meta, tables, paf -> [meta, tables + [paf]] }
+        ch_versions = ch_versions.mix(MINIMAP2_BAITS.out.versions)
+    }
+
+    MERGE_READ_IDS(hits)
+    SEQKIT_CANDIDATES(to_recruit.join(MERGE_READ_IDS.out.ids), 'candidates')
+
+    ch_versions = ch_versions
+        .mix(MERGE_READ_IDS.out.versions)
+        .mix(SEQKIT_CANDIDATES.out.versions)
+
+    emit:
+    candidates = SEQKIT_CANDIDATES.out.reads
+        .mix(reads.filter { meta, files -> !meta.preprocess.recruit })
+    versions = ch_versions
+}

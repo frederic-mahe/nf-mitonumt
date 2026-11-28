@@ -7,17 +7,22 @@
 //
 // "select reads" maps the reads to the draft with the sample's minimap2
 // preset and keeps those at or above its polish_min_identity: NUMT-like
-// reads stay out of polishing (POL-*, M1).
+// reads stay out of polishing (POL-*, M1). In M1: the draft is doubled
+// (POL-04), minimap2 maps the filtered reads to it, SELECT_POLISH_READS
+// writes the IDs of the reads that pass (POL-01) and seqkit extracts them
+// (POL-05).
 //
 // Short-read polishing (SRP, a long+short pair, SS-05) runs after the
 // long-read polisher, through the same bwa-mem2 -> Polypolish -> pypolca
 // steps as the illumina main path: the two inputs are mixed, so each
 // sample goes through those steps at most once.
 
+include { DOUBLE_SEQUENCE                   } from '../modules/double_sequence'
 include { MINIMAP2_ALIGN                    } from '../modules/minimap2_align'
 include { MINIMAP2_ALIGN as MINIMAP2_RACON1 } from '../modules/minimap2_align'
 include { MINIMAP2_ALIGN as MINIMAP2_RACON2 } from '../modules/minimap2_align'
 include { SELECT_POLISH_READS               } from '../modules/select_polish_reads'
+include { SEQKIT_GREP as SEQKIT_POLISH       } from '../modules/seqkit_grep'
 include { MEDAKA_CONSENSUS                  } from '../modules/medaka_consensus'
 include { RACON_POLISH as RACON_POLISH1     } from '../modules/racon_polish'
 include { RACON_POLISH as RACON_POLISH2     } from '../modules/racon_polish'
@@ -32,14 +37,18 @@ workflow POLISH {
     main:
     def to_polish = drafts.filter { meta, draft, reads, sr -> meta.polisher != 'none' }
 
-    MINIMAP2_ALIGN(to_polish.map { meta, draft, reads, sr -> [meta, draft, reads] }, 'select')
-    SELECT_POLISH_READS(MINIMAP2_ALIGN.out.paf
-        .join(to_polish.map { meta, draft, reads, sr -> [meta, reads] }))
+    DOUBLE_SEQUENCE(to_polish.map { meta, draft, reads, sr -> [meta, draft] })
+    MINIMAP2_ALIGN(DOUBLE_SEQUENCE.out.doubled
+        .join(to_polish.map { meta, draft, reads, sr -> [meta, reads] }), 'select')
+    SELECT_POLISH_READS(MINIMAP2_ALIGN.out.paf)
+    SEQKIT_POLISH(to_polish
+        .map { meta, draft, reads, sr -> [meta, reads] }
+        .join(SELECT_POLISH_READS.out.ids), 'polish')
 
     // [meta, draft, selected reads]
     def selected = to_polish
         .map { meta, draft, reads, sr -> [meta, draft] }
-        .join(SELECT_POLISH_READS.out.reads)
+        .join(SEQKIT_POLISH.out.reads)
 
     MEDAKA_CONSENSUS(selected.filter { meta, draft, reads -> meta.polisher == 'medaka' })
 
@@ -69,8 +78,10 @@ workflow POLISH {
     PYPOLCA_POLISH(POLYPOLISH_POLISH.out.polished
         .join(short_in.map { meta, draft, reads -> [meta, reads] }))
 
-    def ch_versions = MINIMAP2_ALIGN.out.versions
+    def ch_versions = DOUBLE_SEQUENCE.out.versions
+        .mix(MINIMAP2_ALIGN.out.versions)
         .mix(SELECT_POLISH_READS.out.versions)
+        .mix(SEQKIT_POLISH.out.versions)
         .mix(MEDAKA_CONSENSUS.out.versions)
         .mix(MINIMAP2_RACON1.out.versions)
         .mix(RACON_POLISH1.out.versions)

@@ -1,40 +1,68 @@
-// The per-sample analysis: assemble -> polish -> final mitogenome ->
-// annotation. main.nf validates the parameters, reads the samplesheet and
-// builds the sample tuples; everything here reads each sample's resolved
-// platform entry from its meta map (conf/platforms.config, PLT-*).
+// The per-sample analysis: read QC -> recruitment -> assembly -> polishing
+// -> rotation -> final mitogenome -> annotation. main.nf validates the
+// parameters, reads the samplesheet and builds the sample tuples;
+// everything here reads each sample's resolved platform entry from its
+// meta map (conf/platforms.config, PLT-*).
 
-include { ASSEMBLE            } from '../subworkflows/assemble'
-include { POLISH              } from '../subworkflows/polish'
-include { FINALIZE_MITOGENOME } from '../modules/finalize_mitogenome'
-include { MITOS2_ANNOTATE     } from '../modules/mitos2_annotate'
-include { coerce_bool         } from '../modules/local/functions'
+include { QC                                } from '../subworkflows/qc'
+include { RECRUIT                           } from '../subworkflows/recruit'
+include { ASSEMBLE                          } from '../subworkflows/assemble'
+include { POLISH                            } from '../subworkflows/polish'
+include { DIAMOND_MAKEDB                    } from '../modules/diamond_makedb'
+include { DIAMOND_BLASTX as DIAMOND_MITO    } from '../modules/diamond_blastx'
+include { ROTATE_MITOGENOME                 } from '../modules/rotate_mitogenome'
+include { FINALIZE_MITOGENOME               } from '../modules/finalize_mitogenome'
+include { MITOS2_ANNOTATE                   } from '../modules/mitos2_annotate'
+include { TRNASCAN_SE                       } from '../modules/trnascan_se'
+include { coerce_bool                       } from '../modules/local/functions'
 
 workflow MITONUMT {
     take:
     samples   // [meta, reads, sr_reads]: sr_reads is [] unless SRP is on
     refdata   // value channel: the MITOS2 reference data, [] when skipped
+    baits     // value channel: the bait proteins (FASTA)
 
     main:
-    ASSEMBLE(samples.map { meta, reads, sr_reads -> [meta, reads] })
+    QC(samples)
+    DIAMOND_MAKEDB(baits)
+    RECRUIT(QC.out.reads.map { meta, reads, sr_reads -> [meta, reads] }, DIAMOND_MAKEDB.out.db)
+    ASSEMBLE(RECRUIT.out.candidates)
 
     // Back to the full tuple, keyed by sample id: the drafts come out of a
-    // groupTuple, so their order is not the samples' order.
+    // groupTuple, so their order is not the samples' order. Polishing gets
+    // all the filtered reads, not only the candidates (RCR-04).
     def drafts = ASSEMBLE.out.draft
         .map { meta, draft -> [meta.id, draft] }
-        .join(samples.map { meta, reads, sr_reads -> [meta.id, meta, reads, sr_reads] })
+        .join(QC.out.reads.map { meta, reads, sr_reads -> [meta.id, meta, reads, sr_reads] })
         .map { id, draft, meta, reads, sr_reads -> [meta, draft, reads, sr_reads] }
 
     POLISH(drafts)
 
-    FINALIZE_MITOGENOME(POLISH.out.polished)
+    // cox1 to position 1, forward strand (FIN-01).
+    DIAMOND_MITO(POLISH.out.polished, DIAMOND_MAKEDB.out.db, 'mito')
+    ROTATE_MITOGENOME(POLISH.out.polished.join(DIAMOND_MITO.out.hits))
+    ROTATE_MITOGENOME.out.rotated.subscribe { meta, fasta ->
+        if (fasta.withReader { reader -> reader.readLine() }.contains('rotated=no'))
+            log.warn "${meta.id}: no cox1 hit on the bait proteins, mitogenome left unrotated (FIN-03)"
+    }
 
-    def ch_versions = ASSEMBLE.out.versions
+    FINALIZE_MITOGENOME(ROTATE_MITOGENOME.out.rotated)
+
+    def ch_versions = QC.out.versions
+        .mix(DIAMOND_MAKEDB.out.versions)
+        .mix(RECRUIT.out.versions)
+        .mix(ASSEMBLE.out.versions)
         .mix(POLISH.out.versions)
+        .mix(DIAMOND_MITO.out.versions)
+        .mix(ROTATE_MITOGENOME.out.versions)
         .mix(FINALIZE_MITOGENOME.out.versions)
 
     if (!coerce_bool(params.skip_annotation)) {
         MITOS2_ANNOTATE(FINALIZE_MITOGENOME.out.mitogenome, refdata)
-        ch_versions = ch_versions.mix(MITOS2_ANNOTATE.out.versions)
+        TRNASCAN_SE(FINALIZE_MITOGENOME.out.mitogenome)
+        ch_versions = ch_versions
+            .mix(MITOS2_ANNOTATE.out.versions)
+            .mix(TRNASCAN_SE.out.versions)
     }
 
     emit:

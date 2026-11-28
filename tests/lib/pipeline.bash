@@ -69,3 +69,49 @@ nf_flat() {
 nf_props() {
     (cd "${REPO_ROOT}" && nextflow config -properties "$@" 2> /dev/null)
 }
+
+# The .command.sh of every task of process $1 (short name, alias included)
+# in the run whose trace and work directory are under $2 (out/ and work/):
+# the trace's hash column (ab/cdef12) is the start of the task directory.
+task_scripts() {
+    local -r process="${1}"
+    local -r run="${2}"
+    awk -F'\t' -v want="${process}" '
+        NR == 1 { for (i = 1; i <= NF; i++) { if ($i == "name") n = i; if ($i == "hash") h = i }; next }
+        { name = $n; tag = ""
+          if (match(name, / \(.*\)$/)) { tag = substr(name, RSTART + 2, RLENGTH - 3); name = substr(name, 1, RSTART - 1) }
+          k = split(name, p, ":"); if (p[k] == want) print $h }
+    ' "${run}/out/pipeline_info/execution_trace.txt" \
+    | while read -r hash ; do
+        printf '%s\n' "${run}"/work/"${hash}"*/.command.sh
+    done
+}
+
+# The .command.sh of process $1 for the task tagged $2 (e.g. ont_s, or
+# ont_s:select) in the run under $3.
+task_script() {
+    local -r process="${1}"
+    local -r tag="${2}"
+    local -r run="${3}"
+    awk -F'\t' -v want="${process}" -v tag="${tag}" '
+        NR == 1 { for (i = 1; i <= NF; i++) { if ($i == "name") n = i; if ($i == "hash") h = i }; next }
+        { name = $n; t = ""
+          if (match(name, / \(.*\)$/)) { t = substr(name, RSTART + 2, RLENGTH - 3); name = substr(name, 1, RSTART - 1) }
+          k = split(name, p, ":"); if (p[k] == want && t == tag) print $h }
+    ' "${run}/out/pipeline_info/execution_trace.txt" \
+    | while read -r hash ; do
+        printf '%s\n' "${run}"/work/"${hash}"*/.command.sh
+    done
+}
+
+# A stub run of a samplesheet into directory $1 (out/, work/, log, status
+# under it), for setup_file: extra arguments are passed through.
+shared_stub_run() {
+    local -r run="${1}"
+    shift
+    mkdir -p "${run}"
+    (cd "${run}" && nextflow run "${REPO_ROOT}/main.nf" -ansi-log false \
+        -stub-run -work-dir "${run}/work" --outdir "${run}/out" "$@" \
+        > "${run}/log" 2>&1
+     echo "$?" > "${run}/status") || true
+}

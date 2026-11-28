@@ -18,6 +18,7 @@ include { resolve_platforms      } from './modules/local/functions'
 include { parse_samplesheet      } from './modules/local/functions'
 include { suitable_errors        } from './modules/local/functions'
 include { unsuitable_overrides   } from './modules/local/functions'
+include { preprocess_errors      } from './modules/local/functions'
 
 
 // Hand-written help (WF-01). Kept in sync with the params block in
@@ -62,8 +63,29 @@ def helpMessage() {
       --flye_deterministic Run Flye with --deterministic
                            (default: ${params.flye_deterministic}).
 
+    Read QC (platforms whose reads are filtered: ONT):
+      --min_read_quality   chopper minimum mean read quality
+                           (default: ${params.min_read_quality}).
+      --min_read_length    chopper minimum read length
+                           (default: ${params.min_read_length}).
+
+    Recruitment and rotation:
+      --bait_proteins      Bait proteins (FASTA) for DIAMOND: recruit the
+                           candidate mito reads, find cox1 for rotation
+                           (default: the shipped Hymenoptera set).
+      --bait_nucleotides   Optional nucleotide baits (FASTA of related
+                           mitogenomes), mapped with minimap2.
+
+    Polishing:
+      --polish_min_aligned_fraction
+                           A read polishes when it aligns over at least this
+                           fraction of its length, at or above the
+                           platform's identity cut-off
+                           (default: ${params.polish_min_aligned_fraction}).
+
     Annotation:
-      --skip_annotation    Do not run MITOS2 (default: ${params.skip_annotation}).
+      --skip_annotation    Do not run MITOS2 and tRNAscan-SE
+                           (default: ${params.skip_annotation}).
 
     Per-platform settings (conf/platforms.config). Each override applies to
     every sample of the run, and must suit every platform in the samplesheet
@@ -193,6 +215,20 @@ def validateParams() {
             errors << "  - 'mitos_refdata' (${params.mitos_refdata}) does not exist."
     }
 
+    // QC-03, POL-06, RCR-05.
+    if (!("${params.min_read_quality}" ==~ /\d+(\.\d+)?/))
+        errors << "  - 'min_read_quality' must be a non-negative number (got: '${params.min_read_quality}')."
+    if (!("${params.min_read_length}" ==~ /[1-9]\d*/))
+        errors << "  - 'min_read_length' must be a positive integer (got: '${params.min_read_length}')."
+    if (!valid_identity(params.polish_min_aligned_fraction))
+        errors << "  - 'polish_min_aligned_fraction' must be a number in (0, 1] (got: '${params.polish_min_aligned_fraction}')."
+    ['bait_proteins', 'bait_nucleotides'].each { name ->
+        if (params[name] == true || (name == 'bait_proteins' && !params[name]))
+            errors << "  - '${name}' must be a file path."
+        else if (params[name] && !file("${params[name]}").exists())
+            errors << "  - '${name}' (${params[name]}) does not exist."
+    }
+
     // RPR-01. A CLI value arrives as a String, a config value as an Integer:
     // match the string form of both.
     if (!("${params.seed}" ==~ /\d+/))
@@ -216,6 +252,7 @@ def validateParams() {
             if (missing)
                 errors << "  - platform '${name}' in conf/platforms.config lacks ${missing.join(', ')}."
             errors += suitable_errors("${name}".toString(), entry)
+            errors += preprocess_errors("${name}".toString(), entry)
         }
     }
     if (params.mapping_preset != null && !("${params.mapping_preset}".toString() in mapping_presets()))
@@ -331,7 +368,9 @@ workflow {
             ? channel.value([])
             : channel.value(file("${params.mitos_refdata}", checkIfExists: true))
 
-        MITONUMT(samples, refdata)
+        def baits = channel.value(file("${params.bait_proteins}", checkIfExists: true))
+
+        MITONUMT(samples, refdata, baits)
 
         COLLECT_VERSIONS(MITONUMT.out.versions.collect())
     }

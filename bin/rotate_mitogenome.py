@@ -15,6 +15,8 @@ minus strand (qstart > qend) reverse-complements the sequence first.
 
 With no cox1 hit, the sequence is written unrotated and a warning goes to
 stderr (FIN-03). Rotation only rotates and reverse-complements (FIN-02).
+The output header records the rotation and the input record's name
+(source=...).
 
   rotate_mitogenome.py --fasta polished.fa --hits polished.diamond.tsv \\
       --name SAMPLE > SAMPLE.rotated.fa
@@ -106,7 +108,7 @@ def main(argv: Optional[list[str]] = None) -> int:
                         help="record name of the output sequence")
     args = parser.parse_args(argv)
     try:
-        _, sequence = read_single_fasta(args.fasta)
+        source, sequence = read_single_fasta(args.fasta)
         hits = cox1_hits(args.hits)
     except ValueError as error:
         print(f"ERROR: {error}", file=sys.stderr)
@@ -120,7 +122,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         note = "rotated=no"
         print(f"WARNING: {args.name}: no cox1 hit, sequence left unrotated",
               file=sys.stderr)
-    sys.stdout.write(f">{args.name} {note} length={len(sequence)}\n")
+    sys.stdout.write(f">{args.name} {note} length={len(sequence)} "
+                     f"source={source}\n")
     for i in range(0, len(sequence), 60):
         sys.stdout.write(sequence[i:i + 60] + "\n")
     return 0
