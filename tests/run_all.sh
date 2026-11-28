@@ -36,7 +36,9 @@ echo "===== 1/7  python lint (flake8) ====="
 if command -v flake8 > /dev/null 2>&1 ; then
     mapfile -t py_files < <(git ls-files '*.py')
     if (( ${#py_files[@]} > 0 )) ; then
-        flake8 "${py_files[@]}" && echo "OK: flake8 clean" || fail=1
+        # --jobs 1: the parallel checker needs a Unix socket, which some
+        # sandboxes forbid; with a handful of files it costs nothing.
+        flake8 --jobs 1 "${py_files[@]}" && echo "OK: flake8 clean" || fail=1
     else
         echo "OK: no tracked python file"
     fi
