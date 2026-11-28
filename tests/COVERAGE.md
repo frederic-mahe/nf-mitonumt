@@ -71,12 +71,12 @@ same commit. Test paths are relative to `tests/`.
 | Spec | Behaviour | Test(s) | Status |
 |------|-----------|---------|--------|
 | `RPR-01` | `--seed` is a non-negative integer, default `1`; anything else is rejected at startup. | `config/params.bats` | done |
-| `RPR-02` | Seed propagation. Under `-stub-run --seed 42`, the `.command.sh` of every process wrapp... | — | TODO |
-| `RPR-03` | Flye runs with `--deterministic` by default; `--flye_deterministic false` removes it (d... | — | TODO |
-| `RPR-04` | Outputs whose record order depends on the thread count (minimap2 PAF/SAM, DIAMOND tabul... | — | TODO |
+| `RPR-02` | Seed propagation. Under `-stub-run --seed 42`, the `.command.sh` of every process wrapp... | `config/reproducibility.bats` | done |
+| `RPR-03` | Flye runs with `--deterministic` by default; `--flye_deterministic false` removes it (d... | `config/reproducibility.bats` | done |
+| `RPR-04` | Outputs whose record order depends on the thread count (minimap2 PAF/SAM, DIAMOND tabul... | `config/reproducibility.bats` | done |
 | `RPR-05` | Two runs of `-profile demo` with the same seed produce byte-identical final mitogenome... | — | TODO |
-| `RPR-06` | Tools that remain non-deterministic at fixed seed and threads are listed in `OBS` with... | — | TODO |
-| `RPR-07` | The seed used is written to `pipeline_info/params.json` and to the run summary printed... | — | TODO |
+| `RPR-06` | Tools that remain non-deterministic at fixed seed and threads are listed in `OBS` with... | — (D03) | blocked |
+| `RPR-07` | The seed used is written to `pipeline_info/params.json` and to the run summary printed... | `config/reproducibility.bats` | done |
 
 ## 6. Environments
 
