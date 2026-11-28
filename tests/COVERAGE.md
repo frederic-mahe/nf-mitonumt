@@ -61,10 +61,10 @@ same commit. Test paths are relative to `tests/`.
 
 | Spec | Behaviour | Test(s) | Status |
 |------|-----------|---------|--------|
-| `PLT-01` | Every platform in SS-02 has a complete entry in `conf/platforms.config`: read-mapping p... | — | TODO |
-| `PLT-02` | The per-platform values are overridable from the command line (`--assemblers`, `--polis... | — | TODO |
-| `PLT-03` | Under `-stub-run`, each platform drives exactly the processes its entry names (checked... | — | TODO |
-| `PLT-04` | An assembler name not implemented by a module is rejected at startup, listing the valid... | — | TODO |
+| `PLT-01` | Every platform in SS-02 has a complete entry in `conf/platforms.config`: read-mapping p... | `config/platforms.bats` | done |
+| `PLT-02` | The per-platform values are overridable from the command line (`--assemblers`, `--polis... | `config/platforms.bats` | done |
+| `PLT-03` | Under `-stub-run`, each platform drives exactly the processes its entry names (checked... | `config/platforms.bats` | done |
+| `PLT-04` | An assembler name not implemented by a module is rejected at startup, listing the valid... | `config/platforms.bats` | done |
 
 ## 5. Reproducibility
 

@@ -1,0 +1,286 @@
+#!/usr/bin/env bats
+#
+# Platform dispatch (conf/platforms.config):
+#   PLT-01 every platform has a complete entry
+#   PLT-02 command-line overrides apply to every sample and are recorded
+#   PLT-03 under -stub-run, each platform drives exactly the processes its
+#          entry names
+#   PLT-04 an assembler with no module is rejected at startup
+#
+# The expected process set of PLT-03 is derived from the resolved config
+# (`nextflow config -flat`), not hard-coded: the test asserts that the
+# graph follows the entry, whatever the entry says. Only the polisher ->
+# processes table below is written out, because that mapping is the
+# workflow's (subworkflows/polish.nf), not the config's.
+
+bats_require_minimum_version 1.5.0
+
+setup() {
+    load "${BATS_TEST_DIRNAME}/../lib/guards.bash"
+    load "${BATS_TEST_DIRNAME}/../lib/pipeline.bash"
+    require_tools nextflow
+}
+
+# The platforms SS-02 accepts, from the parser itself.
+ss02_platforms() {
+    python3 -c "
+import sys
+sys.path.insert(0, '${REPO_ROOT}/bin')
+import parse_samplesheet
+print('\n'.join(parse_samplesheet.PLATFORMS))"
+}
+
+# The keys PLT-01 requires, from functions.nf.
+required_keys() {
+    sed -n "/^def platform_keys()/,/^}/p" "${REPO_ROOT}/modules/local/functions.nf" \
+        | grep -o "'[a-z_]*'" | tr -d "'"
+}
+
+# A value of the resolved per-platform table: config_value ont polisher
+config_value() {
+    nf_flat | sed -nE "s/^params\.platforms\.${1}\.${2} = (.*)$/\1/p"
+}
+
+# The processes a stub run launched, one "NAME COUNT" line each, sorted:
+# the short process name (alias included) and how many tasks it ran.
+# Reads the trace of the last run in ${BATS_TEST_TMPDIR}/out.
+launched() {
+    awk -F'\t' 'NR == 1 { for (i = 1; i <= NF; i++) if ($i == "name") col = i; next }
+                { sub(/ \(.*$/, "", $col); n = split($col, parts, ":"); print parts[n] }' \
+        "${BATS_TEST_TMPDIR}/out/pipeline_info/execution_trace.txt" \
+        | LC_ALL=C sort | uniq -c | awk '{ print $2, $1 }'
+}
+
+# The processes the polisher of an entry implies (subworkflows/polish.nf).
+polisher_processes() {
+    case "${1}" in
+        medaka)             echo "MINIMAP2_ALIGN SELECT_POLISH_READS MEDAKA_CONSENSUS" ;;
+        racon)              echo "MINIMAP2_ALIGN SELECT_POLISH_READS MINIMAP2_RACON1 RACON_POLISH1 MINIMAP2_RACON2 RACON_POLISH2" ;;
+        polypolish_pypolca) echo "MINIMAP2_ALIGN SELECT_POLISH_READS BWAMEM2_ALIGN POLYPOLISH_POLISH PYPOLCA_POLISH" ;;
+        none)               echo "" ;;
+    esac
+}
+
+# Expected "NAME COUNT" lines for a one-row samplesheet of platform $1.
+expected_for() {
+    local -r platform="${1}"
+    local assemblers
+    assemblers="$(config_value "${platform}" assemblers | tr -d "[]' " | tr ',' ' ')"
+    local consensus
+    consensus="$(config_value "${platform}" consensus | tr -d "'")"
+    local polisher
+    polisher="$(config_value "${platform}" polisher | tr -d "'")"
+    local per_assembler=1
+    {
+        if [[ "${consensus}" == "autocycler" ]] ; then
+            per_assembler=4   # AUTOCYCLER_SUBSAMPLE --count 4
+            echo "AUTOCYCLER_SUBSAMPLE 1"
+            echo "AUTOCYCLER_CONSENSUS 1"
+        fi
+        local a
+        for a in ${assemblers} ; do
+            echo "${a^^}_ASSEMBLE ${per_assembler}"
+        done
+        local p
+        for p in $(polisher_processes "${polisher}") ; do
+            echo "${p} 1"
+        done
+        echo "FINALIZE_MITOGENOME 1"
+        echo "MITOS2_ANNOTATE 1"
+        echo "COLLECT_VERSIONS 1"
+    } | LC_ALL=C sort
+}
+
+# ------------------------------------------------------------------ PLT-01
+
+@test "PLT-01a every platform of SS-02 has every key in conf/platforms.config" {
+    local flat
+    flat="$(nf_flat)"
+    local platform key
+    for platform in $(ss02_platforms) ; do
+        for key in $(required_keys) ; do
+            grep -qE "^params\.platforms\.${platform}\.${key}( |\.)" <<< "${flat}" || {
+                echo "platform ${platform} lacks ${key}"; return 1
+            }
+        done
+    done
+}
+
+@test "PLT-01b conf/platforms.config holds no platform SS-02 rejects" {
+    local configured
+    configured="$(nf_flat | sed -nE 's/^params\.platforms\.([a-z_]+)\..*/\1/p' | sort -u)"
+    [ "${configured}" = "$(ss02_platforms | sort)" ]
+}
+
+@test "PLT-01c the four keys named by PLT-01 are among the required keys" {
+    local key
+    for key in mapping_preset polish_min_identity assemblers polisher ; do
+        required_keys | grep -qx "${key}" || { echo "${key} not required"; return 1; }
+    done
+}
+
+@test "PLT-01d a platform entry with a missing key fails startup validation" {
+    # A -c file merges into params.platforms rather than replacing it, so
+    # a key cannot be removed from a shipped entry this way; an incomplete
+    # extra entry exercises the same check.
+    cat > "${BATS_TEST_TMPDIR}/broken.config" <<'EOF'
+params.platforms.nanopore_r9 = [mapping_preset: 'map-ont', assemblers: ['flye']]
+EOF
+    nf_valid -c "${BATS_TEST_TMPDIR}/broken.config"
+    [ "${status}" -ne 0 ]
+    [[ "${output}" == *"platform 'nanopore_r9' in conf/platforms.config lacks polish_min_identity, consensus, polisher, read_type_args"* ]]
+    no_process_ran
+}
+
+# ------------------------------------------------------------------ PLT-02
+
+@test "PLT-02a overrides apply to every platform entry in params.json" {
+    nf_valid -stub-run --assemblers 'flye, raven' --polish_min_identity 0.9 \
+             --mapping_preset lr:hq --polisher none
+    [ "${status}" -eq 0 ]
+    run python3 - "${BATS_TEST_TMPDIR}/out/pipeline_info/params.json" <<'PYTHON'
+import json
+import sys
+record = json.load(open(sys.argv[1]))
+assert record["params"]["assemblers"] == ["flye", "raven"], record["params"]
+assert record["params"]["polish_min_identity"] == 0.9
+assert record["params"]["mapping_preset"] == "lr:hq"
+assert record["params"]["polisher"] == "none"
+assert set(record["platforms"]) == {"ont", "pacbio_clr", "pacbio_hifi",
+                                    "illumina"}
+for name, entry in record["platforms"].items():
+    assert entry["assemblers"] == ["flye", "raven"], name
+    assert entry["polish_min_identity"] == 0.9, name
+    assert entry["mapping_preset"] == "lr:hq", name
+    assert entry["polisher"] == "none", name
+print("ok")
+PYTHON
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+}
+
+@test "PLT-02b without overrides params.json holds the config values" {
+    nf_valid -stub-run
+    [ "${status}" -eq 0 ]
+    run python3 - "${BATS_TEST_TMPDIR}/out/pipeline_info/params.json" <<'PYTHON'
+import json
+import sys
+record = json.load(open(sys.argv[1]))
+assert record["params"]["assemblers"] is None
+assert record["platforms"]["ont"]["polish_min_identity"] == 0.95
+assert record["platforms"]["pacbio_clr"]["polisher"] == "racon"
+assert record["platforms"]["illumina"]["mapping_preset"] == "sr"
+print("ok")
+PYTHON
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+}
+
+@test "PLT-02c an override reaches every sample of a mixed run" {
+    nf_run -stub-run --input "${SHEETS}/all_platforms.csv" \
+           --outdir "${BATS_TEST_TMPDIR}/out" --skip_annotation \
+           --assemblers raven --polisher none
+    [ "${status}" -eq 0 ]
+    run launched
+    # Only Raven assembles, for all five samples: 4 autocycler subsets each
+    # for the four long-read samples, the whole read set for illumina.
+    [[ "${output}" == *"RAVEN_ASSEMBLE 17"* ]] || { echo "${output}"; return 1; }
+    [[ "${output}" != *"FLYE_ASSEMBLE"* ]]
+    [[ "${output}" != *"GETORGANELLE_ASSEMBLE"* ]]
+    [[ "${output}" != *"MEDAKA_CONSENSUS"* ]]
+    [[ "${output}" != *"SELECT_POLISH_READS"* ]]
+}
+
+@test "PLT-02d the command-line values reach the tools' command lines" {
+    nf_valid -stub-run --mapping_preset lr:hq --polish_min_identity 0.9
+    [ "${status}" -eq 0 ]
+    run find "${BATS_TEST_TMPDIR}/work" -name .command.sh \
+        -exec grep -l -e "minimap2 -x lr:hq " {} +
+    [ -n "${output}" ]
+    run find "${BATS_TEST_TMPDIR}/work" -name .command.sh \
+        -exec grep -l -e "--min-identity 0.9 " {} +
+    [ -n "${output}" ]
+}
+
+@test "PLT-02e invalid override values are rejected at startup" {
+    local args
+    for args in "--polish_min_identity 1.5" "--polish_min_identity 0" \
+                "--polish_min_identity abc" "--mapping_preset map-foo" \
+                "--polisher pilon" ; do
+        # shellcheck disable=SC2086 # word splitting is the point
+        nf_valid ${args}
+        [ "${status}" -ne 0 ] || { echo "accepted: ${args}"; return 1; }
+        [[ "${output}" == *"Parameter validation failed"* ]]
+        no_process_ran
+    done
+}
+
+# ------------------------------------------------------------------ PLT-03
+
+@test "PLT-03 each platform drives exactly the processes its entry names" {
+    local platform
+    for platform in $(ss02_platforms) ; do
+        nf_run -stub-run --input "${SHEETS}/${platform}.csv" \
+               --outdir "${BATS_TEST_TMPDIR}/out" \
+               --mitos_refdata "${FIXTURES}/mitos_refdata"
+        [ "${status}" -eq 0 ] || { echo "${platform}: run failed"; echo "${output}"; return 1; }
+        diff <(expected_for "${platform}") <(launched) || {
+            echo "${platform}: launched processes differ from its entry (< expected, > launched)"
+            return 1
+        }
+        rm -rf "${BATS_TEST_TMPDIR}/out"
+    done
+}
+
+@test "PLT-03b a long+short pair adds the short-read polishing steps" {
+    nf_run -stub-run --input "${SHEETS}/pair.csv" \
+           --outdir "${BATS_TEST_TMPDIR}/out" \
+           --mitos_refdata "${FIXTURES}/mitos_refdata"
+    [ "${status}" -eq 0 ]
+    diff <( { expected_for pacbio_clr
+              printf '%s\n' "BWAMEM2_ALIGN 1" "POLYPOLISH_POLISH 1" "PYPOLCA_POLISH 1"
+            } | LC_ALL=C sort) <(launched)
+}
+
+# ------------------------------------------------------------------ PLT-04
+
+@test "PLT-04a an assembler with no module is rejected, listing the valid names" {
+    nf_valid --assemblers flye,spades
+    [ "${status}" -ne 0 ]
+    [[ "${output}" == *"'assemblers' must list one or more of canu, flye, getorganelle, hifiasm, megahit, metamdbg, myloasm, raven (got: 'flye,spades')"* ]]
+    no_process_ran
+}
+
+@test "PLT-04b an empty assembler list is rejected" {
+    nf_valid --assemblers ','
+    [ "${status}" -ne 0 ]
+    [[ "${output}" == *"'assemblers' must list one or more of"* ]]
+}
+
+@test "PLT-04c an unknown assembler in conf/platforms.config is rejected too" {
+    cat > "${BATS_TEST_TMPDIR}/bad.config" <<'EOF'
+params.platforms.ont.assemblers = ['flye', 'spades']
+EOF
+    nf_valid -c "${BATS_TEST_TMPDIR}/bad.config"
+    [ "${status}" -ne 0 ]
+    [[ "${output}" == *"platform 'ont' in conf/platforms.config names unknown assembler(s) spades"* ]]
+    no_process_ran
+}
+
+@test "PLT-04d the implemented names and the assembler modules agree" {
+    local listed
+    listed="$(sed -n "/^def implemented_assemblers()/,/^}/p" \
+                  "${REPO_ROOT}/modules/local/functions.nf" \
+              | grep -o "'[a-z0-9]*'" | tr -d "'" | sort)"
+    local modules
+    modules="$(cd "${REPO_ROOT}/modules" && ls ./*_assemble.nf \
+               | sed -E 's#^\./(.*)_assemble\.nf$#\1#' | sort)"
+    [ "${listed}" = "${modules}" ] || {
+        echo "functions.nf: ${listed}"; echo "modules/: ${modules}"; return 1
+    }
+    # and each module is wired into the assemble subworkflow
+    local name
+    for name in ${listed} ; do
+        grep -q "'${name}' in meta.assemblers" "${REPO_ROOT}/subworkflows/assemble.nf" || {
+            echo "${name} is not dispatched in subworkflows/assemble.nf"; return 1
+        }
+    done
+}
