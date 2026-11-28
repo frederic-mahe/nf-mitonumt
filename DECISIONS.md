@@ -34,6 +34,10 @@ the entry) and update the matching IDs in
 **Affects:** `DEM-02`, `RPR-05`
 **Status:** `resolved` (2026-11-28) — *Ooceraea biroi* RefSeq mitogenome
 (accession and annotation quality to confirm when building the demo).
+Confirmed 2026-11-28: **NC_137528.1**, 17,349 bp, circular, RefSeq from a
+whole-genome-shotgun assembly (created 2026-03-10). Its annotation lists
+the 13 protein-coding genes only (no tRNA or rRNA features): enough for a
+demo seed, not a reference annotation.
 
 A RefSeq ant mitogenome (e.g. *Ooceraea biroi*, a doryline, closest
 public relative of *Dorylus*) with a permissive reuse status. Proposed:
@@ -93,3 +97,89 @@ build a bait set for any taxon (outside the run) is needed either way.
 **Status:** `open` — deferred. The *D. orientalis* case (mitogenome
 buried in a nuclear scaffold) argues for a depth/circularity check when
 the input is an assembly; not before M2.
+
+## D08 — Per-sample isolation (`WF-05`) against a non-zero exit (`WF-04`)
+
+**Affects:** `WF-04`, `WF-05`
+**Status:** `open`
+
+`WF-04` asks for a non-zero exit on *any* process failure; `WF-05` asks
+that a failure in one sample's assembly leave the other samples'
+published outputs unaltered. With Nextflow's `terminate` (the current
+default), a failure stops the run, so the other samples' outputs may be
+missing (altered, in the sense of `WF-05`). With `ignore`, the other
+samples complete, but Nextflow then exits 0, against `WF-04`. Options:
+
+- (a) `terminate` everywhere: `WF-04` holds; reword `WF-05` to "a failure
+  never leaves a *partial or wrong* output for another sample" (outputs
+  may be missing, never corrupt).
+- (b) `ignore` for per-sample steps, plus an `onComplete` check that
+  turns ignored failures into a non-zero exit and names the failed
+  samples (needs a test that the exit status really changes on 25.10 and
+  on the latest Nextflow).
+- (c) `finish`: running tasks complete, nothing new is scheduled. Same
+  outcome as (a) for samples not yet started.
+
+M0 keeps (a)'s behaviour (`terminate`); `WF-04` is tested, `WF-05` waits
+for this decision.
+
+## D09 — Where the samplesheet is parsed
+
+**Affects:** `WF-03`, `SS-*`
+**Status:** `resolved` (2026-11-28) — at startup, on the launch host:
+`main.nf` runs `python3 bin/parse_samplesheet.py` before the workflow
+starts and folds its errors into the single "Parameter validation failed"
+report. Requires `python3` >= 3.10 where Nextflow runs. The parser output
+(one row per sample) has the columns `sample, biosample, platform,
+reads_1, reads_2, sr_reads_1, sr_reads_2, genetic_code`; for a long+short
+pair, `platform` and `reads_1` are the long reads', `sr_reads_*` the short
+reads'. The `biosample` column is required but may be empty on a
+single-row sample; two rows of one sample with different `genetic_code`
+values are rejected (an empty cell counts as `--genetic_code`).
+
+## D10 — Draft of a short-read sample with several assemblers
+
+**Affects:** `PLT-01`, `PLT-03`, `ASM-*` (M2)
+**Status:** `open` (M0 stand-in in place)
+
+Autocycler builds the consensus of long-read assemblies. For short reads
+(GetOrganelle, MEGAHIT), no consensus tool is planned, and how the draft
+is chosen among the assemblies (circular GetOrganelle path first? depth?
+length?) is not specified. M0 uses a `consensus: 'first'` entry in
+`conf/platforms.config`: the first listed assembler's output is the
+draft. To decide before M2.
+
+## D11 — Platform dispatch table for M0
+
+**Affects:** `PLT-01`..`PLT-04`
+**Status:** `resolved` (2026-11-28) — from the Magnan proposal §11.2:
+
+| platform | preset | min identity | assemblers | polisher |
+|---|---|---|---|---|
+| `ont` | `map-ont` | 0.95 | flye, raven, metamdbg, myloasm | medaka |
+| `pacbio_clr` | `map-pb` | 0.85 | flye, raven, canu | racon (2 rounds) |
+| `pacbio_hifi` | `map-hifi` | 0.99 | hifiasm, flye | none |
+| `illumina` | `sr` | 0.98 | getorganelle, megahit | polypolish + pypolca |
+
+Long-read consensus: Autocycler (`autocycler subsample --seed`); short-read
+polishing of a long+short pair: Polypolish + pypolca. Beyond the four keys
+`PLT-01` names, each entry carries `consensus` (D10) and `read_type_args`
+(per-tool read-type options such as Flye `--nano-hq`), so that no module
+tests a platform name. M0 modules carry real (draft) command lines,
+exercised for real from M1/M2; the M0 suite runs their stubs.
+
+## D12 — Overrides that make no sense for some platforms
+
+**Affects:** `PLT-02`
+**Status:** `open`
+
+`PLT-02` applies an override to every sample of the run. In a mixed run,
+`--assemblers flye` also gives Flye to the Illumina samples, and
+`--polisher medaka` gives Medaka to them; `--polisher polypolish_pypolca`
+on a long+short pair would send the sample through the short-read steps
+twice. M0 implements `PLT-02` as written and does not check
+compatibility. Options: (a) keep, document "one platform per run when
+overriding"; (b) reject an override that names a tool not suitable for a
+platform present in the samplesheet (needs a compatibility table in
+`conf/platforms.config`); (c) per-platform overrides
+(`--ont_assemblers` …).

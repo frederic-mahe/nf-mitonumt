@@ -1,0 +1,44 @@
+// PLT-03 at the subworkflow level: ASSEMBLE runs each assembler of the
+// sample's entry on each read set, and emits one draft per sample, whatever
+// the order in which the assemblies finish. Stubs only.
+
+nextflow_workflow {
+
+    name "ASSEMBLE"
+    script "subworkflows/assemble.nf"
+    workflow "ASSEMBLE"
+    options "-stub-run"
+
+    test("PLT-03c one draft per sample; autocycler and first consensus") {
+        when {
+            params {
+                outdir = "${outputDir}/results"
+            }
+            workflow {
+                """
+                def reads = file("${projectDir}/tests/fixtures/reads/ont.fastq")
+                def ill = [file("${projectDir}/tests/fixtures/reads/ill_R1.fastq"),
+                           file("${projectDir}/tests/fixtures/reads/ill_R2.fastq")]
+                input[0] = channel.of(
+                    [[id: 'long', assemblers: ['flye', 'raven'], consensus: 'autocycler',
+                      read_type_args: [flye: '--nano-hq']], [reads]],
+                    [[id: 'short', assemblers: ['megahit', 'getorganelle'], consensus: 'first',
+                      read_type_args: [megahit: '']], ill]
+                )
+                """
+            }
+        }
+        then {
+            assert workflow.success
+            def drafts = workflow.out.draft.collectEntries { [(it[0].id): file(it[1]).name] }
+            assert drafts == [long: 'long.draft.fasta', short: 'short.all.megahit.fasta']
+            // 4 subsets x 2 assemblers for 'long', 1 x 2 for 'short',
+            // plus the subsample and the consensus of 'long'
+            assert workflow.trace.tasks().size() == 8 + 2 + 2
+            def names = workflow.trace.tasks()*.name.collect { it.replaceAll(/ \(.*/, '').tokenize(':')[-1] }
+            assert names.count('FLYE_ASSEMBLE') == 4
+            assert names.count('MEGAHIT_ASSEMBLE') == 1
+            assert !names.contains('HIFIASM_ASSEMBLE')
+        }
+    }
+}

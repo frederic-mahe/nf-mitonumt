@@ -1,0 +1,321 @@
+#!/usr/bin/env nextflow
+
+include { MITONUMT               } from './workflows/mitonumt'
+include { COLLECT_VERSIONS       } from './modules/collect_versions'
+include { coerce_bool            } from './modules/local/functions'
+include { valid_bool             } from './modules/local/functions'
+include { valid_memory           } from './modules/local/functions'
+include { known_params           } from './modules/local/functions'
+include { nearest_param          } from './modules/local/functions'
+include { platform_keys          } from './modules/local/functions'
+include { implemented_assemblers } from './modules/local/functions'
+include { implemented_polishers  } from './modules/local/functions'
+include { implemented_consensus  } from './modules/local/functions'
+include { mapping_presets        } from './modules/local/functions'
+include { split_list             } from './modules/local/functions'
+include { valid_identity         } from './modules/local/functions'
+include { resolve_platforms      } from './modules/local/functions'
+include { parse_samplesheet      } from './modules/local/functions'
+
+
+// Hand-written help (WF-01). Kept in sync with the params block in
+// nextflow.config and with the validation below; tests/config/help.bats
+// checks that every user-facing parameter is mentioned.
+def helpMessage() {
+    """
+    ${workflow.manifest.name} ${workflow.manifest.version}
+    ${workflow.manifest.description}
+
+    Usage:
+
+      nextflow run main.nf -profile <engine> --input samplesheet.csv \\
+          --outdir results --mitos_refdata /path/to/refseq89m
+
+    A parameter this pipeline does not declare is rejected at startup, with
+    the nearest declared name suggested.
+
+    Required:
+      --input              Samplesheet, CSV or TSV, with the columns
+                           sample, biosample, platform, reads_1 and,
+                           optionally, reads_2, genetic_code. platform is
+                           ont, pacbio_clr, pacbio_hifi or illumina. Two
+                           rows of one sample (one long-read, one
+                           short-read, same biosample) add short-read
+                           polishing. Relative paths resolve against the
+                           samplesheet's directory.
+      --outdir             Output directory.
+      --mitos_refdata      MITOS2 reference data directory (e.g. refseq89m),
+                           unless --skip_annotation is set.
+
+    Samplesheet:
+      --genetic_code       Translation table for rows with no genetic_code
+                           (default: ${params.genetic_code}, invertebrate mitochondrial).
+      --force_combine      Combine a long-read and a short-read row of one
+                           sample even when their biosample differs
+                           (default: ${params.force_combine}).
+
+    Reproducibility:
+      --seed               Seed given to every tool that takes one
+                           (default: ${params.seed}).
+      --flye_deterministic Run Flye with --deterministic
+                           (default: ${params.flye_deterministic}).
+
+    Annotation:
+      --skip_annotation    Do not run MITOS2 (default: ${params.skip_annotation}).
+
+    Per-platform settings (conf/platforms.config). Each override applies to
+    every sample of the run:
+      --mapping_preset     minimap2 preset for reads -> draft
+                           (${mapping_presets().join(', ')}).
+      --polish_min_identity
+                           Identity cut-off below which reads are kept out
+                           of polishing (0 < x <= 1).
+      --assemblers         Comma-separated assemblers
+                           (${implemented_assemblers().join(', ')}).
+      --polisher           ${implemented_polishers().join(', ')}.
+
+    Output and resources:
+      --publish_mode       copy, link, symlink or rellink (default: ${params.publish_mode}).
+      --max_cpus           Ceiling on any task's cpus (default: ${params.max_cpus}).
+      --max_memory         Ceiling on any task's memory (default: ${params.max_memory}).
+      --max_time           Ceiling on any task's walltime (default: ${params.max_time}).
+      --help               Show this message and exit.
+
+    Profiles (-profile):
+      standard             Local executor (default).
+      demo                 Synthetic ONT reads from the Ooceraea biroi
+                           mitogenome (assets/demo/), into demo_results/.
+      docker, podman,      Run each step in its pinned prebuilt image.
+      apptainer, singularity
+      conda                Build each step's pinned conda environment.
+      slurm                SLURM executor (--slurm_queue, --slurm_account).
+      abims, genotoul,     Institutional clusters; each implies slurm.
+      ifb_core, meso, saga
+    """.stripIndent()
+}
+
+
+// Effective parameters as JSON, for pipeline_info/params.json (PRV-02).
+// An explicit record rather than a dump of `params`: booleans coerced,
+// per-platform values after the overrides, and a stable shape across
+// releases.
+def paramsJson(Map platforms) {
+    def record = [
+        pipeline: "${workflow.manifest.name} ${workflow.manifest.version}",
+        nextflow: "${workflow.nextflow.version}",
+        revision: "${workflow.revision ?: 'n/a'}",
+        commitId: "${workflow.commitId ?: 'n/a'}",
+        profile : "${workflow.profile}",
+        params  : [
+            input              : "${params.input}",
+            outdir             : "${params.outdir}",
+            publish_mode       : "${params.publish_mode}",
+            genetic_code       : "${params.genetic_code}" as int,
+            force_combine      : coerce_bool(params.force_combine),
+            seed               : "${params.seed}".toBigInteger(),
+            flye_deterministic : coerce_bool(params.flye_deterministic),
+            mitos_refdata      : params.mitos_refdata ? "${params.mitos_refdata}" : null,
+            skip_annotation    : coerce_bool(params.skip_annotation),
+            mapping_preset     : params.mapping_preset != null ? "${params.mapping_preset}" : null,
+            polish_min_identity: params.polish_min_identity != null ? "${params.polish_min_identity}".toBigDecimal() : null,
+            assemblers         : params.assemblers != null ? split_list(params.assemblers) : null,
+            polisher           : params.polisher != null ? "${params.polisher}" : null,
+            max_cpus           : "${params.max_cpus}" as int,
+            max_memory         : "${params.max_memory}",
+            max_time           : "${params.max_time}",
+        ],
+        platforms: platforms,
+    ]
+    groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(record)) + '\n'
+}
+
+
+// One-screen record of what this run does (RPR-07), for the run log.
+def runSummary(List samples, Map platforms) {
+    def rows = [
+        'input'          : "${params.input}",
+        'samples'        : samples.collect { s ->
+                               "${s.sample} (${s.platform}" + (s.sr_reads_1 ? ' + short-read polishing' : '') + ')'
+                           }.join(', '),
+        'outdir'         : "${params.outdir}",
+        'seed'           : "${params.seed}",
+        'flye'           : coerce_bool(params.flye_deterministic) ? '--deterministic' : 'non-deterministic mode',
+        'annotation'     : coerce_bool(params.skip_annotation) ? 'skipped' : "MITOS2, refdata ${params.mitos_refdata}",
+        'publish_mode'   : "${params.publish_mode}",
+        'resource ceiling': "${params.max_cpus} cpus / ${params.max_memory} / ${params.max_time}",
+    ]
+    samples.collect { s -> s.platform }.unique().each { name ->
+        def p = platforms[name]
+        rows["platform ${name}"] = "preset ${p.mapping_preset}, min identity ${p.polish_min_identity}, " +
+                                   "assemblers ${p.assemblers.join(',')} -> ${p.consensus}, polisher ${p.polisher}"
+    }
+    def width = rows.keySet()*.length().max()
+    def body = rows.collect { key, value -> "  ${key.padRight(width)} : ${value}" }.join('\n')
+    "${workflow.manifest.name} ${workflow.manifest.version}\n${body}\n"
+}
+
+
+// Startup validation (WF-03): every problem goes into one list, reported
+// once, before any channel or process exists.
+def validateParams() {
+    def errors = []
+
+    // Undeclared names first: if a name is wrong, the complaints after it
+    // may be about values the user did not mean to set (PRM-01).
+    params.keySet().sort().each { name ->
+        if (!("${name}".toString() in known_params())) {
+            def suggestion = nearest_param("${name}", known_params())
+            errors << "  - unknown parameter '${name}'." +
+                      (suggestion ? " Did you mean '${suggestion}'?" : '') +
+                      " Run with --help for the full list."
+        }
+    }
+
+    // Booleans (PRM-04).
+    ['force_combine', 'flye_deterministic', 'skip_annotation', 'help'].each { name ->
+        if (!valid_bool(params[name]))
+            errors << "  - '${name}' must be true or false (got: '${params[name]}')."
+    }
+
+    if (!params.input || params.input == true)
+        errors << "  - 'input' is required (the samplesheet)."
+    if (!params.outdir || params.outdir == true)
+        errors << "  - 'outdir' is required (the output directory)."
+
+    // PRM-05: a path, no download.
+    if (valid_bool(params.skip_annotation) && !coerce_bool(params.skip_annotation)) {
+        if (!params.mitos_refdata || params.mitos_refdata == true)
+            errors << "  - 'mitos_refdata' is required unless 'skip_annotation' is set (the MITOS2 reference data directory, e.g. refseq89m)."
+        else if (!file("${params.mitos_refdata}").exists())
+            errors << "  - 'mitos_refdata' (${params.mitos_refdata}) does not exist."
+    }
+
+    // RPR-01. A CLI value arrives as a String, a config value as an Integer:
+    // match the string form of both.
+    if (!("${params.seed}" ==~ /\d+/))
+        errors << "  - 'seed' must be a non-negative integer (got: '${params.seed}')."
+    // SS-07: an integer here; whether it is an NCBI table is the parser's call.
+    if (!("${params.genetic_code}" ==~ /\d+/))
+        errors << "  - 'genetic_code' must be an NCBI translation table number (got: '${params.genetic_code}')."
+
+    // OUT-03
+    def modes = ['copy', 'link', 'symlink', 'rellink']
+    if (!("${params.publish_mode}".toString() in modes))
+        errors << "  - 'publish_mode' must be one of ${modes.join(', ')} (got: '${params.publish_mode}')."
+
+    // Per-platform table and its overrides (PLT-01, PLT-02, PLT-04).
+    if (!(params.platforms instanceof Map)) {
+        errors << "  - 'platforms' is the per-platform table of conf/platforms.config, not a command-line option."
+    }
+    else {
+        params.platforms.each { name, entry ->
+            def missing = platform_keys().findAll { key -> !(entry instanceof Map) || !entry.containsKey(key) }
+            if (missing)
+                errors << "  - platform '${name}' in conf/platforms.config lacks ${missing.join(', ')}."
+        }
+    }
+    if (params.mapping_preset != null && !("${params.mapping_preset}".toString() in mapping_presets()))
+        errors << "  - 'mapping_preset' must be one of ${mapping_presets().join(', ')} (got: '${params.mapping_preset}')."
+    if (params.polish_min_identity != null && !valid_identity(params.polish_min_identity))
+        errors << "  - 'polish_min_identity' must be a number in (0, 1] (got: '${params.polish_min_identity}')."
+    if (params.assemblers != null) {
+        def names = split_list(params.assemblers)
+        def unknown = names.findAll { !(it in implemented_assemblers()) }
+        if (!names || unknown)
+            errors << "  - 'assemblers' must list one or more of ${implemented_assemblers().join(', ')} (got: '${params.assemblers}')."
+    }
+    if (params.polisher != null && !("${params.polisher}".toString() in implemented_polishers()))
+        errors << "  - 'polisher' must be one of ${implemented_polishers().join(', ')} (got: '${params.polisher}')."
+    if (params.platforms instanceof Map) {
+        params.platforms.each { name, entry ->
+            if (!(entry instanceof Map))
+                return
+            def unknown = (entry.assemblers ?: []).findAll { !(it in implemented_assemblers()) }
+            if (unknown)
+                errors << "  - platform '${name}' in conf/platforms.config names unknown assembler(s) ${unknown.join(', ')} (valid: ${implemented_assemblers().join(', ')})."
+            if (entry.polisher != null && !(entry.polisher in implemented_polishers()))
+                errors << "  - platform '${name}' in conf/platforms.config names unknown polisher '${entry.polisher}'."
+            if (entry.consensus != null && !(entry.consensus in implemented_consensus()))
+                errors << "  - platform '${name}' in conf/platforms.config names unknown consensus '${entry.consensus}'."
+        }
+    }
+
+    // Resources.
+    if (!("${params.max_cpus}" ==~ /[1-9]\d*/))
+        errors << "  - 'max_cpus' must be a positive integer (got: '${params.max_cpus}')."
+    if (!valid_memory(params.max_memory))
+        errors << "  - 'max_memory' must be a positive memory size such as '32.GB' (got: '${params.max_memory}')."
+    if (coerce_bool(params.require_slurm_account ?: false) && !params.slurm_account)
+        errors << "  - 'slurm_account' is required on this cluster (the profile sets require_slurm_account)."
+
+    errors
+}
+
+
+workflow {
+
+    // --help short-circuits with if/else: Nextflow 26.10+ rejects `return`
+    // in a workflow body (WF-02b).
+    if (coerce_bool(params.help)) {
+        println helpMessage()
+    }
+    else {
+        def errors = validateParams()
+
+        // The samplesheet is read here, on the launch host, so its errors
+        // join the same report (D09, WF-03). Only when the inputs to the
+        // parser are themselves valid, or it would report noise.
+        def sheet = [rows: [], errors: [], warnings: []]
+        if (params.input && params.input != true && valid_bool(params.force_combine)
+                && "${params.genetic_code}" ==~ /\d+/) {
+            sheet = parse_samplesheet("${projectDir}/bin/parse_samplesheet.py",
+                                      "${params.input}", params.genetic_code,
+                                      coerce_bool(params.force_combine))
+            errors += sheet.errors.collect { "  - samplesheet: ${it}" }
+        }
+
+        if (errors)
+            error "Parameter validation failed:\n${errors.join('\n')}\nRun with --help for the full parameter list."
+
+        sheet.warnings.each { log.warn "samplesheet: ${it}" }
+
+        def platforms = resolve_platforms(params.platforms, [
+            mapping_preset     : params.mapping_preset,
+            polish_min_identity: params.polish_min_identity,
+            assemblers         : params.assemblers,
+            polisher           : params.polisher,
+        ])
+
+        log.info runSummary(sheet.rows, platforms)
+
+        // Provenance written up front, so a run that fails part-way still
+        // records what it was attempting (PRV-02).
+        def info = file("${params.outdir}/pipeline_info")
+        info.mkdirs()
+        file("${info}/params.json").text = paramsJson(platforms)
+
+        // One tuple per sample: meta carries the sample's resolved platform
+        // entry, so downstream steps read configuration, never a platform
+        // name (design rule "platform logic is configuration").
+        def samples = channel.fromList(sheet.rows).map { row ->
+            def meta = [
+                id          : row.sample,
+                biosample   : row.biosample,
+                platform    : row.platform,
+                genetic_code: row.genetic_code as int,
+                srp         : row.sr_reads_1 != '',
+            ] + platforms[row.platform]
+            def reads = [file(row.reads_1)] + (row.reads_2 ? [file(row.reads_2)] : [])
+            def sr_reads = row.sr_reads_1 ? [file(row.sr_reads_1)] + (row.sr_reads_2 ? [file(row.sr_reads_2)] : []) : []
+            [meta, reads, sr_reads]
+        }
+
+        def refdata = coerce_bool(params.skip_annotation)
+            ? channel.value([])
+            : channel.value(file("${params.mitos_refdata}", checkIfExists: true))
+
+        MITONUMT(samples, refdata)
+
+        COLLECT_VERSIONS(MITONUMT.out.versions.collect())
+    }
+}

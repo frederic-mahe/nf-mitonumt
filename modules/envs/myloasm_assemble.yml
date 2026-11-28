@@ -1,0 +1,6 @@
+name: myloasm_assemble
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - myloasm=0.7.1
