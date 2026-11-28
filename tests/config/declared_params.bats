@@ -19,10 +19,12 @@ setup() {
 }
 
 @test "PRM-03b nor does a run through every branch with overrides" {
+    # No --mapping_preset: none suits all four platforms, and D12 rejects
+    # an override that does not suit a platform present (PLT-02h).
     nf_run -stub-run --input "${SHEETS}/all_platforms.csv" \
            --outdir "${BATS_TEST_TMPDIR}/out" \
            --mitos_refdata "${FIXTURES}/mitos_refdata" \
-           --polish_min_identity 0.9 --mapping_preset map-ont
+           --polish_min_identity 0.9
     [ "${status}" -eq 0 ]
     [[ "${output}" != *"Access to undefined parameter"* ]]
 }

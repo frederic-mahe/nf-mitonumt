@@ -96,6 +96,12 @@ write_sheet all_platforms.csv \
     "ill_s,BS_ILL,illumina,../reads/ill_R1.fastq,../reads/ill_R2.fastq,2" \
     "pair_s,BS_PAIR,ont,../reads/ont.fastq,," \
     "pair_s,BS_PAIR,illumina,../reads/ill_R1.fastq,../reads/ill_R2.fastq,"
+# The three long-read platforms together: an override that suits them all
+# (PLT-02c; D12 rejects one that does not suit a platform present).
+write_sheet long_reads.csv \
+    "ont_s,BS_ONT,ont,../reads/ont.fastq,," \
+    "clr_s,BS_CLR,pacbio_clr,../reads/clr.fastq,," \
+    "hifi_s,BS_HIFI,pacbio_hifi,../reads/hifi.fastq,,"
 # An invalid sheet: one error per line, for the aggregated report (WF-03).
 write_sheet invalid.csv \
     "bad name,BS1,ont,../reads/ont.fastq,," \

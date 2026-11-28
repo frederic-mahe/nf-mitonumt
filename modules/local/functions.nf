@@ -130,6 +130,63 @@ def valid_identity(v) {
     x > 0 && x <= 1
 }
 
+// The `suitable` lists of a platform entry (D12): the values an override
+// may take when a sample of that platform is in the samplesheet. Each key
+// maps to the list of valid names it is checked against.
+def suitable_lists() {
+    [assemblers     : implemented_assemblers(),
+     polishers      : implemented_polishers(),
+     mapping_presets: mapping_presets()]
+}
+
+// Startup errors for the `suitable` map of one platform entry: missing
+// lists, or names that are not a module / polisher / preset.
+def suitable_errors(String name, entry) {
+    def where = "platform '${name}' in conf/platforms.config"
+    def suitable = entry instanceof Map ? entry.suitable : null
+    if (!(suitable instanceof Map))
+        return ["  - ${where}: suitable lacks ${suitable_lists().keySet().join(', ')}."]
+    def errors = []
+    def missing = suitable_lists().keySet().findAll { !(suitable[it] instanceof List) }
+    if (missing)
+        errors << "  - ${where}: suitable lacks ${missing.join(', ')}."
+    suitable_lists().each { key, valid ->
+        def unknown = (suitable[key] instanceof List ? suitable[key] : []).findAll { !(it in valid) }
+        if (unknown)
+            errors << "  - ${where}: suitable.${key} names ${unknown.join(', ')} (valid: ${valid.join(', ')})."
+    }
+    errors
+}
+
+// D12: an override must suit every platform present in the samplesheet.
+// overrides: [assemblers: List or null, polisher: String or null,
+// mapping_preset: String or null], already validated. rows: the parsed
+// samplesheet. Returns one error line per (override, platform).
+def unsuitable_overrides(Map platforms, Map overrides, List rows) {
+    def checks = [
+        [option: '--assemblers',     list: 'assemblers',      values: overrides.assemblers],
+        [option: '--polisher',       list: 'polishers',       values: overrides.polisher != null ? [overrides.polisher] : null],
+        [option: '--mapping_preset', list: 'mapping_presets', values: overrides.mapping_preset != null ? [overrides.mapping_preset] : null],
+    ]
+    def errors = []
+    rows.collect { it.platform }.unique().each { platform ->
+        def suitable = platforms[platform] instanceof Map ? platforms[platform].suitable : null
+        if (!(suitable instanceof Map))
+            return
+        def samples = rows.findAll { it.platform == platform }.collect { it.sample }.unique()
+        def who = "${samples.size() == 1 ? 'sample' : 'samples'} ${samples.join(', ')}"
+        checks.each { check ->
+            def allowed = suitable[check.list]
+            if (check.values == null || !(allowed instanceof List))
+                return
+            def bad = check.values.findAll { !(it in allowed) }
+            if (bad)
+                errors << "  - ${check.option}: ${bad.join(', ')} ${bad.size() == 1 ? 'does' : 'do'} not suit platform ${platform} (${who}); suitable there: ${allowed.join(', ')}."
+        }
+    }
+    errors
+}
+
 // The per-platform table after the command-line overrides (PLT-02): an
 // override replaces the value in every entry, so it applies to every sample
 // of the run. Returns a new map; params.platforms is left untouched.

@@ -185,7 +185,15 @@ exercised for real from M1/M2; the M0 suite runs their stubs.
 ## D12 — Overrides that make no sense for some platforms
 
 **Affects:** `PLT-02`
-**Status:** `open`
+**Status:** `resolved` (2026-11-28) — (b). Each entry of
+`conf/platforms.config` carries a `suitable` map (`assemblers`,
+`polishers`, `mapping_presets`); startup validation rejects an override
+that falls outside the lists of any platform present in the samplesheet,
+in the aggregated report. The broad table was chosen by the developer
+(every tool known to handle the read type; myloasm left out for HiFi
+until its module passes `--hifi`). A long+short pair counts as its
+long-read platform. Tests: `PLT-01e..h`, `PLT-02f..k`; `PLT-02c` moved to
+a long-read-only samplesheet (developer's approval).
 
 `PLT-02` applies an override to every sample of the run. In a mixed run,
 `--assemblers flye` also gives Flye to the Illumina samples, and
