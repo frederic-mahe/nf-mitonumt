@@ -39,6 +39,7 @@ def known_params() {
         // read QC, recruitment, polishing (M1)
         'min_read_quality', 'min_read_length', 'bait_proteins',
         'bait_nucleotides', 'polish_min_aligned_fraction',
+        'mito_min_length', 'mito_max_length', 'mito_min_pcgs',
         // annotation
         'mitos_refdata', 'skip_annotation',
         // per-platform table (conf/platforms.config) and its overrides

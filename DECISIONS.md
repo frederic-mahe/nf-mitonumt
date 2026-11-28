@@ -56,6 +56,30 @@ pre-seed on air-gapped compute nodes. nf-metabarcoding chose nf-schema.
 M1, on the developer's workstation: each tool twice, and with 1 vs N
 threads, on the demo dataset; verdicts recorded here, then `RPR-06`.
 
+**Results (2026-11-29, demo data, on this workstation; Claude):** each
+tool run twice with 4 threads and once with 1, output checksums compared.
+
+| Tool (pinned version) | Same threads, two runs | 4 vs 1 thread |
+|---|---|---|
+| chopper 0.15.0 | **differs** (same reads, other order) | **differs** (order) |
+| minimap2 2.31 (raw PAF) | identical | identical |
+| DIAMOND 2.2.9 blastx (raw table) | identical | identical |
+| seqkit 2.14.0 grep | identical | identical |
+| autocycler subsample (seed 1) | identical | – (seed 2 differs, as it should) |
+| Raven 1.8.3 | identical | identical |
+| metaMDBG | identical | identical |
+| myloasm 0.7.1 | identical | identical |
+| hifiasm (`--ont`) | identical | identical |
+| Racon (one round) | identical | identical |
+| Medaka 2.2.2 | identical | identical |
+
+Fix made: chopper runs with `-t 1` (output in input order; `QC-01e`).
+Not audited: Flye (crashes in this sandbox), Canu, GetOrganelle, MEGAHIT,
+Polypolish, pypolca, MITOS2, tRNAscan-SE, Autocycler's consensus steps
+on their own (covered by the whole-run check below). Small inputs can
+hide thread effects; a run on F192 would be a stronger test. Status stays
+`open` until Flye and the short-read tools are audited.
+
 Checked 2026-11-28 on installed versions: seed options in rasusa,
 autocycler subsample, seqkit sample, vsearch (`--randseed`); Flye has
 `--deterministic`; myloasm warns that one option makes results
@@ -294,3 +318,21 @@ Our scripts write read IDs; `seqkit grep` (one module, two aliases)
 extracts the reads, so each `bin/` script makes one decision. Reads
 between steps are gzipped with `gzip -n` (no time stamp), so files are
 byte-identical across runs.
+
+## D20 — Selecting the mitogenome among the draft's contigs
+
+**Affects:** `ASM-02`, `ASM-03`
+**Status:** `proposed`
+
+Found on the first real run of the demo (2026-11-29): Autocycler returned
+two clusters, the circular mitogenome (17,349 bp, identical to
+NC_137528.1) and a linear 17,427 bp nuclear contig carrying the
+mito 5,000–8,000 NUMT copy at 88% identity. The recruitment baits pull
+NUMT reads and their flanks, and they assemble. Without a selection,
+Medaka polished both and rotation failed on a two-record FASTA.
+
+Rule: DIAMOND on the draft (same bait database), keep a contig with
+length 14–25 kb and ≥ 10 distinct PCGs (§4.2's Arm A criteria), circular
+first, then more PCGs, then longer, then by name; fail the sample if none
+passes; keep a linear contig with a warning. Read depth (§4.2: "depth ≫
+median") is not used: it needs a mapping step before selection.

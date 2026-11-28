@@ -9,6 +9,8 @@ include { RECRUIT                           } from '../subworkflows/recruit'
 include { ASSEMBLE                          } from '../subworkflows/assemble'
 include { POLISH                            } from '../subworkflows/polish'
 include { DIAMOND_MAKEDB                    } from '../modules/diamond_makedb'
+include { DIAMOND_BLASTX as DIAMOND_DRAFT   } from '../modules/diamond_blastx'
+include { SELECT_MITO_CONTIG                } from '../modules/select_mito_contig'
 include { DIAMOND_BLASTX as DIAMOND_MITO    } from '../modules/diamond_blastx'
 include { ROTATE_MITOGENOME                 } from '../modules/rotate_mitogenome'
 include { FINALIZE_MITOGENOME               } from '../modules/finalize_mitogenome'
@@ -28,10 +30,14 @@ workflow MITONUMT {
     RECRUIT(QC.out.reads.map { meta, reads, sr_reads -> [meta, reads] }, DIAMOND_MAKEDB.out.db)
     ASSEMBLE(RECRUIT.out.candidates)
 
+    // The mitogenome among the draft's contigs (ASM-02).
+    DIAMOND_DRAFT(ASSEMBLE.out.draft, DIAMOND_MAKEDB.out.db, 'draft')
+    SELECT_MITO_CONTIG(ASSEMBLE.out.draft.join(DIAMOND_DRAFT.out.hits))
+
     // Back to the full tuple, keyed by sample id: the drafts come out of a
     // groupTuple, so their order is not the samples' order. Polishing gets
     // all the filtered reads, not only the candidates (RCR-04).
-    def drafts = ASSEMBLE.out.draft
+    def drafts = SELECT_MITO_CONTIG.out.draft
         .map { meta, draft -> [meta.id, draft] }
         .join(QC.out.reads.map { meta, reads, sr_reads -> [meta.id, meta, reads, sr_reads] })
         .map { id, draft, meta, reads, sr_reads -> [meta, draft, reads, sr_reads] }
@@ -52,6 +58,8 @@ workflow MITONUMT {
         .mix(DIAMOND_MAKEDB.out.versions)
         .mix(RECRUIT.out.versions)
         .mix(ASSEMBLE.out.versions)
+        .mix(DIAMOND_DRAFT.out.versions)
+        .mix(SELECT_MITO_CONTIG.out.versions)
         .mix(POLISH.out.versions)
         .mix(DIAMOND_MITO.out.versions)
         .mix(ROTATE_MITOGENOME.out.versions)

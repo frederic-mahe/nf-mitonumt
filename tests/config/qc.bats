@@ -92,3 +92,11 @@ setup() {
     nf_valid -stub-run --skip_annotation --min_read_quality 12.5
     [ "${status}" -eq 0 ]
 }
+
+@test "QC-01e chopper runs single-threaded: its output order depends on threads (D03)" {
+    # even when the task is given several CPUs
+    printf "process { withName: 'CHOPPER_FILTER' { cpus = 4 } }\n" > "${BATS_TEST_TMPDIR}/cpus.config"
+    nf_valid -stub-run --skip_annotation -c "${BATS_TEST_TMPDIR}/cpus.config"
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    grep -q "chopper -q 10 -l 300 -t 1 -i " "$(task_script CHOPPER_FILTER ont_s "${BATS_TEST_TMPDIR}")"
+}

@@ -76,6 +76,12 @@ def helpMessage() {
       --bait_nucleotides   Optional nucleotide baits (FASTA of related
                            mitogenomes), mapped with minimap2.
 
+    Mitogenome contig (among the draft's contigs):
+      --mito_min_length    Minimum length (default: ${params.mito_min_length}).
+      --mito_max_length    Maximum length (default: ${params.mito_max_length}).
+      --mito_min_pcgs      Minimum number of distinct protein-coding genes
+                           found on it (default: ${params.mito_min_pcgs}).
+
     Polishing:
       --polish_min_aligned_fraction
                            A read polishes when it aligns over at least this
@@ -222,6 +228,16 @@ def validateParams() {
         errors << "  - 'min_read_length' must be a positive integer (got: '${params.min_read_length}')."
     if (!valid_identity(params.polish_min_aligned_fraction))
         errors << "  - 'polish_min_aligned_fraction' must be a number in (0, 1] (got: '${params.polish_min_aligned_fraction}')."
+    // ASM-03
+    ['mito_min_length', 'mito_max_length'].each { name ->
+        if (!("${params[name]}" ==~ /[1-9]\d*/))
+            errors << "  - '${name}' must be a positive integer (got: '${params[name]}')."
+    }
+    if ("${params.mito_min_length}" ==~ /\d+/ && "${params.mito_max_length}" ==~ /\d+/
+            && ("${params.mito_min_length}" as long) > ("${params.mito_max_length}" as long))
+        errors << "  - 'mito_min_length' (${params.mito_min_length}) is above 'mito_max_length' (${params.mito_max_length})."
+    if (!("${params.mito_min_pcgs}" ==~ /\d+/) || ("${params.mito_min_pcgs}" as int) > 13)
+        errors << "  - 'mito_min_pcgs' must be an integer from 0 to 13 (got: '${params.mito_min_pcgs}')."
     ['bait_proteins', 'bait_nucleotides'].each { name ->
         if (params[name] == true || (name == 'bait_proteins' && !params[name]))
             errors << "  - '${name}' must be a file path."
