@@ -80,6 +80,17 @@ on their own (covered by the whole-run check below). Small inputs can
 hide thread effects; a run on F192 would be a stronger test. Status stays
 `open` until Flye and the short-read tools are audited.
 
+**Whole-run check (2026-11-29):** the M1 chain run for real on the demo
+(`-profile demo,conda`, assemblers Raven, metaMDBG, myloasm; Flye left
+out, as it cannot run in the sandbox) twice from empty work directories,
+once on 8 CPUs and once on 4 CPUs / 8 GB: the published mitogenome,
+polishing table, contig report, recruitment counts, MITOS2 BED/GFF and
+tRNAscan-SE output are byte-identical. The 4-CPU run took 179 s (DEM-04
+budget: 10 min; environments prebuilt). The mitogenome equals NC_137528.1
+exactly (17,349 bp, no difference), rotated; MITOS2 puts the cox1 start
+7 bp before position 1 (17,343), so the DIAMOND-based start (FIN-01) is
+close but not MITOS2's start codon.
+
 Checked 2026-11-28 on installed versions: seed options in rasusa,
 autocycler subsample, seqkit sample, vsearch (`--randseed`); Flye has
 `--deterministic`; myloasm warns that one option makes results
