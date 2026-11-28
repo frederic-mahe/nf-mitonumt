@@ -29,6 +29,7 @@ process (and so any container) exists.
 
 import argparse
 import csv
+import os
 import re
 import sys
 from dataclasses import dataclass, field
@@ -102,8 +103,13 @@ def parse_genetic_code(text: str) -> Optional[int]:
 
 
 def resolve_reads(text: str, base: Path) -> Path:
+    """Absolute, normalised path; relative ones resolve against *base*.
+
+    normpath, not resolve(): `..` is folded but symlinks are kept, so a
+    path the user gave through a link is reported the way they wrote it.
+    """
     path = Path(text)
-    return path if path.is_absolute() else base / path
+    return Path(os.path.normpath(path if path.is_absolute() else base / path))
 
 
 def read_table(path: Path, errors: list[str]) -> list[tuple[int, list[str]]]:

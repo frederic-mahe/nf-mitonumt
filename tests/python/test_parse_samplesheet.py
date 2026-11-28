@@ -450,3 +450,10 @@ def test_ss07f_cli_takes_the_default_code(reads: Path) -> None:
                            "2", str(sheet)],
                           capture_output=True, text=True, check=True)
     assert proc.stdout.splitlines()[1].endswith("\t2")
+
+
+def test_ss04j_paths_are_normalised(reads: Path) -> None:
+    sub = reads / "sheets"
+    sub.mkdir()
+    sheet = write_sheet(sub, [HEADER, "s1,B1,ont,../ont.fq.gz,,"])
+    assert parse(sheet).rows[0].reads_1 == str(reads / "ont.fq.gz")

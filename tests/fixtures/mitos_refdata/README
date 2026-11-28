@@ -1,0 +1,2 @@
+Stand-in for MITOS2 reference data (tests only).
+PRM-05 checks that --mitos_refdata exists; -stub-run never reads it.
