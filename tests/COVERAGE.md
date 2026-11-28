@@ -92,7 +92,7 @@ same commit. Test paths are relative to `tests/`.
 |------|-----------|---------|--------|
 | `PRV-01` | `pipeline_info/software_versions.yml` lists every tool that ran, with its version, grou... | `python/test_collect_versions.py`, `config/provenance.bats` | done |
 | `PRV-02` | `pipeline_info/params.json` holds the resolved parameters, including per-platform value... | `config/provenance.bats` | done |
-| `PRV-03` | Execution report, timeline, trace and DAG are written under `pipeline_info/`, also unde... | `config/provenance.bats` | red |
+| `PRV-03` | Execution report, timeline, trace and DAG are written under `pipeline_info/`, also unde... | `config/provenance.bats` | done |
 
 ## 8. Output layout
 
@@ -113,14 +113,14 @@ same commit. Test paths are relative to `tests/`.
 
 | Spec | Behaviour | Test(s) | Status |
 |------|-----------|---------|--------|
-| `STB-01` | Every process that invokes an external tool declares a `stub:`. Exempt: pure standard-l... | — | TODO |
-| `STB-02` | `nextflow run main.nf -profile demo -stub-run` completes with every external tool shado... | — | TODO |
-| `STB-03` | No process reaches a real tool, checked independently of the exit status. | — | TODO |
-| `STB-04` | The declared outputs are published under the stub run (structure only). | — | TODO |
-| `STB-05` | A four-row samplesheet (one per platform) plus one long+short pair runs under `-stub-ru... | — | TODO |
+| `STB-01` | Every process that invokes an external tool declares a `stub:`. Exempt: pure standard-l... | `check-stub-run.sh` | done |
+| `STB-02` | `nextflow run main.nf -profile demo -stub-run` completes with every external tool shado... | `check-stub-run.sh` | done |
+| `STB-03` | No process reaches a real tool, checked independently of the exit status. | `check-stub-run.sh` | done |
+| `STB-04` | The declared outputs are published under the stub run (structure only). | `check-stub-run.sh` | done |
+| `STB-05` | A four-row samplesheet (one per platform) plus one long+short pair runs under `-stub-ru... | `check-stub-run.sh` | done |
 | `DEM-01` | `nextflow run main.nf -profile demo,<engine> --mitos_refdata <path>` runs from a fresh... | — | TODO |
-| `DEM-02` | The demo dataset is committed, synthetic and built by `assets/demo/make_demo.sh` with a... | — | TODO |
-| `DEM-03` | Re-running `make_demo.sh` reproduces the committed files byte for byte. | — | TODO |
+| `DEM-02` | The demo dataset is committed, synthetic and built by `assets/demo/make_demo.sh` with a... | `config/demo.bats` | done |
+| `DEM-03` | Re-running `make_demo.sh` reproduces the committed files byte for byte. | `config/demo.bats` | done |
 | `DEM-04` | The demo completes in under 10 minutes on 4 CPUs / 8 GB RAM. | — | TODO |
 | `DEM-05` | On the demo, the NUMT-like reads are excluded from polishing (structural check on the p... | — | TODO |
 
