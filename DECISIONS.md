@@ -52,7 +52,9 @@ pre-seed on air-gapped compute nodes. nf-metabarcoding chose nf-schema.
 ## D03 — Seed audit: which tools are non-deterministic?
 
 **Affects:** `RPR-02`, `RPR-06`
-**Status:** `open`
+**Status:** `open` — scheduled (developer, 2026-11-28): first task of
+M1, on the developer's workstation: each tool twice, and with 1 vs N
+threads, on the demo dataset; verdicts recorded here, then `RPR-06`.
 
 Checked 2026-11-28 on installed versions: seed options in rasusa,
 autocycler subsample, seqkit sample, vsearch (`--randseed`); Flye has
@@ -101,7 +103,16 @@ the input is an assembly; not before M2.
 ## D08 — Per-sample isolation (`WF-05`) against a non-zero exit (`WF-04`)
 
 **Affects:** `WF-04`, `WF-05`
-**Status:** `open`
+**Status:** `resolved` (2026-11-28) — (b). Every process defaults to
+`errorStrategy 'ignore'` (after the 137..140 retries), so the other
+samples finish and publish; `workflow.failOnIgnore = true` (built into
+Nextflow, checked on 25.10.2 and 26.10.4) turns any ignored failure into
+a non-zero exit, so no hand-written `onComplete` check is needed. The
+failed task, tagged with the sample, is named in the log. A sample with
+one failed subset assembly is dropped (incomplete `groupTuple` groups are
+discarded), never assembled from fewer assemblies. Tests:
+`config/sample_isolation.bats` (`WF-05`), `config/exit_status.bats`
+(`WF-04`, unchanged).
 
 `WF-04` asks for a non-zero exit on *any* process failure; `WF-05` asks
 that a failure in one sample's assembly leave the other samples'
@@ -140,7 +151,10 @@ values are rejected (an empty cell counts as `--genetic_code`).
 ## D10 — Draft of a short-read sample with several assemblers
 
 **Affects:** `PLT-01`, `PLT-03`, `ASM-*` (M2)
-**Status:** `open` (M0 stand-in in place)
+**Status:** `resolved` (2026-11-28) — GetOrganelle's assembly when it
+is circular; otherwise the longest MEGAHIT contig that matches the
+mitochondrial reference. A `bin/` selection script, with its own spec
+IDs, in M2; the M0 `consensus: 'first'` stand-in stays until then.
 
 Autocycler builds the consensus of long-read assemblies. For short reads
 (GetOrganelle, MEGAHIT), no consensus tool is planned, and how the draft
