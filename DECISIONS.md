@@ -32,7 +32,8 @@ the entry) and update the matching IDs in
 ## D01 — Which public mitogenome seeds the demo?
 
 **Affects:** `DEM-02`, `RPR-05`
-**Status:** `open`
+**Status:** `resolved` (2026-11-28) — *Ooceraea biroi* RefSeq mitogenome
+(accession and annotation quality to confirm when building the demo).
 
 A RefSeq ant mitogenome (e.g. *Ooceraea biroi*, a doryline, closest
 public relative of *Dorylus*) with a permissive reuse status. Proposed:
@@ -41,7 +42,7 @@ public relative of *Dorylus*) with a permissive reuse status. Proposed:
 ## D02 — Parameter validation: by hand or nf-schema?
 
 **Affects:** `PRM-01`..`PRM-04`
-**Status:** `proposed` — by hand, as nf-pore2taxa (its D06): no plugin to
+**Status:** `resolved` (2026-11-28) — by hand, as nf-pore2taxa (its D06): no plugin to
 pre-seed on air-gapped compute nodes. nf-metabarcoding chose nf-schema.
 
 ## D03 — Seed audit: which tools are non-deterministic?
@@ -60,7 +61,8 @@ record the verdict here.
 ## D04 — Containers: Wave from conda, or prebuilt images?
 
 **Affects:** `ENV-01`..`ENV-03`, `CLU-01`
-**Status:** `open`
+**Status:** `resolved` (2026-11-28) — (b) prebuilt pinned images per
+module; conda files kept for `-profile conda`.
 
 Options: (a) Wave builds images from each module's conda file
 (nf-metabarcoding; needs network at run time); (b) prebuilt BioContainers
@@ -71,12 +73,14 @@ with the conda file kept for `-profile conda`.
 ## D05 — Oldest supported Nextflow
 
 **Affects:** `WF-02`, `CLU-02`
-**Status:** `proposed` — 25.10.x, as in the nf-pore2taxa CI matrix.
+**Status:** `resolved` (2026-11-28) — 25.10.x, as in the nf-pore2taxa CI matrix.
 
 ## D06 — Bait proteins: shipped or user-supplied?
 
 **Affects:** `RCR-*` (M1)
-**Status:** `open`
+**Status:** `resolved` (2026-11-28) — shipped Hymenoptera default in
+`assets/`, overridable with `--bait_proteins`; a helper script builds
+bait sets for other taxa (outside the run).
 
 The DIAMOND bait (13 PCG proteins of RefSeq Hymenoptera mitogenomes) is
 small. Ship a default in `assets/` (taxon-specific, reproducible) and
