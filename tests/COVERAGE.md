@@ -30,8 +30,8 @@ same commit. Test paths are relative to `tests/`.
 | `WF-01` | `nextflow run main.nf --help` exits 0 and prints the usage block, without requiring `--... | `config/help.bats` | done |
 | `WF-02` | `main.nf` compiles on every Nextflow release `manifest.nextflowVersion` admits, includi... | `config/compile.bats` | done |
 | `WF-03` | Startup validation aborts before any process runs, with one aggregated `Parameter valid... | `config/params.bats` | done |
-| `WF-04` | The workflow exits 0 on the happy path and non-zero on any process failure. | — | TODO |
-| `WF-05` | Each sample is processed independently: a failure in one sample's assembly does not alt... | — | TODO |
+| `WF-04` | The workflow exits 0 on the happy path and non-zero on any process failure. | `config/exit_status.bats` | done |
+| `WF-05` | Each sample is processed independently: a failure in one sample's assembly does not alt... | — (D08) | blocked |
 
 ## 2. Samplesheet (`--input`, `bin/parse_samplesheet.py`)
 
@@ -82,32 +82,32 @@ same commit. Test paths are relative to `tests/`.
 
 | Spec | Behaviour | Test(s) | Status |
 |------|-----------|---------|--------|
-| `ENV-01` | Every module that runs an external tool declares its own environment file with exact ve... | — | TODO |
-| `ENV-02` | medaka, MITOS2 and devider each live in an environment that contains no other assembler... | — | TODO |
-| `ENV-03` | The tool versions installed by CI equal the module pins (drift guard). | — | TODO |
+| `ENV-01` | Every module that runs an external tool declares its own environment file with exact ve... | `config/environments.bats` | done |
+| `ENV-02` | medaka, MITOS2 and devider each live in an environment that contains no other assembler... | `config/environments.bats` | done |
+| `ENV-03` | The tool versions installed by CI equal the module pins (drift guard). | `config/environments.bats` | done |
 
 ## 7. Provenance
 
 | Spec | Behaviour | Test(s) | Status |
 |------|-----------|---------|--------|
-| `PRV-01` | `pipeline_info/software_versions.yml` lists every tool that ran, with its version, grou... | `python/test_collect_versions.py`, `config/provenance.bats` | red |
-| `PRV-02` | `pipeline_info/params.json` holds the resolved parameters, including per-platform value... | — | TODO |
-| `PRV-03` | Execution report, timeline, trace and DAG are written under `pipeline_info/`, also unde... | — | TODO |
+| `PRV-01` | `pipeline_info/software_versions.yml` lists every tool that ran, with its version, grou... | `python/test_collect_versions.py`, `config/provenance.bats` | done |
+| `PRV-02` | `pipeline_info/params.json` holds the resolved parameters, including per-platform value... | `config/provenance.bats` | done |
+| `PRV-03` | Execution report, timeline, trace and DAG are written under `pipeline_info/`, also unde... | `config/provenance.bats` | red |
 
 ## 8. Output layout
 
 | Spec | Behaviour | Test(s) | Status |
 |------|-----------|---------|--------|
-| `OUT-01` | All results land under `--outdir`; nothing is written beside the input reads. | — | TODO |
-| `OUT-02` | Per-sample results sit in `<outdir>/<sample>/` with fixed sub-directories (to be listed... | — | TODO |
-| `OUT-03` | `--publish_mode` accepts `copy`, `link`, `symlink`, `rellink`; default `copy`. | `config/params.bats` | done |
+| `OUT-01` | All results land under `--outdir`; nothing is written beside the input reads. | `config/outdir.bats` | done |
+| `OUT-02` | Per-sample results sit in `<outdir>/<sample>/` with fixed sub-directories (to be listed... | `config/outdir.bats` | done |
+| `OUT-03` | `--publish_mode` accepts `copy`, `link`, `symlink`, `rellink`; default `copy`. | `config/params.bats`, `config/outdir.bats` | done |
 
 ## 9. Profiles
 
 | Spec | Behaviour | Test(s) | Status |
 |------|-----------|---------|--------|
-| `CLU-01` | `-profile docker`, `podman`, `apptainer`, `singularity` and `conda` each resolve (`next... | — | TODO |
-| `CLU-02` | The cluster profiles vendored from nf-pore2taxa resolve on the oldest supported and the... | — | TODO |
+| `CLU-01` | `-profile docker`, `podman`, `apptainer`, `singularity` and `conda` each resolve (`next... | `config/profiles.bats` | done |
+| `CLU-02` | The cluster profiles vendored from nf-pore2taxa resolve on the oldest supported and the... | `config/profiles.bats` | done |
 
 ## 10. Stub run and demo
 
