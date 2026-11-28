@@ -55,7 +55,7 @@ jobs:
 
       - name: Run shellcheck on tracked shell scripts
         run: |
-          mapfile -t scripts < <(git ls-files '*.sh' '*.bash')
+          mapfile -t scripts < <(git ls-files '*.sh' '*.bash' '*.bats')
           if [ "${#scripts[@]}" -gt 0 ]; then
             shellcheck -x "${scripts[@]}"
           fi
@@ -106,6 +106,33 @@ jobs:
             exit 1
           fi
           echo "OK: tests/fixtures/ untouched"
+
+  # DEM-02/DEM-03: the committed demo dataset, and its byte-identical rebuild
+  # with the badread version make_demo.sh pins (numpy and scipy pinned too:
+  # badread draws from them).
+  demo:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -el {0}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up badread
+        uses: mamba-org/setup-micromamba@v3
+        with:
+          environment-name: demo
+          create-args: >-
+            -c conda-forge -c bioconda
+            badread=0.4.2
+            numpy=2.5.5
+            scipy=1.18.1
+
+      - name: Install bats
+        run: sudo apt-get update && sudo apt-get install -y bats
+
+      - name: Check the demo dataset and rebuild it
+        run: bats tests/config/demo.bats
 
   nf-test:
     runs-on: ubuntu-latest

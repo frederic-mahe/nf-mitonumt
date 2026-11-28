@@ -81,6 +81,7 @@ origins() {
 
 @test "DEM-02g make_demo.sh is seeded and pins badread" {
     grep -q '^readonly SEED=[0-9]' "${DEMO}/make_demo.sh"
+    # shellcheck disable=SC2016 # the literal text of make_demo.sh
     grep -q -e '--seed "${seed}"' "${DEMO}/make_demo.sh"
     grep -q '^readonly BADREAD_VERSION="[0-9.]*"' "${DEMO}/make_demo.sh"
 }

@@ -94,7 +94,8 @@ command_files() {
     nf_valid -stub-run
     [ "${status}" -eq 0 ]
     run command_files AUTOCYCLER_SUBSAMPLE "${BATS_TEST_TMPDIR}"
-    grep -q -e "--seed 1\b" ${output}
+    [ -n "${output}" ]
+    grep -q -e "--seed 1\b" "${output}"
 }
 
 # ------------------------------------------------------------------ RPR-03

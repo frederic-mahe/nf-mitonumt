@@ -271,8 +271,8 @@ EOF
                   "${REPO_ROOT}/modules/local/functions.nf" \
               | grep -o "'[a-z0-9]*'" | tr -d "'" | sort)"
     local modules
-    modules="$(cd "${REPO_ROOT}/modules" && ls ./*_assemble.nf \
-               | sed -E 's#^\./(.*)_assemble\.nf$#\1#' | sort)"
+    modules="$(find "${REPO_ROOT}/modules" -maxdepth 1 -name '*_assemble.nf' \
+               | sed -E 's#^.*/(.*)_assemble\.nf$#\1#' | sort)"
     [ "${listed}" = "${modules}" ] || {
         echo "functions.nf: ${listed}"; echo "modules/: ${modules}"; return 1
     }
