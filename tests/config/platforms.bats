@@ -175,14 +175,16 @@ PYTHON
 }
 
 @test "PLT-02c an override reaches every sample of a mixed run" {
-    nf_run -stub-run --input "${SHEETS}/all_platforms.csv" \
+    # Long-read platforms only: Raven does not suit Illumina reads, and
+    # D12 rejects such an override (PLT-02f).
+    nf_run -stub-run --input "${SHEETS}/long_reads.csv" \
            --outdir "${BATS_TEST_TMPDIR}/out" --skip_annotation \
            --assemblers raven --polisher none
     [ "${status}" -eq 0 ]
     run launched
-    # Only Raven assembles, for all five samples: 4 autocycler subsets each
-    # for the four long-read samples, the whole read set for illumina.
-    [[ "${output}" == *"RAVEN_ASSEMBLE 17"* ]] || { echo "${output}"; return 1; }
+    # Only Raven assembles, for all three samples: 4 autocycler subsets
+    # each.
+    [[ "${output}" == *"RAVEN_ASSEMBLE 12"* ]] || { echo "${output}"; return 1; }
     [[ "${output}" != *"FLYE_ASSEMBLE"* ]]
     [[ "${output}" != *"GETORGANELLE_ASSEMBLE"* ]]
     [[ "${output}" != *"MEDAKA_CONSENSUS"* ]]
@@ -210,6 +212,140 @@ PYTHON
         [ "${status}" -ne 0 ] || { echo "accepted: ${args}"; return 1; }
         [[ "${output}" == *"Parameter validation failed"* ]]
         no_process_ran
+    done
+}
+
+# PLT-02 / D12: an override must suit every platform present in the
+# samplesheet, by the `suitable` lists of conf/platforms.config.
+
+@test "PLT-02f an assembler unsuitable for a platform present is rejected" {
+    nf_run --input "${SHEETS}/all_platforms.csv" \
+           --outdir "${BATS_TEST_TMPDIR}/out" --skip_annotation \
+           --assemblers raven --polisher none
+    [ "${status}" -ne 0 ]
+    [[ "${output}" == *"Parameter validation failed"* ]]
+    # pair_s (ONT + Illumina) is an ONT sample whose short reads polish:
+    # its platform is ont, where Raven suits.
+    [[ "${output}" == *"--assemblers: raven does not suit platform illumina (sample ill_s); suitable there: getorganelle, megahit"* ]] \
+        || { echo "${output}"; return 1; }
+    no_process_ran
+}
+
+@test "PLT-02g a polisher unsuitable for a platform present is rejected" {
+    # Short-read polishing on a long+short pair runs through the pair's
+    # short reads already; as the long-read polisher it would run twice.
+    nf_run --input "${SHEETS}/pair.csv" --outdir "${BATS_TEST_TMPDIR}/out" \
+           --skip_annotation --polisher polypolish_pypolca
+    [ "${status}" -ne 0 ]
+    [[ "${output}" == *"--polisher: polypolish_pypolca does not suit platform pacbio_clr (sample pair_s); suitable there: racon, none"* ]] \
+        || { echo "${output}"; return 1; }
+    no_process_ran
+    nf_run --input "${SHEETS}/illumina.csv" --outdir "${BATS_TEST_TMPDIR}/out" \
+           --skip_annotation --polisher medaka
+    [ "${status}" -ne 0 ]
+    [[ "${output}" == *"--polisher: medaka does not suit platform illumina (sample ill_s)"* ]]
+}
+
+@test "PLT-02h a mapping preset unsuitable for a platform present is rejected" {
+    nf_valid --mapping_preset sr
+    [ "${status}" -ne 0 ]
+    [[ "${output}" == *"--mapping_preset: sr does not suit platform ont (sample ont_s); suitable there: map-ont, lr:hq"* ]] \
+        || { echo "${output}"; return 1; }
+    no_process_ran
+}
+
+@test "PLT-02i only the platforms present are checked" {
+    # Canu suits ONT, not Illumina; no Illumina sample here.
+    nf_valid -stub-run --assemblers canu --skip_annotation
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+}
+
+@test "PLT-02j unsuitable overrides join the aggregated report" {
+    nf_run --input "${SHEETS}/illumina.csv" --outdir "${BATS_TEST_TMPDIR}/out" \
+           --skip_annotation --assemblers flye --polisher racon \
+           --mapping_preset map-ont --publish_mode bogus
+    [ "${status}" -ne 0 ]
+    local fragment
+    for fragment in "--assemblers: flye does not suit" \
+                    "--polisher: racon does not suit" \
+                    "--mapping_preset: map-ont does not suit" \
+                    "publish_mode" ; do
+        [[ "${output}" == *"${fragment}"* ]] || { echo "missing: ${fragment}"; echo "${output}"; return 1; }
+    done
+}
+
+@test "PLT-02k every assembler in a list must suit, not just one" {
+    nf_run --input "${SHEETS}/pacbio_clr.csv" --outdir "${BATS_TEST_TMPDIR}/out" \
+           --skip_annotation --assemblers flye,hifiasm,myloasm
+    [ "${status}" -ne 0 ]
+    [[ "${output}" == *"--assemblers: hifiasm, myloasm do not suit platform pacbio_clr (sample clr_s); suitable there: flye, raven, canu"* ]] \
+        || { echo "${output}"; return 1; }
+}
+
+# The suitable lists themselves (conf/platforms.config).
+
+# Items of a list-valued config entry, one per line: config_list ont suitable.assemblers
+config_list() {
+    config_value "${1}" "${2}" | tr -d "[]' " | tr ',' '\n'
+}
+
+@test "PLT-01e each entry's own values are among its suitable lists" {
+    local platform value
+    for platform in $(ss02_platforms) ; do
+        for value in $(config_list "${platform}" assemblers) ; do
+            config_list "${platform}" suitable.assemblers | grep -qx "${value}" \
+                || { echo "${platform}: ${value} not suitable"; return 1; }
+        done
+        value="$(config_value "${platform}" polisher | tr -d "'")"
+        config_list "${platform}" suitable.polishers | grep -qx "${value}" \
+            || { echo "${platform}: ${value} not suitable"; return 1; }
+        value="$(config_value "${platform}" mapping_preset | tr -d "'")"
+        config_list "${platform}" suitable.mapping_presets | grep -qx "${value}" \
+            || { echo "${platform}: ${value} not suitable"; return 1; }
+    done
+}
+
+@test "PLT-01f a platform entry with incomplete suitable lists fails startup validation" {
+    # A -c file merges into the shipped entries (see PLT-01d): an extra
+    # entry carries the incomplete lists.
+    cat > "${BATS_TEST_TMPDIR}/broken.config" <<'EOF'
+params.platforms.nanopore_r9 = [mapping_preset: 'map-ont', polish_min_identity: 0.9, assemblers: ['flye'], consensus: 'autocycler', polisher: 'medaka', read_type_args: [flye: '--nano-raw'], suitable: [assemblers: ['flye']]]
+EOF
+    nf_valid -c "${BATS_TEST_TMPDIR}/broken.config"
+    [ "${status}" -ne 0 ]
+    [[ "${output}" == *"platform 'nanopore_r9' in conf/platforms.config: suitable lacks polishers, mapping_presets"* ]] \
+        || { echo "${output}"; return 1; }
+    no_process_ran
+}
+
+@test "PLT-01g a suitable list naming an unknown tool or preset fails validation" {
+    cat > "${BATS_TEST_TMPDIR}/bad.config" <<'EOF'
+params.platforms.ont.suitable = [assemblers: ['flye', 'spades'], polishers: ['medaka'], mapping_presets: ['map-ont']]
+EOF
+    nf_valid -c "${BATS_TEST_TMPDIR}/bad.config"
+    [ "${status}" -ne 0 ]
+    [[ "${output}" == *"platform 'ont' in conf/platforms.config: suitable.assemblers names spades"* ]] \
+        || { echo "${output}"; return 1; }
+}
+
+@test "PLT-01h a suitable assembler that takes a read-type option has one there" {
+    # Flye, Canu and metaMDBG need to be told the read type; an entry that
+    # lists one as suitable must give its option, or an override would run
+    # it with the wrong (default) read model. (hifiasm reads HiFi by
+    # default and takes --ont for ONT: not checkable without naming a
+    # platform, so it is left out.)
+    local props
+    props="$(nf_props)"
+    local platform assembler
+    for platform in $(ss02_platforms) ; do
+        for assembler in $(config_list "${platform}" suitable.assemblers) ; do
+            case "${assembler}" in
+                flye|canu|metamdbg)
+                    grep -qE "^params\.platforms\.${platform}\.read_type_args\.${assembler}=.*[^' ]" <<< "${props}" || {
+                        echo "${platform}: ${assembler} suitable but no read-type option"; return 1
+                    } ;;
+            esac
+        done
     done
 }
 

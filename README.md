@@ -86,7 +86,7 @@ refused unless `--force_combine` is given.
 | `--seed` | 1 | seed given to every tool that takes one |
 | `--flye_deterministic` | true | Flye `--deterministic` |
 | `--skip_annotation` | false | no MITOS2 (then `--mitos_refdata` is not needed) |
-| `--assemblers`, `--polisher`, `--mapping_preset`, `--polish_min_identity` | per platform | override the per-platform settings of `conf/platforms.config`, for every sample of the run |
+| `--assemblers`, `--polisher`, `--mapping_preset`, `--polish_min_identity` | per platform | override the per-platform settings of `conf/platforms.config`, for every sample of the run; the run stops at startup if the value does not suit a platform in the samplesheet (e.g. `--assemblers flye` with an Illumina sample) |
 | `--publish_mode` | copy | or `link`, `symlink`, `rellink` |
 | `--max_cpus`, `--max_memory`, `--max_time` | this machine | ceiling on any single step |
 

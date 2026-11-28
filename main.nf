@@ -16,6 +16,8 @@ include { split_list             } from './modules/local/functions'
 include { valid_identity         } from './modules/local/functions'
 include { resolve_platforms      } from './modules/local/functions'
 include { parse_samplesheet      } from './modules/local/functions'
+include { suitable_errors        } from './modules/local/functions'
+include { unsuitable_overrides   } from './modules/local/functions'
 
 
 // Hand-written help (WF-01). Kept in sync with the params block in
@@ -64,7 +66,8 @@ def helpMessage() {
       --skip_annotation    Do not run MITOS2 (default: ${params.skip_annotation}).
 
     Per-platform settings (conf/platforms.config). Each override applies to
-    every sample of the run:
+    every sample of the run, and must suit every platform in the samplesheet
+    (the `suitable` lists of conf/platforms.config):
       --mapping_preset     minimap2 preset for reads -> draft
                            (${mapping_presets().join(', ')}).
       --polish_min_identity
@@ -212,6 +215,7 @@ def validateParams() {
             def missing = platform_keys().findAll { key -> !(entry instanceof Map) || !entry.containsKey(key) }
             if (missing)
                 errors << "  - platform '${name}' in conf/platforms.config lacks ${missing.join(', ')}."
+            errors += suitable_errors("${name}".toString(), entry)
         }
     }
     if (params.mapping_preset != null && !("${params.mapping_preset}".toString() in mapping_presets()))
@@ -272,6 +276,19 @@ workflow {
                                       "${params.input}", params.genetic_code,
                                       coerce_bool(params.force_combine))
             errors += sheet.errors.collect { "  - samplesheet: ${it}" }
+        }
+
+        // D12: an override must suit every platform in the samplesheet.
+        // Checked only on override values that are valid in themselves.
+        if (params.platforms instanceof Map && sheet.rows) {
+            def assemblers = params.assemblers != null ? split_list(params.assemblers) : null
+            def polisher = params.polisher != null ? "${params.polisher}".toString() : null
+            def preset = params.mapping_preset != null ? "${params.mapping_preset}".toString() : null
+            errors += unsuitable_overrides(params.platforms, [
+                assemblers    : assemblers && assemblers.every { it in implemented_assemblers() } ? assemblers : null,
+                polisher      : polisher in implemented_polishers() ? polisher : null,
+                mapping_preset: preset in mapping_presets() ? preset : null,
+            ], sheet.rows)
         }
 
         if (errors)

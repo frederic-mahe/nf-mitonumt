@@ -31,7 +31,7 @@ same commit. Test paths are relative to `tests/`.
 | `WF-02` | `main.nf` compiles on every Nextflow release `manifest.nextflowVersion` admits, includi... | `config/compile.bats` | done |
 | `WF-03` | Startup validation aborts before any process runs, with one aggregated `Parameter valid... | `config/params.bats` | done |
 | `WF-04` | The workflow exits 0 on the happy path and non-zero on any process failure. | `config/exit_status.bats` | done |
-| `WF-05` | Each sample is processed independently: a failure in one sample's assembly does not alt... | — (D08) | blocked |
+| `WF-05` | Each sample is processed independently: a failure in one sample's assembly does not alt... | `config/sample_isolation.bats` | done |
 
 ## 2. Samplesheet (`--input`, `bin/parse_samplesheet.py`)
 
