@@ -40,6 +40,13 @@ setup() {
         "$(task_script MINIMAP2_ALIGN ont_s:select "${RUN}")"
 }
 
+@test "POL-04c paired short reads are mapped as two files, not as a list" {
+    local script
+    script="$(task_script MINIMAP2_ALIGN ill_s:select "${RUN}")"
+    grep -q "minimap2 -x sr -c --secondary=no -t [0-9]* ill_s.x2.fasta ill_R1.fastq ill_R2.fastq |" "${script}"
+    run ! grep -q "\[" "${script}"
+}
+
 # ------------------------------------------------------------------ POL-01
 
 @test "POL-01l the platform's identity cut-off and the aligned fraction reach the selection" {
