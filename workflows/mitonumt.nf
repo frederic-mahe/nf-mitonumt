@@ -19,6 +19,8 @@ include { MITOS2_ANNOTATE as MITOS2_LOCATE  } from '../modules/mitos2_annotate'
 include { REFINE_ROTATION                   } from '../modules/refine_rotation'
 include { MITOS2_ANNOTATE                   } from '../modules/mitos2_annotate'
 include { TRNASCAN_SE                       } from '../modules/trnascan_se'
+include { MINIMAP2_CS                       } from '../modules/minimap2_cs'
+include { HOMOPOLYMER_TABLE                 } from '../modules/homopolymer_table'
 include { coerce_bool                       } from '../modules/local/functions'
 
 workflow MITONUMT {
@@ -80,13 +82,35 @@ workflow MITONUMT {
         .mix(ch_refine_versions)
         .mix(FINALIZE_MITOGENOME.out.versions)
 
+    def ch_annotation = channel.empty()
     if (annotate) {
         MITOS2_ANNOTATE(FINALIZE_MITOGENOME.out.mitogenome, refdata)
         TRNASCAN_SE(FINALIZE_MITOGENOME.out.mitogenome)
+        ch_annotation = MITOS2_ANNOTATE.out.annotation
         ch_versions = ch_versions
             .mix(MITOS2_ANNOTATE.out.versions)
             .mix(TRNASCAN_SE.out.versions)
     }
+
+    // Curation (M3), per platform entry: the homopolymer table (CUR-01) on
+    // the polishing reads mapped to the final mitogenome.
+    def curated = FINALIZE_MITOGENOME.out.mitogenome
+        .filter { meta, fasta -> meta.curation instanceof Map && meta.curation.homopolymers == true }
+        .map { meta, fasta -> [meta.id, meta, fasta] }
+        .join(POLISH.out.polish_reads.map { meta, reads -> [meta.id, reads] })
+        .map { id, meta, fasta, reads -> [meta, fasta, reads] }
+    MINIMAP2_CS(curated)
+    def hp_in = MINIMAP2_CS.out.paf
+        .map { meta, paf -> [meta.id, meta, paf] }
+        .join(curated.map { meta, fasta, reads -> [meta.id, fasta] })
+    def hp_annotated = annotate
+        ? hp_in.join(ch_annotation.map { meta, dir -> [meta.id, dir] })
+            .map { id, meta, paf, fasta, dir -> [meta, fasta, paf, dir] }
+        : hp_in.map { id, meta, paf, fasta -> [meta, fasta, paf, []] }
+    HOMOPOLYMER_TABLE(hp_annotated)
+    ch_versions = ch_versions
+        .mix(MINIMAP2_CS.out.versions)
+        .mix(HOMOPOLYMER_TABLE.out.versions)
 
     emit:
     mitogenome = FINALIZE_MITOGENOME.out.mitogenome

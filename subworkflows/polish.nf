@@ -97,4 +97,7 @@ workflow POLISH {
         .filter { meta, draft -> !meta.srp }
         .mix(PYPOLCA_POLISH.out.polished)
     versions = ch_versions
+    // The selected polishing reads, [meta, reads] (none when the polisher
+    // is 'none'): the curation modules count bases on them (CUR-01).
+    polish_reads = SEQKIT_POLISH.out.reads
 }

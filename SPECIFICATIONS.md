@@ -269,6 +269,16 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | ANN-01 | MITOS2 runs on the final mitogenome with the sample's genetic code (`-c`) and the `--mitos_refdata` directory as its reference set (`-R . -r <basename>`, so `--mitos_refdata /path/refseq89m` selects `refseq89m`); its outputs are published in `<outdir>/<sample>/annotation/mitos2/`. |
 | ANN-02 | tRNAscan-SE 2 runs in organellar mode (`-O`) on the final mitogenome, as the second opinion on tRNAs (§4.4); output in `<outdir>/<sample>/annotation/trnascan/`. It does not run with `--skip_annotation`. |
 
+## 14. M3 — curation modules (draft, night of 2026-11-29, awaiting review)
+
+Generic, optional modules learned on F192 (Magnan proposal §11.3). Each is
+switched on per platform in `conf/platforms.config` (`curation` map) and
+reports; none edits the mitogenome.
+
+| ID     | Specification |
+| ------ | ------------- |
+| CUR-01 | **Homopolymer table** (D27, proposed). With `curation.homopolymers` true for the sample's platform, the polishing reads (POL-05) are mapped to the final mitogenome (`minimap2 -c --cs`, the platform's preset) and `bin/homopolymer_table.py` lists every run of at least `--homopolymer_min_run` (default 6, integer ≥ 2) identical bases: 1-based position, base, length, gene (MITOS2 BED, when annotating), spanning reads, read run-length counts, fractions one base shorter / longer, and a flag: `reads_longer` (longer ≥ 0.15 and ≥ 5× the median of the other sites) or `reads_shorter` (shorter ≥ 0.5 and ≥ 2× that median). Published as `<outdir>/<sample>/curation/<sample>.homopolymers.tsv`. Off for every platform by default; a malformed `curation` map fails at startup. |
+
 ## 13. Observations (`OBS`)
 
 Facts about third-party tools that the pipeline works around but cannot

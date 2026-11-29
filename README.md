@@ -128,9 +128,12 @@ results/
 │   │                              density per read (PacBio CLR)
 │   ├── polish/                    per-read table: identity, aligned fraction,
 │   │                              class (polish / low_identity = NUMT-like / partial)
-│   └── annotation/
-│       ├── mitos2/                MITOS2 output
-│       └── trnascan/              tRNAscan-SE (organellar mode)
+│   ├── annotation/
+│   │   ├── mitos2/                MITOS2 output
+│   │   └── trnascan/              tRNAscan-SE (organellar mode)
+│   └── curation/                  when on for the platform (conf/platforms.config
+│                                  `curation`): homopolymer table, read run
+│                                  lengths per homopolymer, sites to check flagged
 └── pipeline_info/
     ├── params.json                parameters used, per-platform values included
     ├── software_versions.yml      every tool that ran, by step

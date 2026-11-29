@@ -43,6 +43,7 @@ def known_params() {
         'rotation_max_shift',
         // annotation
         'mitos_refdata', 'skip_annotation', 'getorganelle_db',
+        'homopolymer_min_run',
         // per-platform table (conf/platforms.config) and its overrides
         'platforms',
         'mapping_preset', 'polish_min_identity', 'assemblers', 'polisher',
@@ -173,6 +174,26 @@ def reads_from_errors(String name, entry) {
             errors << "  - ${where}: reads_from maps ${k} to itself."
         else if ("${v}" != 'getorganelle')
             errors << "  - ${where}: reads_from: only getorganelle provides recruited reads (got: ${k}: ${v})."
+    }
+    errors
+}
+
+// The optional `curation` map of a platform entry (M3): which curation
+// modules run for its samples. Known keys, each true or false.
+def curation_errors(String name, entry) {
+    def where = "platform '${name}' in conf/platforms.config"
+    def cur = entry instanceof Map ? entry.curation : null
+    if (cur == null)
+        return []
+    if (!(cur instanceof Map))
+        return ["  - ${where}: curation must map module names to true or false (got: '${cur}')."]
+    def errors = []
+    def unknown = cur.keySet().collect { "${it}".toString() }.findAll { !(it in ['homopolymers']) }
+    if (unknown)
+        errors << "  - ${where}: curation names ${unknown.join(', ')} (valid: homopolymers)."
+    cur.each { k, v ->
+        if (!(v instanceof Boolean))
+            errors << "  - ${where}: curation.${k} must be true or false (got: '${v}')."
     }
     errors
 }

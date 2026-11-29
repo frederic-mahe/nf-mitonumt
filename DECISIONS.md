@@ -596,3 +596,28 @@ removes 255 bp. With ~50 noisy reads Racon does more harm than good.
 racon`). *nad1* stays split in every version: a CLR error that short
 reads or curation (M3) must fix.
 
+## D27 — The homopolymer table (curation module 1)
+
+**Affects:** `CUR-01`
+**Status:** `proposed` (Claude, night of 2026-11-29, awaiting the
+developer)
+
+Magnan proposal §11.3, module 1, from §8c. Choices made: a report, no
+edit; the polishing reads (NUMT-like reads already out) mapped to the
+final mitogenome with `minimap2 --cs`; runs of ≥ 6 bp; a site is judged
+against the median of the other sites (the run's own error profile):
+`reads_longer` when ≥ 15% of reads are one base longer and ≥ 5× the
+median, `reads_shorter` when ≥ 50% are one base shorter and ≥ 2× the
+median (ONT under-calls by one base in 15–30% of reads, so a shorter
+majority is needed). Switched on per platform (`curation.homopolymers`),
+**off everywhere for now**.
+
+Checked on the F192 acceptance output (pipeline mitogenome, the 8,233
+mtDNA reads of §8b): 127 runs ≥ 6 bp, one flag — *nad5* 6093, A11,
+`reads_longer` (11: 233 reads, 12: 167; §8c counted 229 / 167 and chose
+A12). *cox3* T11 (39.5% one base shorter, the usual under-call) is not
+flagged.
+
+To decide: switch it on for ONT by default. That adds two steps to an ONT
+run, which the reviewed test PLT-03 pins; patch
+`~/nf-mitonumt-review/existing_tests_6.patch` (prepared with this entry).
