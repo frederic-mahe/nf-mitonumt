@@ -32,7 +32,7 @@ export NXF_DISABLE_CHECK_LATEST=true
 # more useful running for real (STB-01's exemption).
 readonly -a STUB_EXEMPT=(
     COLLECT_VERSIONS DOUBLE_SEQUENCE FILTER_BAIT_DENSITY MERGE_READ_IDS
-    REFINE_ROTATION ROTATE_MITOGENOME SELECT_POLISH_READS
+    POOL_ASSEMBLIES REFINE_ROTATION ROTATE_MITOGENOME SELECT_POLISH_READS
 )
 
 # Every executable the modules' script: blocks call. A process that fell

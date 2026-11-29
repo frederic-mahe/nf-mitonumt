@@ -9,6 +9,7 @@
 
 include { AUTOCYCLER_SUBSAMPLE  } from '../modules/autocycler_subsample'
 include { AUTOCYCLER_CONSENSUS  } from '../modules/autocycler_consensus'
+include { POOL_ASSEMBLIES       } from '../modules/pool_assemblies'
 include { CANU_ASSEMBLE         } from '../modules/canu_assemble'
 include { FLYE_ASSEMBLE         } from '../modules/flye_assemble'
 include { GETORGANELLE_ASSEMBLE } from '../modules/getorganelle_assemble'
@@ -83,12 +84,17 @@ workflow ASSEMBLE {
             [meta, files - empty]
         })
 
+    // 'select' (ASM-06): all whole-set assemblies pooled; the mito-contig
+    // selection downstream picks among their contigs.
+    POOL_ASSEMBLIES(gathered.filter { meta, names, files -> meta.consensus == 'select' })
+
     def first = gathered
         .filter { meta, names, files -> meta.consensus == 'first' }
         .map { meta, names, files -> [meta, files[names.indexOf(meta.assemblers[0])]] }
 
     def ch_versions = AUTOCYCLER_SUBSAMPLE.out.versions
         .mix(AUTOCYCLER_CONSENSUS.out.versions)
+        .mix(POOL_ASSEMBLIES.out.versions)
         .mix(CANU_ASSEMBLE.out.versions)
         .mix(FLYE_ASSEMBLE.out.versions)
         .mix(GETORGANELLE_ASSEMBLE.out.versions)
@@ -99,6 +105,6 @@ workflow ASSEMBLE {
         .mix(RAVEN_ASSEMBLE.out.versions)
 
     emit:
-    draft    = AUTOCYCLER_CONSENSUS.out.draft.mix(first)
+    draft    = AUTOCYCLER_CONSENSUS.out.draft.mix(first).mix(POOL_ASSEMBLIES.out.draft)
     versions = ch_versions
 }

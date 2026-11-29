@@ -14,6 +14,14 @@ def flye_command(meta, reads, cpus) {
     "flye ${mode} ${reads} --genome-size 18k --out-dir flye_out --threads ${cpus}${deterministic}"
 }
 
+// Flye records circularity in assembly_info.txt (column 4, Y/N), not in
+// the FASTA: circular contigs get circular=true in their header, as
+// Autocycler's Flye helper writes it, so the mito-contig selection (ASM-02)
+// sees it (ASM-06). Shared by script: and stub:.
+def flye_mark_circular(meta) {
+    "awk 'NR == FNR { if (\$4 == \"Y\") c[\$1] = 1 ; next } /^>/ { n = substr(\$1, 2) ; if (n in c) \$0 = \$0 \" circular=true\" } 1' flye_out/assembly_info.txt flye_out/assembly.fasta > ${meta.id}.${meta.subset}.flye.fasta"
+}
+
 process FLYE_ASSEMBLE {
     tag "${meta.id}:${meta.subset}"
     label 'assembler'
@@ -32,7 +40,7 @@ process FLYE_ASSEMBLE {
     def command = flye_command(meta, reads, task.cpus)
     """
     ${command}
-    cp flye_out/assembly.fasta ${meta.id}.${meta.subset}.flye.fasta
+    ${flye_mark_circular(meta)}
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'flye' "\$(flye --version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
@@ -40,7 +48,11 @@ process FLYE_ASSEMBLE {
     def command = flye_command(meta, reads, task.cpus)
     """
     # stub of: ${command}
-    printf '>%s\\nACGT\\n' '${meta.id}.${meta.subset}.flye' > ${meta.id}.${meta.subset}.flye.fasta
+    mkdir -p flye_out
+    printf '>contig_1\\nACGT\\n' > flye_out/assembly.fasta
+    printf '#seq_name\\tlength\\tcov.\\tcirc.\\n' > flye_out/assembly_info.txt
+    printf 'contig_1\\t4\\t30\\tY\\tN\\t1\\t*\\t1\\n' >> flye_out/assembly_info.txt
+    ${flye_mark_circular(meta)}
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'flye' 'n/a' > versions.tsv
     """
 }
