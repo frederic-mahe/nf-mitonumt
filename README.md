@@ -106,6 +106,26 @@ because its contigs change with the thread count. To trade that for speed,
 give it more in a config file passed with `-c`:
 `process { withName: 'MEGAHIT_ASSEMBLE' { cpus = 8 } }`.
 
+### Curation modules (optional)
+
+Three report-only modules, learned on the first mitogenome, are off by
+default. Switch them on per platform with a config file passed with `-c`:
+
+```groovy
+params.platforms.ont.curation = [homopolymers: true, trna_rescue: true, rrna_ends: true]
+```
+
+- `homopolymers`: per homopolymer, the run lengths the polishing reads
+  support; sites where the reads disagree with the consensus are flagged.
+- `trna_rescue`: tRNAs found by tRNAscan-SE but dropped by MITOS2 are added
+  to a curated BED, and genes running into them are trimmed to an
+  incomplete T / TA stop.
+- `rrna_ends`: MITOS2's rRNA pieces are merged and their ends set at the
+  neighbouring tRNAs; an end with no tRNA next to it is marked approximate.
+
+The mitogenome itself is never edited; the outputs go to
+`<sample>/curation/`.
+
 `nextflow run main.nf --help` lists everything. An unknown option stops the
 run, with the nearest valid name suggested.
 
