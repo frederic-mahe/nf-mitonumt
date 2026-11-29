@@ -18,6 +18,7 @@ process HIFIASM_ASSEMBLE {
 
     conda "${moduleDir}/envs/hifiasm_assemble.yml"
     container 'quay.io/biocontainers/hifiasm:0.25.0--h5ca1c30_0'
+    ext command: { hifiasm_command(meta, reads, task.cpus) }
 
     input:
     tuple val(meta), path(reads)
@@ -27,17 +28,15 @@ process HIFIASM_ASSEMBLE {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = hifiasm_command(meta, reads, task.cpus)
     """
-    ${command}
+    ${task.ext.command}
     awk '\$1 == "S" { print ">" \$2; print \$3 }' hifiasm_out.bp.p_ctg.gfa > ${meta.id}.${meta.subset}.hifiasm.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'hifiasm' "\$(hifiasm --version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
-    def command = hifiasm_command(meta, reads, task.cpus)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     printf '>%s\\nACGT\\n' '${meta.id}.${meta.subset}.hifiasm' > ${meta.id}.${meta.subset}.hifiasm.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'hifiasm' 'n/a' > versions.tsv
     """

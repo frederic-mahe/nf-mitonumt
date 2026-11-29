@@ -19,6 +19,7 @@ process SELECT_MITO_CONTIG {
 
     conda "${moduleDir}/envs/select_mito_contig.yml"
     container 'quay.io/biocontainers/python:3.12.12'
+    ext command: { select_mito_contig_command(meta, draft, hits) }
 
     publishDir { "${params.outdir}/${meta.id}/assembly" }, mode: params.publish_mode,
                saveAs: { name -> name.endsWith('.contigs.tsv') ? name : null }
@@ -32,16 +33,14 @@ process SELECT_MITO_CONTIG {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = select_mito_contig_command(meta, draft, hits)
     """
-    ${command}
+    ${task.ext.command}
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'python' "\$(python3 --version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
-    def command = select_mito_contig_command(meta, draft, hits)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     awk '/^>/ { n++ } n == 1' ${draft} > ${meta.id}.mito_draft.fasta
     printf 'contig\\tlength\\tcircular\\tpcgs\\tselected\\n' > ${meta.id}.contigs.tsv
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'python' 'n/a' > versions.tsv

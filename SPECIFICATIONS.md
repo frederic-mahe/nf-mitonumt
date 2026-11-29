@@ -126,6 +126,7 @@ defaults to `--genetic_code`).
 | RPR-05 | Two runs of `-profile demo` with the same seed produce byte-identical final mitogenome FASTA and annotation files (checksums compared). |
 | RPR-06 | Tools that remain non-deterministic at fixed seed and threads are listed in `OBS` with the evidence; for each, the README states how to pin its thread count. |
 | RPR-07 | The seed used is written to `pipeline_info/params.json` and to the run summary printed at startup. |
+| RPR-08 | `-resume` reruns a task whose command line changed (an edited `*_command()` function, a pipeline upgrade): each module builds its command in an `ext` closure (`ext command: { …_command(…) }`, used as `${task.ext.command}` in `script:` and `stub:`), which the task hash covers; Nextflow does not hash what a function called from `script:` returns. |
 
 
 ## 6. Environments
@@ -234,6 +235,7 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | ASM-04 | Before the Autocycler consensus, an assembly with no sequence (an empty FASTA, as an assembler that finds nothing leaves it) is dropped, with a warning naming the sample and the file; with fewer than 2 assemblies left, the consensus step fails the sample (`ERROR: <sample>: non-empty assemblies: N, at least 2 needed`), the other samples finish and the run exits non-zero (WF-04, WF-05; D23). |
 | ASM-05 | Canu runs with `corOutCoverage=999`: every read is corrected, not only the longest up to 40× of `genomeSize` (in a recruited mito read set the longest reads are nuclear reads carrying NUMTs; D24). |
 | ASM-06 | Consensus `select` (PacBio CLR, D24): each assembler of the platform runs once on all candidate reads (no Autocycler subsets); `bin/pool_assemblies.py` pools their contigs, renamed `ASSEMBLER:NAME`, and the mito-contig selection (ASM-02) picks the draft among them (circular first). Flye marks its circular contigs `circular=true` (from `assembly_info.txt`), on every platform. |
+| ASM-07 | Canu runs on any thread count, one included: every Canu step (`cor`, `obtovl`, `utgovl`, …) is given the task's CPUs (by default some steps want at least 2 and Canu stops on a 1-CPU task). |
 
 ### 12.4 NUMT-aware polishing
 
@@ -263,3 +265,12 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | ------ | ------------- |
 | ANN-01 | MITOS2 runs on the final mitogenome with the sample's genetic code (`-c`) and the `--mitos_refdata` directory as its reference set (`-R . -r <basename>`, so `--mitos_refdata /path/refseq89m` selects `refseq89m`); its outputs are published in `<outdir>/<sample>/annotation/mitos2/`. |
 | ANN-02 | tRNAscan-SE 2 runs in organellar mode (`-O`) on the final mitogenome, as the second opinion on tRNAs (§4.4); output in `<outdir>/<sample>/annotation/trnascan/`. It does not run with `--skip_annotation`. |
+
+## 13. Observations (`OBS`)
+
+Facts about third-party tools that the pipeline works around but cannot
+assert (status `n/a` in the coverage table).
+
+| ID     | Observation |
+| ------ | ----------- |
+| OBS-01 | **MEGAHIT** (1.2.9) takes no seed and is non-deterministic on several threads: two runs on 4 threads give the same total length but other contigs, and 4 vs 1 thread differ; two runs with `-t 1` are identical (D03, *D. kohli* ERR8136047, first 1 M pairs). The pipeline runs it on one thread (`RPR-06`). |

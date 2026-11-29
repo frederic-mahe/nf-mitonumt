@@ -145,3 +145,16 @@ PYTHON
     done
     [ ! -e "${BATS_TEST_TMPDIR}/results" ]
 }
+
+@test "PRV-03c under -profile demo, --outdir moves the reports too" {
+    nf_run -stub-run -profile demo --skip_annotation --outdir elsewhere
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    local f
+    for f in execution_report.html execution_timeline.html \
+             execution_trace.txt pipeline_dag.html params.json ; do
+        [ -s "${BATS_TEST_TMPDIR}/elsewhere/pipeline_info/${f}" ] || {
+            echo "missing ${f}"; ls -R "${BATS_TEST_TMPDIR}" | head -40; return 1
+        }
+    done
+    [ ! -e "${BATS_TEST_TMPDIR}/demo_results" ]
+}

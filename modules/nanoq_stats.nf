@@ -15,6 +15,7 @@ process NANOQ_STATS {
 
     conda "${moduleDir}/envs/nanoq_stats.yml"
     container 'quay.io/biocontainers/nanoq:0.10.0--hc1c3326_4'
+    ext command: { nanoq_stats_command(meta, reads, stage) }
 
     publishDir { "${params.outdir}/${meta.id}/qc" }, mode: params.publish_mode,
                saveAs: { name -> name == 'versions.tsv' ? null : name }
@@ -28,16 +29,14 @@ process NANOQ_STATS {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = nanoq_stats_command(meta, reads, stage)
     """
-    ${command}
+    ${task.ext.command}
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'nanoq' "\$(nanoq --version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
-    def command = nanoq_stats_command(meta, reads, stage)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     printf 'Number of reads:      1\\n' > ${meta.id}.${stage}.nanoq.txt
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'nanoq' 'n/a' > versions.tsv
     """

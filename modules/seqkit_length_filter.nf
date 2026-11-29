@@ -17,6 +17,7 @@ process SEQKIT_LENGTH_FILTER {
 
     conda "${moduleDir}/envs/seqkit_length_filter.yml"
     container 'quay.io/biocontainers/seqkit:2.14.0--hb192632_0'
+    ext command: { seqkit_length_filter_command(meta, reads) }
 
     input:
     tuple val(meta), path(reads)
@@ -26,16 +27,14 @@ process SEQKIT_LENGTH_FILTER {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = seqkit_length_filter_command(meta, reads)
     """
-    ${command}
+    ${task.ext.command}
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'seqkit' "\$(seqkit version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
-    def command = seqkit_length_filter_command(meta, reads)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     printf '@r1\\nACGT\\n+\\nIIII\\n' | gzip -n > ${meta.id}.filtered.fastq.gz
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'seqkit' 'n/a' > versions.tsv
     """

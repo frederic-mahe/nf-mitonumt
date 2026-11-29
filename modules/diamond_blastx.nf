@@ -18,6 +18,7 @@ process DIAMOND_BLASTX {
 
     conda "${moduleDir}/envs/diamond_blastx.yml"
     container 'quay.io/biocontainers/diamond:2.2.9--he361c42_0'
+    ext command: { diamond_blastx_command(meta, query, db, label, task.cpus) }
 
     input:
     tuple val(meta), path(query)
@@ -29,17 +30,15 @@ process DIAMOND_BLASTX {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = diamond_blastx_command(meta, query, db, label, task.cpus)
     """
     set -o pipefail
-    ${command}
+    ${task.ext.command}
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'diamond' "\$(diamond version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
-    def command = diamond_blastx_command(meta, query, db, label, task.cpus)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     touch ${meta.id}.${label}.diamond.tsv
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'diamond' 'n/a' > versions.tsv
     """

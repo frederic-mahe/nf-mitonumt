@@ -18,6 +18,7 @@ process AUTOCYCLER_SUBSAMPLE {
 
     conda "${moduleDir}/envs/autocycler_subsample.yml"
     container 'quay.io/biocontainers/autocycler:0.8.1--h79ce301_0'
+    ext command: { autocycler_subsample_command(meta, reads) }
 
     input:
     tuple val(meta), path(reads)
@@ -27,16 +28,14 @@ process AUTOCYCLER_SUBSAMPLE {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = autocycler_subsample_command(meta, reads)
     """
-    ${command}
+    ${task.ext.command}
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'autocycler' "\$(autocycler --version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
-    def command = autocycler_subsample_command(meta, reads)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     mkdir subsets
     for i in 01 02 03 04 ; do printf '@r\\nACGT\\n+\\nIIII\\n' > subsets/sample_\${i}.fastq ; done
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'autocycler' 'n/a' > versions.tsv

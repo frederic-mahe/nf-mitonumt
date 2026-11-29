@@ -20,6 +20,7 @@ process POLYPOLISH_POLISH {
 
     conda "${moduleDir}/envs/polypolish_polish.yml"
     container 'quay.io/biocontainers/polypolish:0.7.1--hec9b1f2_0'
+    ext command: { polypolish_polish_command(meta, draft, sams) }
 
     input:
     tuple val(meta), path(draft), path(reads), path(sams)
@@ -29,16 +30,14 @@ process POLYPOLISH_POLISH {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = polypolish_polish_command(meta, draft, sams)
     """
-    ${command}
+    ${task.ext.command}
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'polypolish' "\$(polypolish --version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
-    def command = polypolish_polish_command(meta, draft, sams)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     printf '>%s\\nACGT\\n' '${meta.id}.polypolish' > ${meta.id}.polypolish.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'polypolish' 'n/a' > versions.tsv
     """

@@ -24,6 +24,8 @@ process AUTOCYCLER_CONSENSUS {
 
     conda "${moduleDir}/envs/autocycler_consensus.yml"
     container 'quay.io/biocontainers/autocycler:0.8.1--h79ce301_0'
+    ext command: { autocycler_consensus_command(meta) },
+        check: { autocycler_input_check(meta) }
 
     input:
     tuple val(meta), path(assemblies, stageAs: 'assemblies/*')
@@ -33,21 +35,17 @@ process AUTOCYCLER_CONSENSUS {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = autocycler_consensus_command(meta)
-    def check = autocycler_input_check(meta)
     """
-    ${check}
-    ${command}
+    ${task.ext.check}
+    ${task.ext.command}
     cp autocycler_out/consensus_assembly.fasta ${meta.id}.draft.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'autocycler' "\$(autocycler --version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
-    def command = autocycler_consensus_command(meta)
-    def check = autocycler_input_check(meta)
     """
-    ${check}
-    # stub of: ${command}
+    ${task.ext.check}
+    # stub of: ${task.ext.command}
     printf '>%s\\nACGT\\n' '${meta.id}.draft' > ${meta.id}.draft.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'autocycler' 'n/a' > versions.tsv
     """

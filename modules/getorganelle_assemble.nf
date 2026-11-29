@@ -21,6 +21,7 @@ process GETORGANELLE_ASSEMBLE {
 
     conda "${moduleDir}/envs/getorganelle_assemble.yml"
     container 'quay.io/biocontainers/getorganelle:1.7.7.1--pyhdfd78af_0'
+    ext command: { getorganelle_command(meta, reads, task.cpus) }
 
     input:
     tuple val(meta), path(reads)
@@ -30,17 +31,15 @@ process GETORGANELLE_ASSEMBLE {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = getorganelle_command(meta, reads, task.cpus)
     """
-    ${command}
+    ${task.ext.command}
     cat getorganelle_out/*.path_sequence.fasta > ${meta.id}.${meta.subset}.getorganelle.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'getorganelle' "\$(get_organelle_from_reads.py --version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
-    def command = getorganelle_command(meta, reads, task.cpus)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     printf '>%s\\nACGT\\n' '${meta.id}.${meta.subset}.getorganelle' > ${meta.id}.${meta.subset}.getorganelle.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'getorganelle' 'n/a' > versions.tsv
     """
