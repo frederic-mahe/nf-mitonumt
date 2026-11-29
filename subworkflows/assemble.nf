@@ -71,9 +71,17 @@ workflow ASSEMBLE {
             [key.getGroupTarget(), pairs.collect { it[0] }, pairs.collect { it[1] }]
         }
 
+    // An assembler that finds nothing leaves an empty FASTA, which stops
+    // Autocycler: drop it, with a warning (ASM-04); the consensus step
+    // fails the sample when fewer than 2 assemblies are left.
     AUTOCYCLER_CONSENSUS(gathered
         .filter { meta, names, files -> meta.consensus == 'autocycler' }
-        .map { meta, names, files -> [meta, files] })
+        .map { meta, names, files ->
+            def empty = files.findAll { f -> f.size() == 0 || !f.text.contains('>') }
+            if (empty)
+                log.warn "${meta.id}: empty assembly dropped before the consensus: ${empty*.name.join(', ')} (ASM-04)"
+            [meta, files - empty]
+        })
 
     def first = gathered
         .filter { meta, names, files -> meta.consensus == 'first' }

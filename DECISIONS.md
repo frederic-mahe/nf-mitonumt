@@ -456,3 +456,16 @@ in `preprocess.min_bait_density`; ONT and HiFi keep no filter until
 measured there (F192, demo). The filter applies to the protein bait only;
 nucleotide-bait reads (`--bait_nucleotides`) are not filtered.
 
+## D23 — Empty assemblies before the consensus
+
+**Affects:** `ASM-04`
+**Status:** `resolved` (developer, 2026-11-29): drop them; at least 2
+must remain.
+
+Found on the second *D. orientalis* CLR run (3 Gb, 16 mito reads, after
+the RCR-06 filter): of 8 subset assemblies, Raven left 4 empty FASTA files
+and Canu 1, and Autocycler stops on any empty input file ("is an empty
+file"), so the sample failed even though three Canu assemblies had
+contigs. Empty assemblies are now dropped with a warning; fewer than 2
+left fails the sample (a consensus of one assembly is no consensus).
+

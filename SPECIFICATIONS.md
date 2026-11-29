@@ -231,6 +231,7 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | ASM-01 | Arm B of §4.2 is the M0 `ASSEMBLE` subworkflow run on the candidate reads (RCR-04): subsets, the platform's assemblers, Autocycler consensus. Arm A (Flye `--meta` on all reads) and the re-recruitment iteration are not in M1 (D15). |
 | ASM-02 | **Mito contig selection** (D20). The draft's contigs are searched with `diamond blastx` on the bait proteins; `bin/select_mito_contig.py` keeps one contig: length within [`--mito_min_length`, `--mito_max_length`] and at least `--mito_min_pcgs` distinct PCGs; among those, circular first (assembler header mark), then more PCGs, then longer, then by name. A per-contig report (contig, length, circular, pcgs, selected) is published in `<outdir>/<sample>/assembly/`. No candidate: the sample fails (WF-05); a linear choice is kept with a warning. Polishing starts from the kept contig. |
 | ASM-03 | The selection thresholds default to 14,000–25,000 bp and 10 PCGs (§4.2); lengths must be positive integers with min ≤ max, PCGs an integer in 0–13, else startup fails. |
+| ASM-04 | Before the Autocycler consensus, an assembly with no sequence (an empty FASTA, as an assembler that finds nothing leaves it) is dropped, with a warning naming the sample and the file; with fewer than 2 assemblies left, the consensus step fails the sample (`ERROR: <sample>: non-empty assemblies: N, at least 2 needed`), the other samples finish and the run exits non-zero (WF-04, WF-05; D23). |
 
 ### 12.4 NUMT-aware polishing
 
