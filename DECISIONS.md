@@ -370,3 +370,21 @@ length 14–25 kb and ≥ 10 distinct PCGs (§4.2's Arm A criteria), circular
 first, then more PCGs, then longer, then by name; fail the sample if none
 passes; keep a linear contig with a warning. Read depth (§4.2: "depth ≫
 median") is not used: it needs a mapping step before selection.
+
+## D21 — Polishing-read selection for paired short reads
+
+**Affects:** `POL-07`
+**Status:** `resolved` (developer, 2026-11-29): both mates must pass.
+
+Found on the first real Illumina run (*D. kohli* ERR8136047, first 1 M
+pairs, 2026-11-29): minimap2 maps the two files as pairs and names the
+mates `NAME/1`, `NAME/2`, while the FASTQ ID is `NAME`, so the ID list
+matched nothing and Polypolish got no reads. Mates are classified one by
+one (21,097 of 32,546 pass at identity ≥ 0.98, aligned ≥ 0.8). Options
+were: both mates, either mate, mates as unpaired reads. Both: a fragment
+with one NUMT-like or chimeric mate stays out; depth (~430×) is not the
+limit.
+
+Not covered: the short reads of a long+short pair (SRP, SS-05) go to
+bwa-mem2 without any selection.
+

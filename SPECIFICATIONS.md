@@ -241,6 +241,7 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | POL-04 | The draft is doubled (two copies, end to end) by `bin/double_sequence.py` before the selection mapping, so reads that cross the circle junction align over their whole length. |
 | POL-05 | The polisher (Medaka, Racon; Polypolish for Illumina) receives only the selected reads, extracted with `seqkit grep` (D19). |
 | POL-06 | `--polish_min_aligned_fraction` is a number in (0, 1]; anything else is rejected at startup. |
+| POL-07 | Paired short reads (two read files) are mapped as pairs, and minimap2 names the mates `NAME/1`, `NAME/2`: a pair polishes only when **both** mates pass POL-01 (an unmapped mate fails it), and the ID list holds `NAME`, the FASTQ ID of both mates (D21). The table (POL-02) stays per mate. Single-file input is selected read by read. |
 
 ### 12.5 Rotation
 

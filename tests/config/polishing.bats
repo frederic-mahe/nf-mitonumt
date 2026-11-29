@@ -110,6 +110,12 @@ setup() {
 
 # ------------------------------------------------------------------ POL-06
 
+@test "POL-07g paired short reads are selected by pair, long reads one by one" {
+    grep -q -- "--paired" "$(task_script SELECT_POLISH_READS ill_s "${RUN}")"
+    run ! grep -q -- "--paired" "$(task_script SELECT_POLISH_READS ont_s "${RUN}")"
+    run ! grep -q -- "--paired" "$(task_script SELECT_POLISH_READS clr_s "${RUN}")"
+}
+
 @test "POL-06 an aligned fraction outside (0, 1] is rejected at startup" {
     local value
     for value in 0 1.5 abc -0.2 ; do

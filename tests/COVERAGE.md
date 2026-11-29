@@ -151,6 +151,7 @@ same commit. Test paths are relative to `tests/`.
 | `POL-04` | The draft is doubled (two copies, end to end) by `bin/double_sequence.py` before the se... | `python/test_double_sequence.py`, `config/polishing.bats` | done |
 | `POL-05` | The polisher (Medaka, Racon; Polypolish for Illumina) receives only the selected reads,... | `config/polishing.bats` | done |
 | `POL-06` | `--polish_min_aligned_fraction` is a number in (0, 1]; anything else is rejected at sta... | `config/polishing.bats` | done |
+| `POL-07` | Paired short reads (two read files) are mapped as pairs, and minimap2 names the mates `... | `python/test_select_polish_reads.py`, `config/polishing.bats` | done |
 | `FIN-01` | The polished mitogenome (rotation after polishing, to *cox1*: D16) is searched with `di... | `python/test_rotate_mitogenome.py`, `config/rotation_annotation.bats` | done |
 | `FIN-02` | Rotation only rotates and reverse-complements: the output has the input's length and, a... | `python/test_rotate_mitogenome.py` | done |
 | `FIN-03` | With no *cox1* hit, the sequence is published unrotated and a warning names the sample;... | `python/test_rotate_mitogenome.py`, `config/rotation_annotation.bats` | done |
