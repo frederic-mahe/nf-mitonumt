@@ -60,12 +60,13 @@ listing() {
 }
 
 @test "OUT-02b the published mitogenome is the last polishing step's output" {
-    # pair_s (CLR + Illumina): the pypolca output, after two Racon rounds.
+    # pair_s (CLR + Illumina): the pypolca output, after two Racon rounds,
+    # then rotated (FIN-01): the rotated record names its source.
     nf_run -stub-run --input "${SHEETS}/pair.csv" \
            --outdir "${BATS_TEST_TMPDIR}/out" --skip_annotation
     [ "${status}" -eq 0 ]
     run head -n 1 "${BATS_TEST_TMPDIR}/out/pair_s/pair_s.mitogenome.fa"
-    [ "${output}" = ">pair_s.pypolca" ]
+    [[ "${output}" == ">pair_s "*" source=pair_s.pypolca" ]]
 }
 
 @test "OUT-03c --publish_mode symlink publishes links, copy publishes files" {
