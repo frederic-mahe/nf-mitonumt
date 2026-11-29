@@ -21,6 +21,10 @@ setup() {
         if grep -qE '[$][{][a-z0-9_]+[(]' "${f}" ; then
             echo "${f}: function called inside script:/stub:"; return 1
         fi
+        # A second `ext` directive replaces the first one's map.
+        if [ "$(grep -cE '^ *ext [a-z]+:' "${f}")" -gt 1 ] ; then
+            echo "${f}: more than one ext directive"; return 1
+        fi
         if grep -qE '^def [a-z0-9_]+_command\(' "${f}" ; then
             grep -q 'ext command: {' "${f}" || { echo "${f}: no ext command"; return 1; }
             grep -q '[$]{task.ext.command}' "${f}" || { echo "${f}: ext command unused"; return 1; }
@@ -58,4 +62,12 @@ trace_status() {
         || { echo "CHOPPER_FILTER: $(trace_status CHOPPER_FILTER "${BATS_TEST_TMPDIR}")"; return 1; }
     [ "$(trace_status NANOQ_RAW "${BATS_TEST_TMPDIR}")" = "CACHED" ] \
         || { echo "NANOQ_RAW: $(trace_status NANOQ_RAW "${BATS_TEST_TMPDIR}")"; return 1; }
+}
+
+@test "RPR-08c no task script renders an ext value as null" {
+    require_tools nextflow
+    nf_valid -stub-run --input "${SHEETS}/all_platforms.csv"
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    run grep -lw null "${BATS_TEST_TMPDIR}"/work/*/*/.command.sh
+    [ -z "${output}" ] || { echo "${output}"; return 1; }
 }

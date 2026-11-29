@@ -24,8 +24,8 @@ process AUTOCYCLER_CONSENSUS {
 
     conda "${moduleDir}/envs/autocycler_consensus.yml"
     container 'quay.io/biocontainers/autocycler:0.8.1--h79ce301_0'
-    ext command: { autocycler_consensus_command(meta) }
-    ext check: { autocycler_input_check(meta) }
+    ext command: { autocycler_consensus_command(meta) },
+        check: { autocycler_input_check(meta) }
 
     input:
     tuple val(meta), path(assemblies, stageAs: 'assemblies/*')

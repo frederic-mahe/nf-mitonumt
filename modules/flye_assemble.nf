@@ -28,8 +28,8 @@ process FLYE_ASSEMBLE {
 
     conda "${moduleDir}/envs/flye_assemble.yml"
     container 'quay.io/biocontainers/flye:2.9.7--py311h93bbee8_0'
-    ext command: { flye_command(meta, reads, task.cpus) }
-    ext mark: { flye_mark_circular(meta) }
+    ext command: { flye_command(meta, reads, task.cpus) },
+        mark: { flye_mark_circular(meta) }
 
     input:
     tuple val(meta), path(reads)
