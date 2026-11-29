@@ -52,8 +52,8 @@ pre-seed on air-gapped compute nodes. nf-metabarcoding chose nf-schema.
 ## D03 — Seed audit: which tools are non-deterministic?
 
 **Affects:** `RPR-02`, `RPR-06`
-**Status:** `open` — scheduled (developer, 2026-11-28): first task of
-M1, on the developer's workstation: each tool twice, and with 1 vs N
+**Status:** `resolved` (2026-11-29; see the end of this entry) —
+scheduled (developer, 2026-11-28): first task of M1, on the developer's workstation: each tool twice, and with 1 vs N
 threads, on the demo dataset; verdicts recorded here, then `RPR-06`.
 
 **Results (2026-11-29, demo data, on this workstation; Claude):** each
@@ -130,7 +130,17 @@ recruited ones). Script: `~/nf-mitonumt-review/flye_audit.sh`. Same
 result on CLR (`--pacbio-raw`, the 122 *orientalis* reads of D24): one
 circular contig, identical three times.
 
-Still to audit: Canu.
+**Canu (2026-11-29, Claude, in the sandbox):** Canu 2.3 with the
+module's options (`genomeSize=18k corOutCoverage=999`, `-pacbio`) on the
+122 *orientalis* reads of D24, twice on 4 threads and once on 1: the same
+`contigs.fasta` three times (one 15,502 bp contig). Canu is
+deterministic. On the way: with `maxThreads=1` Canu stops ("No available
+machine configuration", steps `obtovl` and `cor` want at least 2
+threads); fixed by giving every step the task's CPUs (`ASM-07`).
+
+**Status: resolved (2026-11-29).** Every tool is audited. Only MEGAHIT
+stays non-deterministic at a fixed thread count; it runs on one thread
+(`RPR-06`, `OBS-01`).
 
 Checked 2026-11-28 on installed versions: seed options in rasusa,
 autocycler subsample, seqkit sample, vsearch (`--randseed`); Flye has

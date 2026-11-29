@@ -11,9 +11,15 @@
 // only the longest reads, up to 40x of genomeSize; in a recruited mito read
 // set those are nuclear reads carrying NUMTs, longer than the mito reads
 // (D24).
+// Every step gets the task's CPUs (ASM-07): by default some steps (obtovl,
+// cor) want at least 2 threads, and Canu stops on a 1-CPU task. The output
+// does not depend on the thread count (D03).
 def canu_command(meta, reads, cpus) {
     def mode = meta.read_type_args.canu ?: '-pacbio'
-    "canu -p ${meta.id} -d canu_out genomeSize=18k corOutCoverage=999 maxThreads=${cpus} useGrid=false ${mode} ${reads}"
+    def steps = ['cor', 'cormhap', 'corovl', 'obtovl', 'utgovl', 'ovb', 'ovs',
+                 'red', 'oea', 'bat', 'cns', 'meryl']
+    def threads = steps.collect { "${it}Threads=${cpus}" }.join(' ')
+    "canu -p ${meta.id} -d canu_out genomeSize=18k corOutCoverage=999 maxThreads=${cpus} useGrid=false ${mode} ${reads} ${threads}"
 }
 
 process CANU_ASSEMBLE {

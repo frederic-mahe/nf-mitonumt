@@ -149,6 +149,7 @@ same commit. Test paths are relative to `tests/`.
 | `ASM-04` | Before the Autocycler consensus, an assembly with no sequence (an empty FASTA, as an as... | `config/empty_assemblies.bats` | done |
 | `ASM-05` | Canu runs with `corOutCoverage=999`: every read is corrected, not only the longest up t... | `config/assembly.bats` | done |
 | `ASM-06` | Consensus `select` (PacBio CLR, D24): each assembler of the platform runs once on all c... | `python/test_pool_assemblies.py`, `config/assembly.bats` | done |
+| `ASM-07` | Canu runs on any thread count, one included: every Canu step (`cor`, `obtovl`, `utgovl`,... | `config/canu_threads.bats` | done |
 | `POL-01` | Selection rule (D17). `bin/select_polish_reads.py` reads the PAF of all filtered reads ... | `python/test_select_polish_reads.py``, `config/polishing.bats` | done |
 | `POL-02` | Every read in the PAF gets one row of `<sample>.polish_reads.tsv` (read, length, aligne... | `python/test_select_polish_reads.py` | done |
 | `POL-03` | The selection is deterministic: the same PAF lines in any order give byte-identical out... | `python/test_select_polish_reads.py` | done |
