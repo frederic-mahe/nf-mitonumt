@@ -188,6 +188,12 @@ discarded), never assembled from fewer assemblies. Tests:
 `config/sample_isolation.bats` (`WF-05`), `config/exit_status.bats`
 (`WF-04`, unchanged).
 
+Fixed 2026-11-29 (developer's choice; found on the *orientalis* CLR run):
+once the retries of an exit status in 137..140 were used up, the closure
+still answered `retry` and Nextflow terminated the run, killing the other
+samples' tasks. The last attempt is now ignored like any other failure
+(`WF-05f`). 139 (segfault) stays in the retry range.
+
 `WF-04` asks for a non-zero exit on *any* process failure; `WF-05` asks
 that a failure in one sample's assembly leave the other samples'
 published outputs unaltered. With Nextflow's `terminate` (the current
@@ -425,4 +431,41 @@ limit.
 
 Not covered: the short reads of a long+short pair (SRP, SS-05) go to
 bwa-mem2 without any selection.
+
+## D22 — Recruitment precision: bait-hit density on CLR reads
+
+**Affects:** `RCR-06`
+**Status:** `resolved` (developer, 2026-11-29): a per-platform filter,
+on PacBio CLR only for now.
+
+Found on the first real *D. orientalis* CLR run (SRR31046669, first
+156,000 subreads, 2.96 Gb, 2026-11-29). DIAMOND recruited 5,615 reads;
+mapped to the mito copy of the GenBank assembly (tripled, so reads
+longer than the circle align), only 16 reads are mitochondrial (aligned
+over ≥ 80% of their length at ≥ 75% identity, about 14× depth). All 16
+were recruited (no loss), but the rest are nuclear reads with a NUMT
+segment: the Autocycler subsets (102 reads each, sized on an 18 kb
+genome) held almost no mito reads; Canu corrected nothing and Raven
+crashed.
+
+Bait-hit density (union of DIAMOND hit spans / read length) separates
+them: the 16 mito reads score 0.51–1.0; at ≥ 0.5, 27 reads remain, all
+16 mito reads among them; at ≥ 0.4, 52. Counting distinct genes per read
+loses mito reads (≥ 3 genes: 13/16). Default 0.4 (margin under 0.51),
+in `preprocess.min_bait_density`; ONT and HiFi keep no filter until
+measured there (F192, demo). The filter applies to the protein bait only;
+nucleotide-bait reads (`--bait_nucleotides`) are not filtered.
+
+## D23 — Empty assemblies before the consensus
+
+**Affects:** `ASM-04`
+**Status:** `resolved` (developer, 2026-11-29): drop them; at least 2
+must remain.
+
+Found on the second *D. orientalis* CLR run (3 Gb, 16 mito reads, after
+the RCR-06 filter): of 8 subset assemblies, Raven left 4 empty FASTA files
+and Canu 1, and Autocycler stops on any empty input file ("is an empty
+file"), so the sample failed even though three Canu assemblies had
+contigs. Empty assemblies are now dropped with a warning; fewer than 2
+left fails the sample (a consensus of one assembly is no consensus).
 

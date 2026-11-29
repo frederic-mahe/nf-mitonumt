@@ -111,3 +111,15 @@ others_unaltered() {
     [ "${status}" -ne 0 ]
     [ -s "${BATS_TEST_TMPDIR}/out/pipeline_info/software_versions.yml" ]
 }
+
+@test "WF-05f a failure in the retry range spares the others once retries run out" {
+    # Found on a real run (2026-11-29): after the last retry Nextflow
+    # stopped the whole run and killed the other samples' tasks.
+    printf "process { withName: 'CANU_ASSEMBLE' { beforeScript = 'exit 137' } }\n" \
+        > "${BATS_TEST_TMPDIR}/fail.config"
+    run_all_platforms
+    [ "${status}" -ne 0 ] || { echo "${output}"; return 1; }
+    # the first attempt and two retries, per Canu task
+    [ "$(grep -c 'CANU_ASSEMBLE' "${BATS_TEST_TMPDIR}/out/pipeline_info/execution_trace.txt")" -ge 3 ]
+    others_unaltered clr_s
+}

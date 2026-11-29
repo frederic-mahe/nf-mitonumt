@@ -147,6 +147,10 @@ def preprocess_errors(String name, entry) {
         errors << "  - ${where}: preprocess.filter must be chopper, length or none (got: '${pre.filter}')."
     if (!(pre.recruit instanceof Boolean))
         errors << "  - ${where}: preprocess.recruit must be true or false (got: '${pre.recruit}')."
+    // RCR-06, optional
+    def density = pre.min_bait_density
+    if (density != null && !(density instanceof Number && density >= 0 && density <= 1))
+        errors << "  - ${where}: preprocess.min_bait_density must be a number from 0 to 1 (got: '${density}')."
     errors
 }
 
