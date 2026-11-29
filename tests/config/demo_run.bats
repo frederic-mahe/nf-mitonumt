@@ -44,6 +44,12 @@ demo_run() {
 setup_file() {
     [ -n "${NFM_DEMO_ENGINE:-}" ] && [ -n "${NFM_MITOS_REFDATA:-}" ] || return 0
     load "${BATS_TEST_DIRNAME}/../lib/pipeline.bash"
+    # One image / environment cache for the three runs (unless the
+    # developer has one): run3, the timed one, then downloads nothing.
+    local -r cache="${BATS_FILE_TMPDIR}/cache"
+    export NXF_APPTAINER_CACHEDIR="${NXF_APPTAINER_CACHEDIR:-${cache}/apptainer}"
+    export NXF_SINGULARITY_CACHEDIR="${NXF_SINGULARITY_CACHEDIR:-${cache}/singularity}"
+    export NXF_CONDA_CACHEDIR="${NXF_CONDA_CACHEDIR:-${cache}/conda}"
     export CLONE="${BATS_FILE_TMPDIR}/clone"
     git clone --quiet "${REPO_ROOT}" "${CLONE}" 2> /dev/null
     demo_run "${BATS_FILE_TMPDIR}/run1"
