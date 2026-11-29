@@ -74,11 +74,11 @@ tool run twice with 4 threads and once with 1, output checksums compared.
 | Medaka 2.2.2 | identical | identical |
 
 Fix made: chopper runs with `-t 1` (output in input order; `QC-01e`).
-Not audited: Flye (crashes in this sandbox), Canu, GetOrganelle, MEGAHIT,
-Polypolish, pypolca, MITOS2, tRNAscan-SE, Autocycler's consensus steps
-on their own (covered by the whole-run check below). Small inputs can
+Not audited in this table: Flye (crashes in this sandbox), Canu, the
+short-read tools (see the short-read run below), Autocycler's consensus
+steps on their own (covered by the whole-run check below). Small inputs can
 hide thread effects; a run on F192 would be a stronger test. Status stays
-`open` until Flye and the short-read tools are audited.
+`open` until Canu is audited.
 
 **Whole-run check (2026-11-29):** the M1 chain run for real on the demo
 (`-profile demo,conda`, assemblers Raven, metaMDBG, myloasm; Flye left
@@ -88,8 +88,47 @@ polishing table, contig report, recruitment counts, MITOS2 BED/GFF and
 tRNAscan-SE output are byte-identical. The 4-CPU run took 179 s (DEM-04
 budget: 10 min; environments prebuilt). The mitogenome equals NC_137528.1
 exactly (17,349 bp, no difference), rotated; MITOS2 puts the cox1 start
-7 bp before position 1 (17,343), so the DIAMOND-based start (FIN-01) is
-close but not MITOS2's start codon.
+6 bp before position 1 (BED start 17,343, 0-based: ATA TTT, two codons
+upstream of the ATG where the DIAMOND-based start, FIN-01, puts it).
+Resolved by FIN-04 (D16).
+
+**Short-read path (2026-11-29, public *D. kohli* ERR8136047, first 1 M
+pairs, real tools; Claude):** the whole Illumina chain run three times
+from empty work directories, twice on 4 CPUs and once on 1 CPU; every
+task's outputs compared.
+
+| Tool (pinned version) | 4 CPUs, two runs | 4 vs 1 CPU |
+|---|---|---|
+| GetOrganelle 1.7.7.1 (`--random-seed 1`) | final assembly identical (SPAdes config files differ) | identical |
+| MEGAHIT | **differs** (same total length, other contigs) | **differs** |
+| MEGAHIT `-t 1`, two runs (outside the pipeline) | – | identical |
+| bwa-mem2 2.2.1 | identical (alignments) | identical except the `@PG` line (`-t`) |
+| Polypolish, pypolca | identical | identical |
+| MITOS2 2.1.10 | BED/GFF identical (intermediate files differ) | identical |
+| tRNAscan-SE, DIAMOND, minimap2, seqkit, our scripts | identical | identical |
+
+The published mitogenome is byte-identical in the three runs (15,626 bp,
+linear GetOrganelle scaffold, 13 PCGs, 2 rRNAs, 22 tRNAs). It matches the
+Magnan GetOrganelle mitogenome (4 M pairs, 15,660 bp) at 100% over
+15,596 bp; the rest is the AT-rich control region at the scaffold ends,
+unresolved in both. MEGAHIT is today only D10's fallback, which M2
+uses whenever GetOrganelle's path is not circular (as here): M2 must run
+it with one thread, or on a recruited read set (D14) to keep that
+affordable (`-t 1` on 1 M pairs: 458 s).
+
+Found on the way, fixed: paired reads passed to minimap2 as a Groovy
+list; pipe failures hidden (now `bash -euo pipefail`, WF-04e/f); mate
+names `/1`, `/2` (POL-07, D21). Not fixed (M2): the GetOrganelle
+environment resolves BLAST 2.5.0, which cannot read an `animal_mt`
+database built by newer BLAST (v5 format); the audit used a v4 copy.
+
+**Flye (2026-11-29, developer's workstation, outside the sandbox):**
+Flye 2.9.7 `--nano-hq --genome-size 18k --deterministic` (the module's
+command) on all the demo ONT reads, twice on 4 threads and once on 1:
+the same `assembly.fasta` three times (9 contigs, all reads, not only the
+recruited ones). Script: `~/nf-mitonumt-review/flye_audit.sh`.
+
+Still to audit: Canu.
 
 Checked 2026-11-28 on installed versions: seed options in rasusa,
 autocycler subsample, seqkit sample, vsearch (`--randseed`); Flye has
@@ -250,32 +289,40 @@ confirms it. The M1 IDs (SPECIFICATIONS.md §12) rest on them.
 
 ## D13 — Where the per-platform read handling lives
 
-**Affects:** `QC-01`, `RCR-04`, `PLT-01`
-**Status:** `proposed`
+**Affects:** `QC-01`, `QC-04`, `RCR-04`, `PLT-01`
+**Status:** `resolved` (developer, 2026-11-29): CLR reads get a length
+filter now (QC-04); fastp for short reads waits for M2.
 
 A `preprocess` map in each entry of `conf/platforms.config`
-(`filter`: `chopper` | `none`; `recruit`: true | false), checked at
+(`filter`: `chopper` | `length` | `none`; `recruit`: true | false), checked at
 startup on its own, like `suitable` (D12). Not added to `platform_keys()`
 because that would change the message the reviewed `PLT-01d` test pins.
-ONT filters with chopper; CLR, HiFi and Illumina keep `none` until M2
-(§11.2 wants a length filter for CLR and fastp for short reads). The
+ONT filters with chopper; CLR on length only (`length`, seqkit seq:
+SRA CLR reads often have no base qualities, all `!`, so a quality cut-off
+would drop every read); HiFi keeps `none` (already ~Q20 or better);
+Illumina keeps `none` until M2 (§11.2: fastp). The
 chopper cut-offs are global parameters (`--min_read_quality 10`,
 `--min_read_length 300`), not per platform.
 
 ## D14 — Which platforms recruit before assembly
 
 **Affects:** `RCR-04`
-**Status:** `proposed`
+**Status:** `deferred to M2` (developer, 2026-11-29)
 
 The three long-read platforms recruit (§11.2: "same" for all); Illumina
 does not in M1, because GetOrganelle seeds and extends from its own
 `animal_mt` database, and DIAMOND blastx on tens of Gb of short reads is
 costly. To revisit in M2 with the *kohli* WGS.
 
+Caveat (2026-11-29): §11.2 does ask for short-read recruitment
+(bwa-mem2/minimap2 `-x sr`), and MEGAHIT, unlike GetOrganelle, has no
+recruitment of its own: without one it assembles the whole WGS run. So
+M2 likely recruits for MEGAHIT, maybe not for GetOrganelle.
+
 ## D15 — Arm A and the re-recruitment iteration
 
 **Affects:** `ASM-01`
-**Status:** `proposed`
+**Status:** `resolved` (developer, 2026-11-29: agreed)
 
 M1 implements Arm B of §4.2 only (candidates → subsets → assemblers →
 Autocycler), which the M0 subworkflow already wires. Arm A (Flye `--meta`
@@ -287,8 +334,9 @@ baits miss still polish.
 
 ## D16 — Rotation: target, method, order
 
-**Affects:** `FIN-01`..`FIN-03`
-**Status:** `proposed`
+**Affects:** `FIN-01`..`FIN-04`
+**Status:** `resolved` (developer, 2026-11-29): *cox1* as position 1;
+DIAMOND start first, then MITOS2's start when annotation runs.
 
 Rotate to *cox1* (§4.4 offers trnI or cox1; §11.2 says cox1), found by
 DIAMOND blastx of the polished sequence on the same bait proteins as
@@ -296,10 +344,18 @@ recruitment (no new database), after polishing. The §4.3 advice to
 polish a rotated or doubled copy, so the junction is not a contig edge,
 is not in M1: Medaka and Racon still see the draft's own junction.
 
+The DIAMOND start is where the bait protein starts; insect *cox1* start
+codons vary, and MITOS2 may call another one a few codons away (demo:
+6 bp upstream). So, with annotation (FIN-04): a first MITOS2 pass on the
+rotated sequence, unpublished; the start moves onto MITOS2's
+forward-strand *cox1* start when it is at most `--rotation_max_shift`
+(300) bp away, and the final sequence is annotated again. Cost: two
+MITOS2 runs per sample. Without annotation the DIAMOND start stays.
+
 ## D17 — Identity and aligned-fraction definitions
 
 **Affects:** `POL-01`
-**Status:** `proposed`
+**Status:** `resolved` (developer, 2026-11-29: agreed)
 
 As in the F192 analysis (`final/read_best.tsv`, §8b): per read the
 primary hit with the most matches; identity = PAF matches / block length
@@ -319,11 +375,16 @@ RefSeq Hymenoptera mitogenomes listed on 2026-11-28 (3,274 proteins); the
 *O. biroi* demo genome (NC_137528.1) is not among them (the RefSeq query
 `complete genome[title]` misses it), so the demo does not recruit with
 its own proteins.
+Open (2026-11-29): no F192 record shows R3 was ever run (no Venn
+counts, no script), so nothing yet says it is or is not needed. To
+measure in the F192 acceptance test: reads that map to the final
+mitogenome but that R1 + R2 did not recruit (control-region reads most
+likely).
 
 ## D19 — Read extraction and files between steps
 
 **Affects:** `RCR-04`, `POL-05`
-**Status:** `proposed`
+**Status:** `resolved` (developer, 2026-11-29: agreed)
 
 Our scripts write read IDs; `seqkit grep` (one module, two aliases)
 extracts the reads, so each `bin/` script makes one decision. Reads
@@ -333,7 +394,7 @@ byte-identical across runs.
 ## D20 — Selecting the mitogenome among the draft's contigs
 
 **Affects:** `ASM-02`, `ASM-03`
-**Status:** `proposed`
+**Status:** `resolved` (developer, 2026-11-29: agreed)
 
 Found on the first real run of the demo (2026-11-29): Autocycler returned
 two clusters, the circular mitogenome (17,349 bp, identical to
@@ -347,3 +408,21 @@ length 14–25 kb and ≥ 10 distinct PCGs (§4.2's Arm A criteria), circular
 first, then more PCGs, then longer, then by name; fail the sample if none
 passes; keep a linear contig with a warning. Read depth (§4.2: "depth ≫
 median") is not used: it needs a mapping step before selection.
+
+## D21 — Polishing-read selection for paired short reads
+
+**Affects:** `POL-07`
+**Status:** `resolved` (developer, 2026-11-29): both mates must pass.
+
+Found on the first real Illumina run (*D. kohli* ERR8136047, first 1 M
+pairs, 2026-11-29): minimap2 maps the two files as pairs and names the
+mates `NAME/1`, `NAME/2`, while the FASTQ ID is `NAME`, so the ID list
+matched nothing and Polypolish got no reads. Mates are classified one by
+one (21,097 of 32,546 pass at identity ≥ 0.98, aligned ≥ 0.8). Options
+were: both mates, either mate, mates as unpaired reads. Both: a fragment
+with one NUMT-like or chimeric mate stays out; depth (~430×) is not the
+limit.
+
+Not covered: the short reads of a long+short pair (SRP, SS-05) go to
+bwa-mem2 without any selection.
+

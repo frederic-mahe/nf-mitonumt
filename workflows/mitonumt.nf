@@ -1,5 +1,6 @@
 // The per-sample analysis: read QC -> recruitment -> assembly -> polishing
-// -> rotation -> final mitogenome -> annotation. main.nf validates the
+// -> rotation (refined on a first MITOS2 pass when annotating) -> final
+// mitogenome -> annotation. main.nf validates the
 // parameters, reads the samplesheet and builds the sample tuples;
 // everything here reads each sample's resolved platform entry from its
 // meta map (conf/platforms.config, PLT-*).
@@ -14,6 +15,8 @@ include { SELECT_MITO_CONTIG                } from '../modules/select_mito_conti
 include { DIAMOND_BLASTX as DIAMOND_MITO    } from '../modules/diamond_blastx'
 include { ROTATE_MITOGENOME                 } from '../modules/rotate_mitogenome'
 include { FINALIZE_MITOGENOME               } from '../modules/finalize_mitogenome'
+include { MITOS2_ANNOTATE as MITOS2_LOCATE  } from '../modules/mitos2_annotate'
+include { REFINE_ROTATION                   } from '../modules/refine_rotation'
 include { MITOS2_ANNOTATE                   } from '../modules/mitos2_annotate'
 include { TRNASCAN_SE                       } from '../modules/trnascan_se'
 include { coerce_bool                       } from '../modules/local/functions'
@@ -52,7 +55,18 @@ workflow MITONUMT {
             log.warn "${meta.id}: no cox1 hit on the bait proteins, mitogenome left unrotated (FIN-03)"
     }
 
-    FINALIZE_MITOGENOME(ROTATE_MITOGENOME.out.rotated)
+    // With annotation, the start moves onto MITOS2's cox1 start (FIN-04).
+    def annotate = !coerce_bool(params.skip_annotation)
+    def rotated = ROTATE_MITOGENOME.out.rotated
+    def ch_refine_versions = channel.empty()
+    if (annotate) {
+        MITOS2_LOCATE(rotated, refdata)
+        REFINE_ROTATION(rotated.join(MITOS2_LOCATE.out.annotation))
+        rotated = REFINE_ROTATION.out.refined
+        ch_refine_versions = MITOS2_LOCATE.out.versions.mix(REFINE_ROTATION.out.versions)
+    }
+
+    FINALIZE_MITOGENOME(rotated)
 
     def ch_versions = QC.out.versions
         .mix(DIAMOND_MAKEDB.out.versions)
@@ -63,9 +77,10 @@ workflow MITONUMT {
         .mix(POLISH.out.versions)
         .mix(DIAMOND_MITO.out.versions)
         .mix(ROTATE_MITOGENOME.out.versions)
+        .mix(ch_refine_versions)
         .mix(FINALIZE_MITOGENOME.out.versions)
 
-    if (!coerce_bool(params.skip_annotation)) {
+    if (annotate) {
         MITOS2_ANNOTATE(FINALIZE_MITOGENOME.out.mitogenome, refdata)
         TRNASCAN_SE(FINALIZE_MITOGENOME.out.mitogenome)
         ch_versions = ch_versions

@@ -82,6 +82,11 @@ def helpMessage() {
       --mito_min_pcgs      Minimum number of distinct protein-coding genes
                            found on it (default: ${params.mito_min_pcgs}).
 
+    Rotation (cox1 at position 1):
+      --rotation_max_shift With annotation, move the start onto MITOS2's
+                           cox1 start when it is at most this many bp away
+                           (default: ${params.rotation_max_shift}).
+
     Polishing:
       --polish_min_aligned_fraction
                            A read polishes when it aligns over at least this
@@ -238,6 +243,9 @@ def validateParams() {
         errors << "  - 'mito_min_length' (${params.mito_min_length}) is above 'mito_max_length' (${params.mito_max_length})."
     if (!("${params.mito_min_pcgs}" ==~ /\d+/) || ("${params.mito_min_pcgs}" as int) > 13)
         errors << "  - 'mito_min_pcgs' must be an integer from 0 to 13 (got: '${params.mito_min_pcgs}')."
+    // FIN-04
+    if (!("${params.rotation_max_shift}" ==~ /\d+/))
+        errors << "  - 'rotation_max_shift' must be an integer of 0 or more (got: '${params.rotation_max_shift}')."
     ['bait_proteins', 'bait_nucleotides'].each { name ->
         if (params[name] == true || (name == 'bait_proteins' && !params[name]))
             errors << "  - '${name}' must be a file path."

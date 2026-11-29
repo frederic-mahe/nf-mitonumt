@@ -30,7 +30,7 @@ same commit. Test paths are relative to `tests/`.
 | `WF-01` | `nextflow run main.nf --help` exits 0 and prints the usage block, without requiring `--... | `config/help.bats` | done |
 | `WF-02` | `main.nf` compiles on every Nextflow release `manifest.nextflowVersion` admits, includi... | `config/compile.bats` | done |
 | `WF-03` | Startup validation aborts before any process runs, with one aggregated `Parameter valid... | `config/params.bats` | done |
-| `WF-04` | The workflow exits 0 on the happy path and non-zero on any process failure. | `config/exit_status.bats` | done |
+| `WF-04` | The workflow exits 0 on the happy path and non-zero on any process failure. | `config/exit_status.bats`, `config/shell.bats` | done |
 | `WF-05` | Each sample is processed independently: a failure in one sample's assembly does not alt... | `config/sample_isolation.bats` | done |
 
 ## 2. Samplesheet (`--input`, `bin/parse_samplesheet.py`)
@@ -136,6 +136,7 @@ same commit. Test paths are relative to `tests/`.
 | `QC-01` | Reads of a platform whose `preprocess.filter` is `chopper` (ONT) are filtered with `cho... | `config/qc.bats` | done |
 | `QC-02` | `nanoq` statistics (reads, bases, N50, mean quality) of the reads before and after filt... | `config/qc.bats` | done |
 | `QC-03` | `--min_read_quality` is a non-negative number and `--min_read_length` a positive intege... | `config/qc.bats` | done |
+| `QC-04` | Reads of a platform whose `preprocess.filter` is `length` (PacBio CLR) are filtered wit... | `config/qc.bats` | done |
 | `RCR-01` | Protein bait (R1 of §4.1; R3 is not in M1, D18). The filtered reads are searched with `... | `config/recruitment.bats` | done |
 | `RCR-02` | Nucleotide bait (optional). When `--bait_nucleotides <fasta>` is given, the filtered re... | `config/recruitment.bats` | done |
 | `RCR-03` | The candidate read set is the union of the read IDs hit by the baits, computed by `bin/... | `python/test_merge_read_ids.py` | done |
@@ -150,8 +151,10 @@ same commit. Test paths are relative to `tests/`.
 | `POL-04` | The draft is doubled (two copies, end to end) by `bin/double_sequence.py` before the se... | `python/test_double_sequence.py`, `config/polishing.bats` | done |
 | `POL-05` | The polisher (Medaka, Racon; Polypolish for Illumina) receives only the selected reads,... | `config/polishing.bats` | done |
 | `POL-06` | `--polish_min_aligned_fraction` is a number in (0, 1]; anything else is rejected at sta... | `config/polishing.bats` | done |
+| `POL-07` | Paired short reads (two read files) are mapped as pairs, and minimap2 names the mates `... | `python/test_select_polish_reads.py`, `config/polishing.bats` | done |
 | `FIN-01` | The polished mitogenome (rotation after polishing, to *cox1*: D16) is searched with `di... | `python/test_rotate_mitogenome.py`, `config/rotation_annotation.bats` | done |
 | `FIN-02` | Rotation only rotates and reverse-complements: the output has the input's length and, a... | `python/test_rotate_mitogenome.py` | done |
 | `FIN-03` | With no *cox1* hit, the sequence is published unrotated and a warning names the sample;... | `python/test_rotate_mitogenome.py`, `config/rotation_annotation.bats` | done |
+| `FIN-04` | When annotation runs, MITOS2 first annotates the rotated sequence (this pass is not pub... | `python/test_refine_rotation.py`, `config/rotation_annotation.bats` | done |
 | `ANN-01` | MITOS2 runs on the final mitogenome with the sample's genetic code (`-c`) and the `--mi... | `config/rotation_annotation.bats` | done |
 | `ANN-02` | tRNAscan-SE 2 runs in organellar mode (`-O`) on the final mitogenome, as the second opi... | `config/rotation_annotation.bats` | done |

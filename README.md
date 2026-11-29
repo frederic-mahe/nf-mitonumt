@@ -87,7 +87,7 @@ refused unless `--force_combine` is given.
 | `--seed` | 1 | seed given to every tool that takes one |
 | `--flye_deterministic` | true | Flye `--deterministic` |
 | `--skip_annotation` | false | no MITOS2 nor tRNAscan-SE (then `--mitos_refdata` is not needed) |
-| `--min_read_quality`, `--min_read_length` | 10, 300 | Nanopore read filter (chopper); no maximum length |
+| `--min_read_quality`, `--min_read_length` | 10, 300 | Nanopore read filter (chopper); PacBio CLR reads are filtered on length only; no maximum length |
 | `--bait_proteins` | Hymenoptera set | mitochondrial proteins used to recruit candidate reads and to find *cox1*; give your own for other taxa (`assets/baits/build_baits.py` builds one from RefSeq) |
 | `--bait_nucleotides` | none | optional related mitogenomes (FASTA), a second recruitment bait |
 | `--polish_min_aligned_fraction` | 0.8 | a read polishes only if it aligns over this fraction of its length (and above the platform's identity cut-off) |

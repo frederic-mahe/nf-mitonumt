@@ -40,6 +40,7 @@ def known_params() {
         'min_read_quality', 'min_read_length', 'bait_proteins',
         'bait_nucleotides', 'polish_min_aligned_fraction',
         'mito_min_length', 'mito_max_length', 'mito_min_pcgs',
+        'rotation_max_shift',
         // annotation
         'mitos_refdata', 'skip_annotation',
         // per-platform table (conf/platforms.config) and its overrides
@@ -142,8 +143,8 @@ def preprocess_errors(String name, entry) {
     if (!(pre instanceof Map))
         return ["  - ${where}: preprocess lacks filter, recruit."]
     def errors = []
-    if (!(pre.filter in ['chopper', 'none']))
-        errors << "  - ${where}: preprocess.filter must be chopper or none (got: '${pre.filter}')."
+    if (!(pre.filter in ['chopper', 'length', 'none']))
+        errors << "  - ${where}: preprocess.filter must be chopper, length or none (got: '${pre.filter}')."
     if (!(pre.recruit instanceof Boolean))
         errors << "  - ${where}: preprocess.recruit must be true or false (got: '${pre.recruit}')."
     errors

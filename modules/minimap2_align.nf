@@ -11,7 +11,8 @@
 // minimap2_align_command()
 // so the two cannot drift (RPR-02 reads it in .command.sh).
 def minimap2_align_command(meta, draft, reads, label, cpus) {
-    "minimap2 -x ${meta.mapping_preset} -c --secondary=no -t ${cpus} ${draft} ${reads} | LC_ALL=C sort -k1,1 -k6,6 -k8,8n -k3,3n > ${meta.id}.${label}.paf"
+    def files = [reads].flatten().join(' ')
+    "minimap2 -x ${meta.mapping_preset} -c --secondary=no -t ${cpus} ${draft} ${files} | LC_ALL=C sort -k1,1 -k6,6 -k8,8n -k3,3n > ${meta.id}.${label}.paf"
 }
 
 process MINIMAP2_ALIGN {

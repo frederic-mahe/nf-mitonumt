@@ -40,7 +40,8 @@ workflow POLISH {
     DOUBLE_SEQUENCE(to_polish.map { meta, draft, reads, sr -> [meta, draft] })
     MINIMAP2_ALIGN(DOUBLE_SEQUENCE.out.doubled
         .join(to_polish.map { meta, draft, reads, sr -> [meta, reads] }), 'select')
-    SELECT_POLISH_READS(MINIMAP2_ALIGN.out.paf)
+    SELECT_POLISH_READS(MINIMAP2_ALIGN.out.paf
+        .join(to_polish.map { meta, draft, reads, sr -> [meta, [reads].flatten().size() == 2] }))
     SEQKIT_POLISH(to_polish
         .map { meta, draft, reads, sr -> [meta, reads] }
         .join(SELECT_POLISH_READS.out.ids), 'polish')

@@ -54,9 +54,9 @@ launched() {
 # The processes the polisher of an entry implies (subworkflows/polish.nf).
 polisher_processes() {
     case "${1}" in
-        medaka)             echo "MINIMAP2_ALIGN SELECT_POLISH_READS MEDAKA_CONSENSUS" ;;
-        racon)              echo "MINIMAP2_ALIGN SELECT_POLISH_READS MINIMAP2_RACON1 RACON_POLISH1 MINIMAP2_RACON2 RACON_POLISH2" ;;
-        polypolish_pypolca) echo "MINIMAP2_ALIGN SELECT_POLISH_READS BWAMEM2_ALIGN POLYPOLISH_POLISH PYPOLCA_POLISH" ;;
+        medaka)             echo "DOUBLE_SEQUENCE MINIMAP2_ALIGN SELECT_POLISH_READS SEQKIT_POLISH MEDAKA_CONSENSUS" ;;
+        racon)              echo "DOUBLE_SEQUENCE MINIMAP2_ALIGN SELECT_POLISH_READS SEQKIT_POLISH MINIMAP2_RACON1 RACON_POLISH1 MINIMAP2_RACON2 RACON_POLISH2" ;;
+        polypolish_pypolca) echo "DOUBLE_SEQUENCE MINIMAP2_ALIGN SELECT_POLISH_READS SEQKIT_POLISH BWAMEM2_ALIGN POLYPOLISH_POLISH PYPOLCA_POLISH" ;;
         none)               echo "" ;;
     esac
 }
@@ -70,8 +70,21 @@ expected_for() {
     consensus="$(config_value "${platform}" consensus | tr -d "'")"
     local polisher
     polisher="$(config_value "${platform}" polisher | tr -d "'")"
+    local filter
+    filter="$(config_value "${platform}" preprocess.filter | tr -d "'")"
+    local recruit
+    recruit="$(config_value "${platform}" preprocess.recruit)"
     local per_assembler=1
     {
+        if [[ "${filter}" == "chopper" ]] ; then
+            printf '%s\n' "NANOQ_RAW 1" "CHOPPER_FILTER 1" "NANOQ_FILTERED 1"
+        fi
+        if [[ "${filter}" == "length" ]] ; then
+            printf '%s\n' "NANOQ_RAW 1" "SEQKIT_LENGTH_FILTER 1" "NANOQ_FILTERED 1"
+        fi
+        if [[ "${recruit}" == "true" ]] ; then
+            printf '%s\n' "DIAMOND_READS 1" "MERGE_READ_IDS 1" "SEQKIT_CANDIDATES 1"
+        fi
         if [[ "${consensus}" == "autocycler" ]] ; then
             per_assembler=4   # AUTOCYCLER_SUBSAMPLE --count 4
             echo "AUTOCYCLER_SUBSAMPLE 1"
@@ -85,8 +98,16 @@ expected_for() {
         for p in $(polisher_processes "${polisher}") ; do
             echo "${p} 1"
         done
+        echo "DIAMOND_MAKEDB 1"
+        echo "DIAMOND_DRAFT 1"
+        echo "SELECT_MITO_CONTIG 1"
+        echo "DIAMOND_MITO 1"
+        echo "ROTATE_MITOGENOME 1"
+        echo "MITOS2_LOCATE 1"
+        echo "REFINE_ROTATION 1"
         echo "FINALIZE_MITOGENOME 1"
         echo "MITOS2_ANNOTATE 1"
+        echo "TRNASCAN_SE 1"
         echo "COLLECT_VERSIONS 1"
     } | LC_ALL=C sort
 }

@@ -211,6 +211,7 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | QC-01 | Reads of a platform whose `preprocess.filter` is `chopper` (ONT) are filtered with `chopper -q <min_read_quality> -l <min_read_length>`; defaults `10` and `300` (§4.0), overridable by `--min_read_quality` / `--min_read_length`. No maximum length is applied. |
 | QC-02 | `nanoq` statistics (reads, bases, N50, mean quality) of the reads before and after filtering are published to `<outdir>/<sample>/qc/` (`<sample>.raw.nanoq.txt`, `<sample>.filtered.nanoq.txt`): the denominators of the read-class report (M3). |
 | QC-03 | `--min_read_quality` is a non-negative number and `--min_read_length` a positive integer; anything else is rejected at startup. |
+| QC-04 | Reads of a platform whose `preprocess.filter` is `length` (PacBio CLR) are filtered with `seqkit seq -j 1 -m <min_read_length>`: length only, no quality cut-off (SRA CLR reads often carry no base qualities; §11.2: "length filter only"), no maximum length (D13). |
 
 ### 12.2 Recruitment of candidate mito reads
 
@@ -240,6 +241,7 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | POL-04 | The draft is doubled (two copies, end to end) by `bin/double_sequence.py` before the selection mapping, so reads that cross the circle junction align over their whole length. |
 | POL-05 | The polisher (Medaka, Racon; Polypolish for Illumina) receives only the selected reads, extracted with `seqkit grep` (D19). |
 | POL-06 | `--polish_min_aligned_fraction` is a number in (0, 1]; anything else is rejected at startup. |
+| POL-07 | Paired short reads (two read files) are mapped as pairs, and minimap2 names the mates `NAME/1`, `NAME/2`: a pair polishes only when **both** mates pass POL-01 (an unmapped mate fails it), and the ID list holds `NAME`, the FASTQ ID of both mates (D21). The table (POL-02) stays per mate. Single-file input is selected read by read. |
 
 ### 12.5 Rotation
 
@@ -248,6 +250,7 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | FIN-01 | The polished mitogenome (rotation after polishing, to *cox1*: D16) is searched with `diamond blastx` against the bait proteins, and `bin/rotate_mitogenome.py` rotates it so that the best *cox1* hit starts at position 1 on the forward strand (reverse-complementing the sequence when the hit is on the minus strand). The start is the hit's query start, moved back by the unaligned protein N-terminus (3 × (subject start − 1)). |
 | FIN-02 | Rotation only rotates and reverse-complements: the output has the input's length and, as a circle, the same sequence (checked byte-for-byte after undoing the rotation). |
 | FIN-03 | With no *cox1* hit, the sequence is published unrotated and a warning names the sample; the run does not fail. |
+| FIN-04 | When annotation runs, MITOS2 first annotates the rotated sequence (this pass is not published), and `bin/refine_rotation.py` rotates it again so that MITOS2's forward-strand *cox1* starts at position 1, when that start is at most `--rotation_max_shift` bp (default 300) from the DIAMOND-based start (D16). The header records `refined=mitos2 shift=N` (N < 0: upstream) or `refined=no` with a warning; a sequence left unrotated (FIN-03) is copied unchanged. The final sequence is then annotated (ANN-01, ANN-02). With `--skip_annotation` the FIN-01 rotation is published. |
 
 ### 12.6 Annotation
 

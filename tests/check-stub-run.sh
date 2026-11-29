@@ -31,15 +31,17 @@ export NXF_DISABLE_CHECK_LATEST=true
 # Processes with no `stub:`: standard-library Python with no external tool,
 # more useful running for real (STB-01's exemption).
 readonly -a STUB_EXEMPT=(
-    COLLECT_VERSIONS
+    COLLECT_VERSIONS DOUBLE_SEQUENCE MERGE_READ_IDS REFINE_ROTATION
+    ROTATE_MITOGENOME SELECT_POLISH_READS
 )
 
 # Every executable the modules' script: blocks call. A process that fell
 # through to its script dies on one of these.
 readonly -a SHADOWED=(
-    autocycler bwa-mem2 canu flye get_organelle_from_reads.py hifiasm
-    medaka medaka_consensus megahit metaMDBG minimap2 myloasm polypolish
-    pypolca racon raven runmitos select_polish_reads.py
+    autocycler bwa-mem2 canu chopper diamond flye
+    get_organelle_from_reads.py hifiasm medaka medaka_consensus megahit
+    metaMDBG minimap2 myloasm nanoq polypolish pypolca racon raven runmitos
+    seqkit tRNAscan-SE
 )
 
 fail=0

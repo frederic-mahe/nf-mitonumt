@@ -12,6 +12,10 @@ A read polishes when identity >= --min-identity and aligned fraction >=
 (POL-02); the polishing read IDs go to --ids. Both are sorted by read ID,
 so the same PAF lines in any order give the same files (POL-03).
 
+With --paired (short reads mapped as pairs: minimap2 names the mates
+NAME/1 and NAME/2), a pair polishes only when both mates do, and --ids
+lists NAME, the FASTQ ID of both mates (POL-07). The table stays per mate.
+
   select_polish_reads.py --paf reads.paf --min-identity 0.95 \\
       --min-aligned-fraction 0.8 --table s.polish_reads.tsv --ids s.ids
 
@@ -102,6 +106,17 @@ def classify(hit: Hit, min_identity: Fraction,
     return "low_identity_partial"
 
 
+def polishing_pairs(passed: list[str], mapped: list[str]) -> list[str]:
+    """Pair names (NAME of NAME/1, NAME/2) whose two mates passed."""
+    for read in mapped:
+        if read[-2:] not in ("/1", "/2"):
+            raise ValueError(f"{read}: no /1 or /2 mate suffix")
+    mates: dict[str, set[str]] = {}
+    for read in passed:
+        mates.setdefault(read[:-2], set()).add(read[-1])
+    return sorted(name for name, seen in mates.items() if seen == {"1", "2"})
+
+
 def cutoff(text: str) -> Fraction:
     """A number in (0, 1], kept exact so 0.95 means 95/100."""
     try:
@@ -121,6 +136,8 @@ def main(argv: Optional[list[str]] = None) -> int:
                         default=Fraction(4, 5))
     parser.add_argument("--table", required=True)
     parser.add_argument("--ids", required=True)
+    parser.add_argument("--paired", action="store_true",
+                        help="reads are mates NAME/1, NAME/2 (POL-07)")
     args = parser.parse_args(argv)
 
     try:
@@ -142,10 +159,20 @@ def main(argv: Optional[list[str]] = None) -> int:
             table.write(f"{read}\t{hit.length}\t{hit.aligned_bp}\t"
                         f"{hit.aligned_bp / hit.length:.4f}\t{hit.matches}\t"
                         f"{hit.matches / hit.block:.4f}\t{label}\n")
+    if args.paired:
+        try:
+            pairs = polishing_pairs(kept, sorted(best))
+        except ValueError as error:
+            print(f"ERROR: {args.paf}: {error}", file=sys.stderr)
+            return 1
+        print(f"{len(kept)} of {len(best)} mapped mates pass; {len(pairs)} "
+              "pairs with both mates selected for polishing", file=sys.stderr)
+        kept = pairs
+    else:
+        print(f"{len(kept)} of {len(best)} mapped reads selected for "
+              "polishing", file=sys.stderr)
     with open(args.ids, "w") as ids:
         ids.writelines(f"{read}\n" for read in kept)
-    print(f"{len(kept)} of {len(best)} mapped reads selected for polishing",
-          file=sys.stderr)
     return 0
 
 

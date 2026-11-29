@@ -128,7 +128,7 @@ params.platforms.nanopore_r9 = [mapping_preset: 'map-ont', polish_min_identity: 
 EOF
     nf_valid -c "${BATS_TEST_TMPDIR}/broken.config"
     [ "${status}" -ne 0 ]
-    [[ "${output}" == *"platform 'nanopore_r9' in conf/platforms.config: preprocess.filter must be chopper or none (got: 'trim')."* ]] \
+    [[ "${output}" == *"platform 'nanopore_r9' in conf/platforms.config: preprocess.filter must be chopper, length or none (got: 'trim')."* ]] \
         || { echo "${output}"; return 1; }
     [[ "${output}" == *"preprocess.recruit must be true or false"* ]]
 }

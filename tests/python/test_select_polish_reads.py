@@ -227,3 +227,60 @@ def test_pol03b_ties_on_matches_are_broken_by_content_not_order(
     _, second, _ = run(tmp_path, [short_hit, long_hit])
     assert first == second
     assert first[1][2] == "900"
+
+
+# ------------------------------------------------------------------ POL-07
+
+def good(read: str) -> str:
+    return paf(read, 101, 0, 101, 101, 101)
+
+
+def numt_like(read: str) -> str:
+    return paf(read, 101, 0, 101, 90, 101)
+
+
+def test_pol07a_a_pair_polishes_when_both_mates_do(tmp_path: Path) -> None:
+    """minimap2 names paired mates NAME/1 and NAME/2; --ids lists NAME,
+    the FASTQ ID that seqkit grep matches in both files."""
+    result, table, ids = run(tmp_path, [good("p1/1"), good("p1/2")],
+                             "--paired", identity="0.98")
+    assert result.returncode == 0, result.stderr
+    assert ids == ["p1"]
+    assert [row[0] for row in table[1:]] == ["p1/1", "p1/2"]
+
+
+def test_pol07b_one_failing_mate_drops_the_pair(tmp_path: Path) -> None:
+    _, table, ids = run(tmp_path, [good("p1/1"), numt_like("p1/2"),
+                                   good("p2/1"), good("p2/2")],
+                        "--paired", identity="0.98")
+    assert ids == ["p2"]
+    # the table still classifies each mate
+    assert [row[-1] for row in table[1:]] == ["polish", "low_identity",
+                                              "polish", "polish"]
+
+
+def test_pol07c_an_unmapped_mate_drops_the_pair(tmp_path: Path) -> None:
+    _, _, ids = run(tmp_path, [good("p1/1"), good("p2/2"), good("p3/1"),
+                               good("p3/2")], "--paired", identity="0.98")
+    assert ids == ["p3"]
+
+
+def test_pol07d_paired_names_without_mate_suffix_are_an_error(
+        tmp_path: Path) -> None:
+    result, _, _ = run(tmp_path, [good("p1"), good("p2/1")], "--paired")
+    assert result.returncode == 1
+    assert "p1: no /1 or /2 mate suffix" in result.stderr
+
+
+def test_pol07e_without_paired_mate_names_are_reads(tmp_path: Path) -> None:
+    """Long reads (and any input without --paired) are selected one by
+    one, even if a name ends in /1."""
+    _, _, ids = run(tmp_path, [good("r/1"), numt_like("r/2")],
+                    identity="0.98")
+    assert ids == ["r/1"]
+
+
+def test_pol07f_pair_ids_are_sorted(tmp_path: Path) -> None:
+    lines = [good(f"p{i}/{m}") for i in (3, 1, 2) for m in (2, 1)]
+    _, _, ids = run(tmp_path, lines, "--paired", identity="0.98")
+    assert ids == ["p1", "p2", "p3"]

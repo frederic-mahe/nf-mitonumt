@@ -47,6 +47,7 @@ process MITOS2_ANNOTATE {
     # stub of: ${command}
     mkdir annotation
     touch annotation/result.bed annotation/result.gff annotation/result.fas
+    echo '${command}' > annotation/stub_command.txt
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'mitos' 'n/a' > versions.tsv
     """
 }
