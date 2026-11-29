@@ -251,32 +251,40 @@ confirms it. The M1 IDs (SPECIFICATIONS.md §12) rest on them.
 
 ## D13 — Where the per-platform read handling lives
 
-**Affects:** `QC-01`, `RCR-04`, `PLT-01`
-**Status:** `proposed`
+**Affects:** `QC-01`, `QC-04`, `RCR-04`, `PLT-01`
+**Status:** `resolved` (developer, 2026-11-29): CLR reads get a length
+filter now (QC-04); fastp for short reads waits for M2.
 
 A `preprocess` map in each entry of `conf/platforms.config`
-(`filter`: `chopper` | `none`; `recruit`: true | false), checked at
+(`filter`: `chopper` | `length` | `none`; `recruit`: true | false), checked at
 startup on its own, like `suitable` (D12). Not added to `platform_keys()`
 because that would change the message the reviewed `PLT-01d` test pins.
-ONT filters with chopper; CLR, HiFi and Illumina keep `none` until M2
-(§11.2 wants a length filter for CLR and fastp for short reads). The
+ONT filters with chopper; CLR on length only (`length`, seqkit seq:
+SRA CLR reads often have no base qualities, all `!`, so a quality cut-off
+would drop every read); HiFi keeps `none` (already ~Q20 or better);
+Illumina keeps `none` until M2 (§11.2: fastp). The
 chopper cut-offs are global parameters (`--min_read_quality 10`,
 `--min_read_length 300`), not per platform.
 
 ## D14 — Which platforms recruit before assembly
 
 **Affects:** `RCR-04`
-**Status:** `proposed`
+**Status:** `deferred to M2` (developer, 2026-11-29)
 
 The three long-read platforms recruit (§11.2: "same" for all); Illumina
 does not in M1, because GetOrganelle seeds and extends from its own
 `animal_mt` database, and DIAMOND blastx on tens of Gb of short reads is
 costly. To revisit in M2 with the *kohli* WGS.
 
+Caveat (2026-11-29): §11.2 does ask for short-read recruitment
+(bwa-mem2/minimap2 `-x sr`), and MEGAHIT, unlike GetOrganelle, has no
+recruitment of its own: without one it assembles the whole WGS run. So
+M2 likely recruits for MEGAHIT, maybe not for GetOrganelle.
+
 ## D15 — Arm A and the re-recruitment iteration
 
 **Affects:** `ASM-01`
-**Status:** `proposed`
+**Status:** `resolved` (developer, 2026-11-29: agreed)
 
 M1 implements Arm B of §4.2 only (candidates → subsets → assemblers →
 Autocycler), which the M0 subworkflow already wires. Arm A (Flye `--meta`
@@ -309,7 +317,7 @@ MITOS2 runs per sample. Without annotation the DIAMOND start stays.
 ## D17 — Identity and aligned-fraction definitions
 
 **Affects:** `POL-01`
-**Status:** `proposed`
+**Status:** `resolved` (developer, 2026-11-29: agreed)
 
 As in the F192 analysis (`final/read_best.tsv`, §8b): per read the
 primary hit with the most matches; identity = PAF matches / block length
@@ -329,11 +337,16 @@ RefSeq Hymenoptera mitogenomes listed on 2026-11-28 (3,274 proteins); the
 *O. biroi* demo genome (NC_137528.1) is not among them (the RefSeq query
 `complete genome[title]` misses it), so the demo does not recruit with
 its own proteins.
+Open (2026-11-29): no F192 record shows R3 was ever run (no Venn
+counts, no script), so nothing yet says it is or is not needed. To
+measure in the F192 acceptance test: reads that map to the final
+mitogenome but that R1 + R2 did not recruit (control-region reads most
+likely).
 
 ## D19 — Read extraction and files between steps
 
 **Affects:** `RCR-04`, `POL-05`
-**Status:** `proposed`
+**Status:** `resolved` (developer, 2026-11-29: agreed)
 
 Our scripts write read IDs; `seqkit grep` (one module, two aliases)
 extracts the reads, so each `bin/` script makes one decision. Reads
@@ -343,7 +356,7 @@ byte-identical across runs.
 ## D20 — Selecting the mitogenome among the draft's contigs
 
 **Affects:** `ASM-02`, `ASM-03`
-**Status:** `proposed`
+**Status:** `resolved` (developer, 2026-11-29: agreed)
 
 Found on the first real run of the demo (2026-11-29): Autocycler returned
 two clusters, the circular mitogenome (17,349 bp, identical to

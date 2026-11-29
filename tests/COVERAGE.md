@@ -136,6 +136,7 @@ same commit. Test paths are relative to `tests/`.
 | `QC-01` | Reads of a platform whose `preprocess.filter` is `chopper` (ONT) are filtered with `cho... | `config/qc.bats` | done |
 | `QC-02` | `nanoq` statistics (reads, bases, N50, mean quality) of the reads before and after filt... | `config/qc.bats` | done |
 | `QC-03` | `--min_read_quality` is a non-negative number and `--min_read_length` a positive intege... | `config/qc.bats` | done |
+| `QC-04` | Reads of a platform whose `preprocess.filter` is `length` (PacBio CLR) are filtered wit... | `config/qc.bats` | done |
 | `RCR-01` | Protein bait (R1 of §4.1; R3 is not in M1, D18). The filtered reads are searched with `... | `config/recruitment.bats` | done |
 | `RCR-02` | Nucleotide bait (optional). When `--bait_nucleotides <fasta>` is given, the filtered re... | `config/recruitment.bats` | done |
 | `RCR-03` | The candidate read set is the union of the read IDs hit by the baits, computed by `bin/... | `python/test_merge_read_ids.py` | done |

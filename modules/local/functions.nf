@@ -143,8 +143,8 @@ def preprocess_errors(String name, entry) {
     if (!(pre instanceof Map))
         return ["  - ${where}: preprocess lacks filter, recruit."]
     def errors = []
-    if (!(pre.filter in ['chopper', 'none']))
-        errors << "  - ${where}: preprocess.filter must be chopper or none (got: '${pre.filter}')."
+    if (!(pre.filter in ['chopper', 'length', 'none']))
+        errors << "  - ${where}: preprocess.filter must be chopper, length or none (got: '${pre.filter}')."
     if (!(pre.recruit instanceof Boolean))
         errors << "  - ${where}: preprocess.recruit must be true or false (got: '${pre.recruit}')."
     errors

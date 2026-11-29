@@ -1,32 +1,43 @@
-// Read QC and filtering (QC-01, QC-02), dispatched on the sample's
+// Read QC and filtering (QC-01, QC-02, QC-04), dispatched on the sample's
 // preprocess.filter (conf/platforms.config):
 //
-//   chopper  nanoq stats -> chopper -> nanoq stats (ONT)
-//   none     the reads as they are (the other platforms until M2)
+//   chopper  nanoq stats -> chopper (quality, length) -> nanoq stats (ONT)
+//   length   nanoq stats -> seqkit seq (length only) -> nanoq stats (CLR)
+//   none     the reads as they are (HiFi; Illumina until M2)
 
 include { NANOQ_STATS as NANOQ_RAW      } from '../modules/nanoq_stats'
 include { NANOQ_STATS as NANOQ_FILTERED } from '../modules/nanoq_stats'
 include { CHOPPER_FILTER                } from '../modules/chopper_filter'
+include { SEQKIT_LENGTH_FILTER          } from '../modules/seqkit_length_filter'
 
 workflow QC {
     take:
     samples   // [meta, reads, sr_reads]
 
     main:
-    def to_filter = samples.filter { meta, reads, sr -> meta.preprocess.filter == 'chopper' }
+    def by_filter = samples.branch { meta, reads, sr ->
+        chopper: meta.preprocess.filter == 'chopper'
+        length:  meta.preprocess.filter == 'length'
+        none:    true
+    }
 
+    CHOPPER_FILTER(by_filter.chopper.map { meta, reads, sr -> [meta, reads] })
+    SEQKIT_LENGTH_FILTER(by_filter.length.map { meta, reads, sr -> [meta, reads] })
+    def filtered_reads = CHOPPER_FILTER.out.reads.mix(SEQKIT_LENGTH_FILTER.out.reads)
+
+    def to_filter = by_filter.chopper.mix(by_filter.length)
     NANOQ_RAW(to_filter.map { meta, reads, sr -> [meta, reads] }, 'raw')
-    CHOPPER_FILTER(to_filter.map { meta, reads, sr -> [meta, reads] })
-    NANOQ_FILTERED(CHOPPER_FILTER.out.reads, 'filtered')
+    NANOQ_FILTERED(filtered_reads, 'filtered')
 
-    def filtered = CHOPPER_FILTER.out.reads
+    def filtered = filtered_reads
         .join(to_filter.map { meta, reads, sr -> [meta, sr] })
 
     def ch_versions = NANOQ_RAW.out.versions
         .mix(CHOPPER_FILTER.out.versions)
+        .mix(SEQKIT_LENGTH_FILTER.out.versions)
         .mix(NANOQ_FILTERED.out.versions)
 
     emit:
-    reads = filtered.mix(samples.filter { meta, reads, sr -> meta.preprocess.filter == 'none' })
+    reads = filtered.mix(by_filter.none)
     versions = ch_versions
 }

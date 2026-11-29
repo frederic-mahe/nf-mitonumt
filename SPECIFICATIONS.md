@@ -211,6 +211,7 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | QC-01 | Reads of a platform whose `preprocess.filter` is `chopper` (ONT) are filtered with `chopper -q <min_read_quality> -l <min_read_length>`; defaults `10` and `300` (§4.0), overridable by `--min_read_quality` / `--min_read_length`. No maximum length is applied. |
 | QC-02 | `nanoq` statistics (reads, bases, N50, mean quality) of the reads before and after filtering are published to `<outdir>/<sample>/qc/` (`<sample>.raw.nanoq.txt`, `<sample>.filtered.nanoq.txt`): the denominators of the read-class report (M3). |
 | QC-03 | `--min_read_quality` is a non-negative number and `--min_read_length` a positive integer; anything else is rejected at startup. |
+| QC-04 | Reads of a platform whose `preprocess.filter` is `length` (PacBio CLR) are filtered with `seqkit seq -j 1 -m <min_read_length>`: length only, no quality cut-off (SRA CLR reads often carry no base qualities; §11.2: "length filter only"), no maximum length (D13). |
 
 ### 12.2 Recruitment of candidate mito reads
 

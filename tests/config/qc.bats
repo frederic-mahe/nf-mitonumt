@@ -5,6 +5,8 @@
 #         whose preprocess.filter is chopper (ONT); no maximum length
 #   QC-02 nanoq statistics before and after filtering, in <sample>/qc/
 #   QC-03 --min_read_quality / --min_read_length validated at startup
+#   QC-04 seqkit seq -m <min_read_length> on platforms whose
+#         preprocess.filter is length (PacBio CLR); no quality cut-off
 #
 # Command lines are read from the stub run's .command.sh (the stubs record
 # the command they stand for).
@@ -72,8 +74,17 @@ setup() {
 }
 
 @test "QC-02b no statistics for samples whose reads are not filtered" {
-    [ ! -e "${RUN}/out/clr_s/qc/clr_s.raw.nanoq.txt" ]
+    [ ! -e "${RUN}/out/hifi_s/qc/hifi_s.raw.nanoq.txt" ]
     [ ! -e "${RUN}/out/ill_s/qc" ]
+}
+
+@test "QC-02c length-filtered reads get statistics too" {
+    local stage
+    for stage in raw filtered ; do
+        [ -s "${RUN}/out/clr_s/qc/clr_s.${stage}.nanoq.txt" ] || {
+            echo "missing clr_s.${stage}.nanoq.txt"; return 1
+        }
+    done
 }
 
 # ------------------------------------------------------------------ QC-03
@@ -99,4 +110,33 @@ setup() {
     nf_valid -stub-run --skip_annotation -c "${BATS_TEST_TMPDIR}/cpus.config"
     [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
     grep -q "chopper -q 10 -l 300 -t 1 -i " "$(task_script CHOPPER_FILTER ont_s "${BATS_TEST_TMPDIR}")"
+}
+
+# ------------------------------------------------------------------ QC-04
+
+@test "QC-04a CLR reads go through seqkit seq -m 300, single-threaded, with no quality cut-off" {
+    local script
+    script="$(task_script SEQKIT_LENGTH_FILTER clr_s "${RUN}")"
+    [ -f "${script}" ]
+    grep -q "seqkit seq -j 1 -m 300 clr.fastq | gzip -n > clr_s.filtered.fastq.gz" "${script}"
+    run ! grep -qE -- " -M | -Q | --max-len| --min-qual" "${script}"
+}
+
+@test "QC-04b only platforms whose preprocess.filter is length are length-filtered" {
+    run awk -F'\t' 'NR > 1 && $3 ~ /SEQKIT_LENGTH_FILTER/ { sub(/.*\(/, "", $3); sub(/\)/, "", $3); print $3 }' \
+        "${RUN}/out/pipeline_info/execution_trace.txt"
+    [ "${output}" = "clr_s" ]
+}
+
+@test "QC-04c the length cut-off is --min_read_length" {
+    nf_valid -stub-run --skip_annotation --min_read_length 1000 \
+        --input "${SHEETS}/all_platforms.csv"
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    grep -q "seqkit seq -j 1 -m 1000 " \
+        "$(task_script SEQKIT_LENGTH_FILTER clr_s "${BATS_TEST_TMPDIR}")"
+}
+
+@test "QC-04d the length-filtered reads go downstream" {
+    grep -q -- "-q clr_s.filtered.fastq.gz" \
+        "$(task_script DIAMOND_READS clr_s:reads "${RUN}")"
 }
