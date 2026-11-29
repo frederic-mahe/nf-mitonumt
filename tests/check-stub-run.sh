@@ -195,7 +195,7 @@ check_published "${sandbox}/platforms/out" \
     pair_s/pair_s.mitogenome.fa
 # Each branch really ran: one step that only it has.
 trace="${sandbox}/platforms/out/pipeline_info/execution_trace.txt"
-for step in MEDAKA_CONSENSUS RACON_POLISH2 HIFIASM_ASSEMBLE \
+for step in MEDAKA_CONSENSUS POOL_ASSEMBLIES HIFIASM_ASSEMBLE \
             GETORGANELLE_ASSEMBLE "PYPOLCA_POLISH (pair_s)" ; do
     if grep -qF ":${step}" "${trace}" 2> /dev/null ; then
         echo "  OK      ran ${step}"
