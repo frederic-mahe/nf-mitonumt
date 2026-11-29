@@ -19,6 +19,13 @@ include { METAMDBG_ASSEMBLE     } from '../modules/metamdbg_assemble'
 include { MYLOASM_ASSEMBLE      } from '../modules/myloasm_assemble'
 include { RAVEN_ASSEMBLE        } from '../modules/raven_assemble'
 
+// The assembler whose recruited reads `name` assembles (platform key
+// reads_from, RCR-07), when that source is among the sample's assemblers;
+// null otherwise (all the reads).
+def reads_source(meta, name) {
+    meta.reads_from instanceof Map && meta.reads_from[name] in meta.assemblers ? meta.reads_from[name] : null
+}
+
 workflow ASSEMBLE {
     take:
     samples   // [meta, reads]
@@ -53,11 +60,10 @@ workflow ASSEMBLE {
     // An assembler with a reads_from source among the sample's assemblers
     // assembles that source's recruited reads; otherwise all the reads
     // (RCR-07, D14).
-    def reads_from = { meta, name -> meta.reads_from instanceof Map && meta.reads_from[name] in meta.assemblers ? meta.reads_from[name] : null }
     MEGAHIT_ASSEMBLE(readsets
-        .filter { meta, reads -> 'megahit' in meta.assemblers && !reads_from(meta, 'megahit') }
+        .filter { meta, reads -> 'megahit' in meta.assemblers && !reads_source(meta, 'megahit') }
         .mix(GETORGANELLE_ASSEMBLE.out.recruited
-            .filter { meta, reads -> 'megahit' in meta.assemblers && reads_from(meta, 'megahit') == 'getorganelle' }))
+            .filter { meta, reads -> 'megahit' in meta.assemblers && reads_source(meta, 'megahit') == 'getorganelle' }))
     METAMDBG_ASSEMBLE(readsets.filter { meta, reads -> 'metamdbg' in meta.assemblers })
     MYLOASM_ASSEMBLE(readsets.filter { meta, reads -> 'myloasm' in meta.assemblers })
     RAVEN_ASSEMBLE(readsets.filter { meta, reads -> 'raven' in meta.assemblers })
