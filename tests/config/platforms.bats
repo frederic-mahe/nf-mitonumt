@@ -196,7 +196,7 @@ import sys
 record = json.load(open(sys.argv[1]))
 assert record["params"]["assemblers"] is None
 assert record["platforms"]["ont"]["polish_min_identity"] == 0.95
-assert record["platforms"]["pacbio_clr"]["polisher"] == "racon"
+assert record["platforms"]["pacbio_clr"]["polisher"] == "none"
 assert record["platforms"]["illumina"]["mapping_preset"] == "sr"
 print("ok")
 PYTHON

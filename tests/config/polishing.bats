@@ -54,8 +54,9 @@ setup() {
     script="$(task_script SELECT_POLISH_READS ont_s "${RUN}")"
     grep -q -- "--min-identity 0.95" "${script}"
     grep -q -- "--min-aligned-fraction 0.8" "${script}"
-    script="$(task_script SELECT_POLISH_READS clr_s "${RUN}")"
-    grep -q -- "--min-identity 0.85" "${script}"
+    # CLR is not polished by default (POL-08): Illumina is the second case.
+    script="$(task_script SELECT_POLISH_READS ill_s "${RUN}")"
+    grep -q -- "--min-identity 0.98" "${script}"
 }
 
 @test "POL-01m --polish_min_aligned_fraction and --polish_min_identity reach it" {
@@ -78,9 +79,14 @@ setup() {
 }
 
 @test "POL-05b both Racon rounds get only the selected reads" {
-    grep -q "clr_s.polish_1.fastq.gz" "$(task_script MINIMAP2_RACON1 clr_s:racon1 "${RUN}")"
-    grep -q "clr_s.polish_1.fastq.gz" "$(task_script MINIMAP2_RACON2 clr_s:racon2 "${RUN}")"
-    grep -q "clr_s.polish_1.fastq.gz" "$(task_script RACON_POLISH1 clr_s:1 "${RUN}")"
+    # Racon is no platform's default (POL-08): its own run, CLR + --polisher racon.
+    nf_valid -stub-run --skip_annotation --input "${SHEETS}/pacbio_clr.csv" \
+        --polisher racon
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    local -r run="${BATS_TEST_TMPDIR}"
+    grep -q "clr_s.polish_1.fastq.gz" "$(task_script MINIMAP2_RACON1 clr_s:racon1 "${run}")"
+    grep -q "clr_s.polish_1.fastq.gz" "$(task_script MINIMAP2_RACON2 clr_s:racon2 "${run}")"
+    grep -q "clr_s.polish_1.fastq.gz" "$(task_script RACON_POLISH1 clr_s:1 "${run}")"
 }
 
 @test "POL-05c paired short reads are extracted file by file with one list" {
@@ -99,7 +105,8 @@ setup() {
 
 @test "POL-02g the per-read table is published in <sample>/polish/" {
     local sample
-    for sample in ont_s clr_s ill_s pair_s ; do
+    # clr_s: no selection, hence no table, by default (POL-08).
+    for sample in ont_s ill_s pair_s ; do
         [ -f "${RUN}/out/${sample}/polish/${sample}.polish_reads.tsv" ] || {
             echo "missing ${sample}.polish_reads.tsv"; return 1
         }

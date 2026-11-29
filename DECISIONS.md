@@ -253,7 +253,7 @@ draft. To decide before M2.
 | platform | preset | min identity | assemblers | polisher |
 |---|---|---|---|---|
 | `ont` | `map-ont` | 0.95 | flye, raven, metamdbg, myloasm | medaka |
-| `pacbio_clr` | `map-pb` | 0.85 | flye, raven, canu | racon (2 rounds) |
+| `pacbio_clr` | `map-pb` | 0.85 | flye, raven, canu | racon (2 rounds); `none` since D26 |
 | `pacbio_hifi` | `map-hifi` | 0.99 | hifiasm, flye | none |
 | `illumina` | `sr` | 0.98 | getorganelle, megahit | polypolish + pypolca |
 
@@ -534,4 +534,26 @@ to round 1, and so is round 3. Medaka keeps the draft's length at the
 modes. A second round is therefore not added. The two sites need the M3
 curation modules (homopolymer check from per-read run lengths; a
 microsatellite / length-heteroplasmy check).
+
+## D26 — Polishing PacBio CLR drafts
+
+**Affects:** `POL-08`
+**Status:** `resolved` (developer, 2026-11-29): no long-read polisher for
+CLR by default; short reads polish when the sample has them (SRP).
+
+Full *D. orientalis* CLR run in `select` mode (assemblers raven, canu):
+the Canu draft (15,502 bp) was 98.95% identical to the mito copy of the
+GenBank assembly (which comes from the same CLR data, so it is no
+independent truth); 106 reads passed the polishing selection (identity
+≥ 0.85, ~53×), and two Racon rounds brought it to 98.72%, with MITOS2
+splitting seven protein-coding genes (frameshifts) and listing trnI,
+trnM, trnQ twice. Flye's circular 16,004 bp draft on the same 122 reads
+(D24), with reads reselected against it (108): MITOS2 splits only *nad1*
+unpolished; Racon raises the identity (98.01% → 98.41%, unchanged after
+rounds 3–4) but splits *atp6*, *nad1*, *nad4*, lists trnC twice and
+removes 255 bp. With ~50 noisy reads Racon does more harm than good.
+`select` already prefers the circular contig, so the default assemblers
+(Flye first) give Flye's draft. Racon stays available (`--polisher
+racon`). *nad1* stays split in every version: a CLR error that short
+reads or curation (M3) must fix.
 

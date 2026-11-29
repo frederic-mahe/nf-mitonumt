@@ -246,6 +246,7 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | POL-05 | The polisher (Medaka, Racon; Polypolish for Illumina) receives only the selected reads, extracted with `seqkit grep` (D19). |
 | POL-06 | `--polish_min_aligned_fraction` is a number in (0, 1]; anything else is rejected at startup. |
 | POL-07 | Paired short reads (two read files) are mapped as pairs, and minimap2 names the mates `NAME/1`, `NAME/2`: a pair polishes only when **both** mates pass POL-01 (an unmapped mate fails it), and the ID list holds `NAME`, the FASTQ ID of both mates (D21). The table (POL-02) stays per mate. Single-file input is selected read by read. |
+| POL-08 | **PacBio CLR** (D26): no long-read polisher by default (`polisher: 'none'` in `conf/platforms.config`): the selected draft goes on as is, unless the sample has short reads (SRP, SS-05), which then polish it through bwa-mem2 → Polypolish → pypolca only. `--polisher racon` still runs the two Racon rounds. |
 
 ### 12.5 Rotation
 
