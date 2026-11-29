@@ -233,6 +233,7 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | ASM-03 | The selection thresholds default to 14,000–25,000 bp and 10 PCGs (§4.2); lengths must be positive integers with min ≤ max, PCGs an integer in 0–13, else startup fails. |
 | ASM-04 | Before the Autocycler consensus, an assembly with no sequence (an empty FASTA, as an assembler that finds nothing leaves it) is dropped, with a warning naming the sample and the file; with fewer than 2 assemblies left, the consensus step fails the sample (`ERROR: <sample>: non-empty assemblies: N, at least 2 needed`), the other samples finish and the run exits non-zero (WF-04, WF-05; D23). |
 | ASM-05 | Canu runs with `corOutCoverage=999`: every read is corrected, not only the longest up to 40× of `genomeSize` (in a recruited mito read set the longest reads are nuclear reads carrying NUMTs; D24). |
+| ASM-06 | Consensus `select` (PacBio CLR, D24): each assembler of the platform runs once on all candidate reads (no Autocycler subsets); `bin/pool_assemblies.py` pools their contigs, renamed `ASSEMBLER:NAME`, and the mito-contig selection (ASM-02) picks the draft among them (circular first). Flye marks its circular contigs `circular=true` (from `assembly_info.txt`), on every platform. |
 
 ### 12.4 NUMT-aware polishing
 

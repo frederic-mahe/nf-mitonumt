@@ -113,7 +113,7 @@ def implemented_polishers() {
 }
 
 def implemented_consensus() {
-    ['autocycler', 'first']
+    ['autocycler', 'first', 'select']
 }
 
 // minimap2 presets accepted by --mapping_preset.

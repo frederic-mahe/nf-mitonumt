@@ -126,7 +126,9 @@ database built by newer BLAST (v5 format); the audit used a v4 copy.
 Flye 2.9.7 `--nano-hq --genome-size 18k --deterministic` (the module's
 command) on all the demo ONT reads, twice on 4 threads and once on 1:
 the same `assembly.fasta` three times (9 contigs, all reads, not only the
-recruited ones). Script: `~/nf-mitonumt-review/flye_audit.sh`.
+recruited ones). Script: `~/nf-mitonumt-review/flye_audit.sh`. Same
+result on CLR (`--pacbio-raw`, the 122 *orientalis* reads of D24): one
+circular contig, identical three times.
 
 Still to audit: Canu.
 
@@ -478,9 +480,9 @@ filter drops still polish.
 
 ## D24 — Canu on a recruited mito read set
 
-**Affects:** `ASM-05`
+**Affects:** `ASM-05`, `ASM-06`
 **Status:** `resolved` (developer, 2026-11-29): `corOutCoverage=999` on
-every platform.
+every platform; CLR drafts by selection among whole-set assemblies.
 
 On the full *D. orientalis* CLR run, Canu corrected only 31 of 280 reads:
 by default it corrects the longest reads up to 40× of `genomeSize`
@@ -491,8 +493,16 @@ mito copy of the GenBank assembly over ~13.7 kb (the rest: the control
 region and tRNAs that copy lacks). On all 456 candidates it still split
 into 9 contigs. Raven returned nothing on either set.
 
-Open: how CLR samples reach a draft. Autocycler subsets each get a few
-noisy reads, their assemblies disagree and every cluster fails QC; Raven
-gives nothing. To decide after the Flye test on the same read set
-(developer).
+How CLR samples reach a draft: Autocycler subsets each get a few noisy
+reads, their assemblies disagree and every cluster fails QC; Raven gives
+nothing. Flye `--pacbio-raw` on the same 122 reads (developer's run,
+twice on 4 threads and once on 1: identical) gives one **circular**
+16,004 bp contig (31×), 97.8% identical to the GenBank copy over 15 kb and
+98.8% to Canu's contig (both unpolished). Autocycler still cannot combine
+the two whole-set assemblies (two clusters, both "present in too few
+assemblies"): it expects accurate assemblies. Chosen (developer): a
+consensus mode `select` for CLR (ASM-06): every assembler once on all
+candidates, contigs pooled, the ASM-02 selection picks (circular first:
+here Flye's), with Canu as the fallback when Flye fails. D10's short-read
+rule could later use the same mode.
 
