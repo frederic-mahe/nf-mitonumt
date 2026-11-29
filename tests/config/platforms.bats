@@ -95,6 +95,9 @@ expected_for() {
             echo "AUTOCYCLER_SUBSAMPLE 1"
             echo "AUTOCYCLER_CONSENSUS 1"
         fi
+        if [[ "${consensus}" == "select" ]] ; then
+            echo "POOL_ASSEMBLIES 1"
+        fi
         local a
         for a in ${assemblers} ; do
             echo "${a^^}_ASSEMBLE ${per_assembler}"
