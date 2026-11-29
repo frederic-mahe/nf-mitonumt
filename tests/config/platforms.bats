@@ -74,6 +74,8 @@ expected_for() {
     filter="$(config_value "${platform}" preprocess.filter | tr -d "'")"
     local recruit
     recruit="$(config_value "${platform}" preprocess.recruit)"
+    local density
+    density="$(config_value "${platform}" preprocess.min_bait_density)"
     local per_assembler=1
     {
         if [[ "${filter}" == "chopper" ]] ; then
@@ -84,6 +86,9 @@ expected_for() {
         fi
         if [[ "${recruit}" == "true" ]] ; then
             printf '%s\n' "DIAMOND_READS 1" "MERGE_READ_IDS 1" "SEQKIT_CANDIDATES 1"
+            if [[ -n "${density}" && "${density}" != "0" ]] ; then
+                echo "FILTER_BAIT_DENSITY 1"
+            fi
         fi
         if [[ "${consensus}" == "autocycler" ]] ; then
             per_assembler=4   # AUTOCYCLER_SUBSAMPLE --count 4
