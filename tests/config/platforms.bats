@@ -212,8 +212,9 @@ PYTHON
     [ "${status}" -eq 0 ]
     run launched
     # Only Raven assembles, for all three samples: 4 autocycler subsets
-    # each.
-    [[ "${output}" == *"RAVEN_ASSEMBLE 12"* ]] || { echo "${output}"; return 1; }
+    # each for ONT and HiFi, one whole-set assembly for CLR (consensus
+    # 'select', ASM-06).
+    [[ "${output}" == *"RAVEN_ASSEMBLE 9"* ]] || { echo "${output}"; return 1; }
     [[ "${output}" != *"FLYE_ASSEMBLE"* ]]
     [[ "${output}" != *"GETORGANELLE_ASSEMBLE"* ]]
     [[ "${output}" != *"MEDAKA_CONSENSUS"* ]]
