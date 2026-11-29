@@ -42,9 +42,22 @@ workflow ASSEMBLE {
 
     CANU_ASSEMBLE(readsets.filter { meta, reads -> 'canu' in meta.assemblers })
     FLYE_ASSEMBLE(readsets.filter { meta, reads -> 'flye' in meta.assemblers })
-    GETORGANELLE_ASSEMBLE(readsets.filter { meta, reads -> 'getorganelle' in meta.assemblers })
+    // --getorganelle_db: staged when given, else GetOrganelle's own
+    // default location (PRM-07).
+    def getorganelle_db = params.getorganelle_db
+        ? channel.value(file("${params.getorganelle_db}", checkIfExists: true))
+        : channel.value([])
+    GETORGANELLE_ASSEMBLE(readsets.filter { meta, reads -> 'getorganelle' in meta.assemblers },
+        getorganelle_db)
     HIFIASM_ASSEMBLE(readsets.filter { meta, reads -> 'hifiasm' in meta.assemblers })
-    MEGAHIT_ASSEMBLE(readsets.filter { meta, reads -> 'megahit' in meta.assemblers })
+    // An assembler with a reads_from source among the sample's assemblers
+    // assembles that source's recruited reads; otherwise all the reads
+    // (RCR-07, D14).
+    def reads_from = { meta, name -> meta.reads_from instanceof Map && meta.reads_from[name] in meta.assemblers ? meta.reads_from[name] : null }
+    MEGAHIT_ASSEMBLE(readsets
+        .filter { meta, reads -> 'megahit' in meta.assemblers && !reads_from(meta, 'megahit') }
+        .mix(GETORGANELLE_ASSEMBLE.out.recruited
+            .filter { meta, reads -> 'megahit' in meta.assemblers && reads_from(meta, 'megahit') == 'getorganelle' }))
     METAMDBG_ASSEMBLE(readsets.filter { meta, reads -> 'metamdbg' in meta.assemblers })
     MYLOASM_ASSEMBLE(readsets.filter { meta, reads -> 'myloasm' in meta.assemblers })
     RAVEN_ASSEMBLE(readsets.filter { meta, reads -> 'raven' in meta.assemblers })

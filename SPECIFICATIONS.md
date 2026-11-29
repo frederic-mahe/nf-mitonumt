@@ -103,6 +103,7 @@ defaults to `--genetic_code`).
 | PRM-04 | Booleans given on the command line as strings (`'true'`/`'false'`) are coerced; any other value is rejected. |
 | PRM-05 | `--mitos_refdata` is required unless `--skip_annotation` is set; the path must exist (decision 2026-11-28: a parameter, no automatic download). |
 | PRM-06 | `--outdir` is required. |
+| PRM-07 | `--getorganelle_db` (optional) is a GetOrganelle database directory (SeedDatabase, LabelDatabase); it must exist; it is staged into the GetOrganelle task and exported as `GETORG_PATH`. Unset: GetOrganelle's default location. |
 
 
 ## 4. Platform dispatch (`conf/platforms.config`)
@@ -224,6 +225,7 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | RCR-04 | On a platform whose `preprocess.recruit` is true (the long-read platforms; D14), only the candidate reads go to the assemblers; the full filtered read set goes to polishing-read selection (POL-01), so reads the baits missed (control region) can still polish. |
 | RCR-05 | `--bait_proteins` and `--bait_nucleotides` must exist when given; the shipped default is checked by a test to be a protein FASTA with the 13 PCGs named `>ACCESSION|gene|PROTEIN_ID`, rebuilt by `assets/baits/build_baits.py` from the committed accession list. |
 | RCR-06 | On a platform whose `preprocess.min_bait_density` is above 0 (PacBio CLR: 0.6; absent or 0 elsewhere: no filter), a read hit by the protein bait is kept only when the union of its DIAMOND hit spans covers at least that fraction of its length (`bin/filter_bait_density.py`, D22); the per-read table `<sample>.bait_density.tsv` is published in `<outdir>/<sample>/qc/`. The value is checked at startup (a number from 0 to 1). |
+| RCR-07 | An optional platform key `reads_from: [assembler: source]` makes an assembler assemble the reads its source recruited instead of all the reads (D14, proposed). Illumina: MEGAHIT assembles GetOrganelle's recruited reads (`extended_*.fq`: both mates for paired input). When the source is not among the sample's assemblers, the assembler takes all the reads. Only `getorganelle` can be a source; any other name, or an assembler mapped to itself, fails at startup. |
 
 ### 12.3 Assembly
 
@@ -236,6 +238,7 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | ASM-05 | Canu runs with `corOutCoverage=999`: every read is corrected, not only the longest up to 40× of `genomeSize` (in a recruited mito read set the longest reads are nuclear reads carrying NUMTs; D24). |
 | ASM-06 | Consensus `select` (PacBio CLR, D24): each assembler of the platform runs once on all candidate reads (no Autocycler subsets); `bin/pool_assemblies.py` pools their contigs, renamed `ASSEMBLER:NAME`, and the mito-contig selection (ASM-02) picks the draft among them (circular first). Flye marks its circular contigs `circular=true` (from `assembly_info.txt`), on every platform. |
 | ASM-07 | Canu runs on any thread count, one included: every Canu step (`cor`, `obtovl`, `utgovl`, …) is given the task's CPUs (by default some steps want at least 2 and Canu stops on a 1-CPU task). |
+| ASM-08 | **Short reads** (D10 amended, proposed): Illumina uses consensus `select` (ASM-06): GetOrganelle's and MEGAHIT's contigs are pooled and the mito-contig selection (ASM-02) picks one (circular first, then more PCGs, then longer). |
 
 ### 12.4 NUMT-aware polishing
 

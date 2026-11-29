@@ -255,6 +255,16 @@ length?) is not specified. M0 uses a `consensus: 'first'` entry in
 `conf/platforms.config`: the first listed assembler's output is the
 draft. To decide before M2.
 
+**Amendment proposed (Claude, night of 2026-11-29, awaiting the
+developer):** Illumina uses consensus `select` (ASM-06's pooling, ASM-02's
+rule: circular first, then more PCGs, then longer) rather than "MEGAHIT's
+longest contig whenever GetOrganelle is not circular" (`ASM-08`). On
+*D. kohli* ERR8136047 (first 1 M pairs), GetOrganelle gives a linear
+scaffold of 15,626 bp (12 PCGs found) that is 100% identical to the
+*kohli* guide over 15,596 bp, while MEGAHIT's best mito contig (on
+GetOrganelle's recruited reads, D14) is 8,622 bp with 7 PCGs: the literal
+D10 rule would have picked the fragment.
+
 ## D11 — Platform dispatch table for M0
 
 **Affects:** `PLT-01`..`PLT-04`
@@ -324,8 +334,9 @@ chopper cut-offs are global parameters (`--min_read_quality 10`,
 
 ## D14 — Which platforms recruit before assembly
 
-**Affects:** `RCR-04`
-**Status:** `deferred to M2` (developer, 2026-11-29)
+**Affects:** `RCR-04`, `RCR-07`
+**Status:** `proposed` (night of 2026-11-29; was `deferred to M2`,
+developer, 2026-11-29)
 
 The three long-read platforms recruit (§11.2: "same" for all); Illumina
 does not in M1, because GetOrganelle seeds and extends from its own
@@ -336,6 +347,24 @@ Caveat (2026-11-29): §11.2 does ask for short-read recruitment
 (bwa-mem2/minimap2 `-x sr`), and MEGAHIT, unlike GetOrganelle, has no
 recruitment of its own: without one it assembles the whole WGS run. So
 M2 likely recruits for MEGAHIT, maybe not for GetOrganelle.
+
+**Proposed (Claude, night of 2026-11-29, awaiting the developer):** no
+separate recruitment step for Illumina; GetOrganelle runs on all reads
+(it seeds and extends on its own), and MEGAHIT assembles the reads
+GetOrganelle recruited (`RCR-07`). Measured on *kohli* ERR8136047, first
+1 M pairs; truth = pairs mapping to the *kohli* guide (doubled) with
+≥ 90% of the read aligned at ≥ 98% identity: 10,938 pairs.
+
+| Recruitment | Pairs kept | Truth recalled | Precision | Time |
+|---|---|---|---|---|
+| DIAMOND blastx on the reads (bait proteins, either mate) | 12,527 | 6,945 (63%) | 55% | 6 s per 2 M reads, 12 threads |
+| GetOrganelle's recruited reads (`extended_*.fq`) | 203,211 | 10,934 (99.96%) | 5% | by-product of its run (125 s) |
+
+DIAMOND misses the rRNAs, the control region and the tRNAs (no protein
+there), so a MEGAHIT assembly of its reads breaks there. GetOrganelle's
+set is larger but small enough for MEGAHIT on one thread (RPR-06): 94 s
+here, where MEGAHIT on one thread over a whole run (176 M pairs) would
+take about a day.
 
 ## D15 — Arm A and the re-recruitment iteration
 
