@@ -80,6 +80,10 @@ short-read row from the **same biosample** is assembled from its long reads
 and then polished with its short reads. Rows whose biosample differs are
 refused unless `--force_combine` is given.
 
+PacBio CLR reads are not used for polishing by default: the CLR draft is
+published as assembled, or polished with short reads when the sample has
+them (`--polisher racon` turns two Racon rounds on).
+
 ### Main options
 
 | Option | Default | |
