@@ -100,4 +100,6 @@ workflow POLISH {
     // The selected polishing reads, [meta, reads] (none when the polisher
     // is 'none'): the curation modules count bases on them (CUR-01).
     polish_reads = SEQKIT_POLISH.out.reads
+    // The per-read table (POL-02), for the sample summary (RPT-01).
+    polish_table = SELECT_POLISH_READS.out.table
 }

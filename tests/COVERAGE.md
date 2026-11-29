@@ -171,4 +171,5 @@ same commit. Test paths are relative to `tests/`.
 | `CUR-01` | **Homopolymer table** (D27, proposed). With `curation.homopolymers` true for the sample's... | `python/test_homopolymer_table.py`, `config/curation.bats` | done |
 | `CUR-02` | **tRNA rescue** (D28, proposed). With `curation.trna_rescue` true and annotation on, `bin... | `python/test_trna_rescue.py`, `config/curation.bats` | done |
 | `CUR-03` | **rRNA ends** (D30, proposed). With `curation.rrna_ends` true and annotation on, `bin/rr... | `python/test_rrna_ends.py`, `config/curation.bats` | done |
+| `RPT-01` | **Sample summary** (D29, proposed). Every sample gets `<outdir>/<sample>/<sample>.summary... | `python/test_sample_summary.py`, `config/report.bats` | done |
 | `OBS-01` | **MEGAHIT** (1.2.9) takes no seed and is non-deterministic on several threads: two runs... | — | n/a |

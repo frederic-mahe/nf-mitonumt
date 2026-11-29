@@ -281,6 +281,12 @@ reports; none edits the mitogenome.
 | CUR-02 | **tRNA rescue** (D28, proposed). With `curation.trna_rescue` true and annotation on, `bin/trna_rescue.py` adds every tRNAscan-SE hit whose MITOS2-style name (`trnX(anticodon)`, L1/L2, S1/S2) is absent from MITOS2's BED; a protein-coding gene whose stop end (high end on +, low end on −) lies inside an added tRNA by more than 10 bp is cut back to the tRNA boundary, then by 0–2 more bases, to the first complete stop codon (TAA, TAG), incomplete `TA-` or `T-` stop, and renamed `<gene> (T- stop)` / `(TA- stop)`; otherwise the overlap is reported. Outputs: `<sample>.curated.bed` (sorted) and `<sample>.trna_rescue.tsv` (action, feature, 1-based start, end, strand, detail) in `<outdir>/<sample>/curation/`. Off by default; not run with `--skip_annotation`. |
 | CUR-03 | **rRNA ends** (D30, proposed). With `curation.rrna_ends` true and annotation on, `bin/rrna_ends.py` merges MITOS2's pieces of each rRNA (rrnL-a/-b, rrnS_0/1/2) into one feature; an end whose nearest gene (origins and control region excluded) is a tRNA at most 300 bp away, or overlapping, is set at that tRNA's boundary; any other end keeps MITOS2's coordinate and the name says which end is approximate (`rrnS (5' end approx.)`; 5' is the low end on +, the high end on −). It reads the tRNA-rescue BED (CUR-02) when that runs for the sample, else MITOS2's. Outputs `<sample>.rrna_ends.bed` (sorted) and `<sample>.rrna_ends.tsv` (rrna, pieces, MITOS2 and new 1-based spans, strand, what sets each end) in `<outdir>/<sample>/curation/`. Off by default. |
 
+## 15. M3 — report (draft, night of 2026-11-29, awaiting review)
+
+| ID     | Specification |
+| ------ | ------------- |
+| RPT-01 | **Sample summary** (D29, proposed). Every sample gets `<outdir>/<sample>/<sample>.summary.tsv`, one row built by `bin/sample_summary.py` from published files: length, circular (selected contig), source contig, rotation (`rotated`, `refined`), distinct PCGs / split PCGs / tRNAs / rRNAs in MITOS2's BED, polishing read classes (polish, NUMT-like = low_identity, partial) and mean depth (aligned bases of the polishing reads / length), homopolymer flags and rescued tRNAs; an input the sample lacks leaves its columns empty. The rows are gathered, sorted by sample, into `<outdir>/pipeline_info/summary.tsv`. |
+
 ## 13. Observations (`OBS`)
 
 Facts about third-party tools that the pipeline works around but cannot

@@ -143,6 +143,8 @@ provided. `slurm` and the site profiles `abims`, `genotoul`, `ifb_core`,
 results/
 ├── <sample>/
 │   ├── <sample>.mitogenome.fa     final mitogenome, rotated to start at cox1
+│   ├── <sample>.summary.tsv       one-row summary: length, circularity, genes
+│   │                              found / split, read classes, depth
 │   ├── qc/                        read statistics before/after filtering,
 │   │                              recruitment counts per bait, bait-hit
 │   │                              density per read (PacBio CLR)
@@ -159,6 +161,7 @@ results/
 │                                  merged, ends at tRNA boundaries
 └── pipeline_info/
     ├── params.json                parameters used, per-platform values included
+    ├── summary.tsv                the samples' summary rows, together
     ├── software_versions.yml      every tool that ran, by step
     ├── execution_report.html
     ├── execution_timeline.html

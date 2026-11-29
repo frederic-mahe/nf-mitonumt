@@ -645,6 +645,23 @@ hand-curated `mito_F192_v3_curated.bed` has the same tRNAs and stops, one
 base apart where tRNAscan-SE's tRNA starts differ from the curated ones
 (cox1 1–1492, nad1 10221–11109).
 
+## D29 — The sample summary (report, first part)
+
+**Affects:** `RPT-01`
+**Status:** `proposed` (Claude, night of 2026-11-29, awaiting the
+developer)
+
+The family `RPT` asks for depth, junction, frames, read classes and mito
+share. First part: a one-row TSV per sample from files already published
+(no new computation besides counting): length, circularity, source,
+rotation, PCGs found / split by MITOS2 (frames), tRNAs, rRNAs, polishing
+read classes and mean depth, curation counts; gathered in
+`pipeline_info/summary.tsv`. Not yet: junction support, per-position depth,
+mito share of all reads (needs the read counts of QC joined in). A new
+step in every run: the reviewed PLT-03 (exact process list) must learn it:
+`~/nf-mitonumt-review/existing_tests_7.patch`. Kept on its own branch
+until approved.
+
 ## D30 — rRNA ends (curation module 3, first part)
 
 **Affects:** `CUR-03`

@@ -23,6 +23,7 @@ include { MINIMAP2_CS                       } from '../modules/minimap2_cs'
 include { HOMOPOLYMER_TABLE                 } from '../modules/homopolymer_table'
 include { TRNA_RESCUE                       } from '../modules/trna_rescue'
 include { RRNA_ENDS                         } from '../modules/rrna_ends'
+include { SAMPLE_SUMMARY                    } from '../modules/sample_summary'
 include { coerce_bool                       } from '../modules/local/functions'
 
 workflow MITONUMT {
@@ -85,6 +86,7 @@ workflow MITONUMT {
         .mix(FINALIZE_MITOGENOME.out.versions)
 
     def ch_annotation = channel.empty()
+    def ch_rescue = channel.empty()
     if (annotate) {
         MITOS2_ANNOTATE(FINALIZE_MITOGENOME.out.mitogenome, refdata)
         TRNASCAN_SE(FINALIZE_MITOGENOME.out.mitogenome)
@@ -101,6 +103,7 @@ workflow MITONUMT {
             .join(TRNASCAN_SE.out.trnas.map { meta, txt, ss -> [meta.id, txt] })
             .map { id, meta, fasta, dir, txt -> [meta, fasta, dir, txt] }
         TRNA_RESCUE(rescue_in)
+        ch_rescue = TRNA_RESCUE.out.report
         ch_versions = ch_versions.mix(TRNA_RESCUE.out.versions)
 
         // rRNA ends (CUR-03): on the tRNA-rescue BED when that runs for
@@ -134,6 +137,25 @@ workflow MITONUMT {
     ch_versions = ch_versions
         .mix(MINIMAP2_CS.out.versions)
         .mix(HOMOPOLYMER_TABLE.out.versions)
+
+    // One summary row per sample (RPT-01); an input a sample does not have
+    // is passed as [] (column left empty). Keyed by sample id.
+    def summary_in = FINALIZE_MITOGENOME.out.mitogenome
+        .map { meta, fasta -> [meta.id, meta, fasta] }
+        .join(SELECT_MITO_CONTIG.out.report.map { meta, f -> [meta.id, f] })
+        .join(POLISH.out.polish_table.map { meta, f -> [meta.id, f] }, remainder: true)
+        .join(ch_annotation.map { meta, f -> [meta.id, f] }, remainder: true)
+        .join(HOMOPOLYMER_TABLE.out.table.map { meta, f -> [meta.id, f] }, remainder: true)
+        .join(ch_rescue.map { meta, f -> [meta.id, f] }, remainder: true)
+        .filter { row -> row[1] != null }
+        .map { id, meta, fasta, contigs, polish, dir, hp, rescue ->
+            [meta, fasta, contigs, polish ?: [], dir ?: [], hp ?: [], rescue ?: []] }
+    SAMPLE_SUMMARY(summary_in)
+    SAMPLE_SUMMARY.out.summary
+        .map { meta, f -> f }
+        .collectFile(name: 'summary.tsv', keepHeader: true, skip: 1, sort: { it.name },
+                     storeDir: "${params.outdir}/pipeline_info")
+    ch_versions = ch_versions.mix(SAMPLE_SUMMARY.out.versions)
 
     emit:
     mitogenome = FINALIZE_MITOGENOME.out.mitogenome
