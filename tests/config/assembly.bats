@@ -4,6 +4,7 @@
 #   ASM-02 the draft is searched on the baits and the mitogenome contig is
 #          kept before polishing; the per-contig report is published
 #   ASM-03 the thresholds are parameters, validated at startup
+#   ASM-05 Canu corrects every read (corOutCoverage=999)
 #
 # The selection rule is tested in tests/python/test_select_mito_contig.py.
 
@@ -71,4 +72,13 @@ setup() {
         [[ "${output}" == *"Parameter validation failed"* ]]
         no_process_ran
     done
+}
+
+# ------------------------------------------------------------------ ASM-05
+
+@test "ASM-05a Canu corrects every read, not only the longest 40x" {
+    local script
+    script="$(task_scripts CANU_ASSEMBLE "${RUN}" | head -n 1)"
+    [ -f "${script}" ]
+    grep -q "canu -p clr_s -d canu_out genomeSize=18k corOutCoverage=999 maxThreads=[0-9]* useGrid=false -pacbio " "${script}"
 }

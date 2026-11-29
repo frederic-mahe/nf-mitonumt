@@ -7,9 +7,13 @@
 // runs the stub:, which records the same command line, built by
 // canu_command()
 // so the two cannot drift (RPR-02 reads it in .command.sh).
+// corOutCoverage=999: correct every read (ASM-05). By default Canu corrects
+// only the longest reads, up to 40x of genomeSize; in a recruited mito read
+// set those are nuclear reads carrying NUMTs, longer than the mito reads
+// (D24).
 def canu_command(meta, reads, cpus) {
     def mode = meta.read_type_args.canu ?: '-pacbio'
-    "canu -p ${meta.id} -d canu_out genomeSize=18k maxThreads=${cpus} useGrid=false ${mode} ${reads}"
+    "canu -p ${meta.id} -d canu_out genomeSize=18k corOutCoverage=999 maxThreads=${cpus} useGrid=false ${mode} ${reads}"
 }
 
 process CANU_ASSEMBLE {

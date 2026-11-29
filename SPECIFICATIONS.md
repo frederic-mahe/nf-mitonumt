@@ -222,7 +222,7 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | RCR-03 | The candidate read set is the union of the read IDs hit by the baits, computed by `bin/merge_read_ids.py`: sorted, unique, byte-identical for the same inputs whatever their line order; a per-bait and overlap count table is published in `qc/` (`<sample>.recruitment.tsv`). |
 | RCR-04 | On a platform whose `preprocess.recruit` is true (the long-read platforms; D14), only the candidate reads go to the assemblers; the full filtered read set goes to polishing-read selection (POL-01), so reads the baits missed (control region) can still polish. |
 | RCR-05 | `--bait_proteins` and `--bait_nucleotides` must exist when given; the shipped default is checked by a test to be a protein FASTA with the 13 PCGs named `>ACCESSION|gene|PROTEIN_ID`, rebuilt by `assets/baits/build_baits.py` from the committed accession list. |
-| RCR-06 | On a platform whose `preprocess.min_bait_density` is above 0 (PacBio CLR: 0.4; absent or 0 elsewhere: no filter), a read hit by the protein bait is kept only when the union of its DIAMOND hit spans covers at least that fraction of its length (`bin/filter_bait_density.py`, D22); the per-read table `<sample>.bait_density.tsv` is published in `<outdir>/<sample>/qc/`. The value is checked at startup (a number from 0 to 1). |
+| RCR-06 | On a platform whose `preprocess.min_bait_density` is above 0 (PacBio CLR: 0.6; absent or 0 elsewhere: no filter), a read hit by the protein bait is kept only when the union of its DIAMOND hit spans covers at least that fraction of its length (`bin/filter_bait_density.py`, D22); the per-read table `<sample>.bait_density.tsv` is published in `<outdir>/<sample>/qc/`. The value is checked at startup (a number from 0 to 1). |
 
 ### 12.3 Assembly
 
@@ -232,6 +232,7 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | ASM-02 | **Mito contig selection** (D20). The draft's contigs are searched with `diamond blastx` on the bait proteins; `bin/select_mito_contig.py` keeps one contig: length within [`--mito_min_length`, `--mito_max_length`] and at least `--mito_min_pcgs` distinct PCGs; among those, circular first (assembler header mark), then more PCGs, then longer, then by name. A per-contig report (contig, length, circular, pcgs, selected) is published in `<outdir>/<sample>/assembly/`. No candidate: the sample fails (WF-05); a linear choice is kept with a warning. Polishing starts from the kept contig. |
 | ASM-03 | The selection thresholds default to 14,000–25,000 bp and 10 PCGs (§4.2); lengths must be positive integers with min ≤ max, PCGs an integer in 0–13, else startup fails. |
 | ASM-04 | Before the Autocycler consensus, an assembly with no sequence (an empty FASTA, as an assembler that finds nothing leaves it) is dropped, with a warning naming the sample and the file; with fewer than 2 assemblies left, the consensus step fails the sample (`ERROR: <sample>: non-empty assemblies: N, at least 2 needed`), the other samples finish and the run exits non-zero (WF-04, WF-05; D23). |
+| ASM-05 | Canu runs with `corOutCoverage=999`: every read is corrected, not only the longest up to 40× of `genomeSize` (in a recruited mito read set the longest reads are nuclear reads carrying NUMTs; D24). |
 
 ### 12.4 NUMT-aware polishing
 

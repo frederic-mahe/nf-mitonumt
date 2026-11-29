@@ -451,7 +451,7 @@ crashed.
 Bait-hit density (union of DIAMOND hit spans / read length) separates
 them: the 16 mito reads score 0.51–1.0; at ≥ 0.5, 27 reads remain, all
 16 mito reads among them; at ≥ 0.4, 52. Counting distinct genes per read
-loses mito reads (≥ 3 genes: 13/16). Default 0.4 (margin under 0.51),
+loses mito reads (≥ 3 genes: 13/16). First default 0.4 (margin under 0.51),
 in `preprocess.min_bait_density`; ONT and HiFi keep no filter until
 measured there (F192, demo). The filter applies to the protein bait only;
 nucleotide-bait reads (`--bait_nucleotides`) are not filtered.
@@ -468,4 +468,31 @@ and Canu 1, and Autocycler stops on any empty input file ("is an empty
 file"), so the sample failed even though three Canu assemblies had
 contigs. Empty assemblies are now dropped with a warning; fewer than 2
 left fails the sample (a consensus of one assembly is no consensus).
+
+**Raised to 0.6 (developer, 2026-11-29),** after the full run (all
+22.7 Gb): at 0.4, 456 candidates held all 144 mito reads (~89×; 32%
+precision) and the assemblies failed; at 0.6, 122 reads, 92 of them mito
+(75% precision, ~36×). Mito reads here are short (median 6.0 kb, the rest
+14.6 kb). Polishing still maps all filtered reads, so the mito reads the
+filter drops still polish.
+
+## D24 — Canu on a recruited mito read set
+
+**Affects:** `ASM-05`
+**Status:** `resolved` (developer, 2026-11-29): `corOutCoverage=999` on
+every platform.
+
+On the full *D. orientalis* CLR run, Canu corrected only 31 of 280 reads:
+by default it corrects the longest reads up to 40× of `genomeSize`
+(18 kb), and the longest recruited reads are nuclear reads with NUMTs.
+With `corOutCoverage=999` on the 122 reads at density ≥ 0.6, Canu built one
+15,502 bp contig from 86 reads, 99.2–99.4% identical (unpolished) to the
+mito copy of the GenBank assembly over ~13.7 kb (the rest: the control
+region and tRNAs that copy lacks). On all 456 candidates it still split
+into 9 contigs. Raven returned nothing on either set.
+
+Open: how CLR samples reach a draft. Autocycler subsets each get a few
+noisy reads, their assemblies disagree and every cluster fails QC; Raven
+gives nothing. To decide after the Flye test on the same read set
+(developer).
 

@@ -2,7 +2,7 @@
 #
 # Bait-hit density filter on recruited reads (M1, D22):
 #   RCR-06 on a platform whose preprocess.min_bait_density is above 0
-#          (PacBio CLR: 0.4), a read recruited by the protein bait is kept
+#          (PacBio CLR: 0.6), a read recruited by the protein bait is kept
 #          only when its DIAMOND hits cover at least that fraction of its
 #          length; the per-read table is published in <sample>/qc/
 #
@@ -27,7 +27,7 @@ setup() {
 }
 
 @test "RCR-06a CLR protein-bait hits go through the density filter before the merge" {
-    grep -q "filter_bait_density.py --reads clr_s.filtered.fastq.gz --hits clr_s.reads.diamond.tsv --min-density 0.4 --table clr_s.bait_density.tsv --out clr_s.reads.dense.tsv" \
+    grep -q "filter_bait_density.py --reads clr_s.filtered.fastq.gz --hits clr_s.reads.diamond.tsv --min-density 0.6 --table clr_s.bait_density.tsv --out clr_s.reads.dense.tsv" \
         "$(task_script FILTER_BAIT_DENSITY clr_s "${RUN}")"
     grep -q "clr_s.reads.dense.tsv" "$(task_script MERGE_READ_IDS clr_s "${RUN}")"
 }
