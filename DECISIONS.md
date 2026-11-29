@@ -74,11 +74,11 @@ tool run twice with 4 threads and once with 1, output checksums compared.
 | Medaka 2.2.2 | identical | identical |
 
 Fix made: chopper runs with `-t 1` (output in input order; `QC-01e`).
-Not audited: Flye (crashes in this sandbox), Canu, GetOrganelle, MEGAHIT,
-Polypolish, pypolca, MITOS2, tRNAscan-SE, Autocycler's consensus steps
-on their own (covered by the whole-run check below). Small inputs can
+Not audited in this table: Flye (crashes in this sandbox), Canu, the
+short-read tools (see the short-read run below), Autocycler's consensus
+steps on their own (covered by the whole-run check below). Small inputs can
 hide thread effects; a run on F192 would be a stronger test. Status stays
-`open` until Flye and the short-read tools are audited.
+`open` until Flye is audited.
 
 **Whole-run check (2026-11-29):** the M1 chain run for real on the demo
 (`-profile demo,conda`, assemblers Raven, metaMDBG, myloasm; Flye left
@@ -91,6 +91,38 @@ exactly (17,349 bp, no difference), rotated; MITOS2 puts the cox1 start
 6 bp before position 1 (BED start 17,343, 0-based: ATA TTT, two codons
 upstream of the ATG where the DIAMOND-based start, FIN-01, puts it).
 Resolved by FIN-04 (D16).
+
+**Short-read path (2026-11-29, public *D. kohli* ERR8136047, first 1 M
+pairs, real tools; Claude):** the whole Illumina chain run three times
+from empty work directories, twice on 4 CPUs and once on 1 CPU; every
+task's outputs compared.
+
+| Tool (pinned version) | 4 CPUs, two runs | 4 vs 1 CPU |
+|---|---|---|
+| GetOrganelle 1.7.7.1 (`--random-seed 1`) | final assembly identical (SPAdes config files differ) | identical |
+| MEGAHIT | **differs** (same total length, other contigs) | **differs** |
+| MEGAHIT `-t 1`, two runs (outside the pipeline) | – | identical |
+| bwa-mem2 2.2.1 | identical (alignments) | identical except the `@PG` line (`-t`) |
+| Polypolish, pypolca | identical | identical |
+| MITOS2 2.1.10 | BED/GFF identical (intermediate files differ) | identical |
+| tRNAscan-SE, DIAMOND, minimap2, seqkit, our scripts | identical | identical |
+
+The published mitogenome is byte-identical in the three runs (15,626 bp,
+linear GetOrganelle scaffold, 13 PCGs, 2 rRNAs, 22 tRNAs). It matches the
+Magnan GetOrganelle mitogenome (4 M pairs, 15,660 bp) at 100% over
+15,596 bp; the rest is the AT-rich control region at the scaffold ends,
+unresolved in both. MEGAHIT is today only D10's fallback, which M2
+uses whenever GetOrganelle's path is not circular (as here): M2 must run
+it with one thread, or on a recruited read set (D14) to keep that
+affordable (`-t 1` on 1 M pairs: 458 s).
+
+Found on the way, fixed: paired reads passed to minimap2 as a Groovy
+list; pipe failures hidden (now `bash -euo pipefail`, WF-04e/f); mate
+names `/1`, `/2` (POL-07, D21). Not fixed (M2): the GetOrganelle
+environment resolves BLAST 2.5.0, which cannot read an `animal_mt`
+database built by newer BLAST (v5 format); the audit used a v4 copy.
+
+Still to audit: Flye (needs the developer's workstation), Canu.
 
 Checked 2026-11-28 on installed versions: seed options in rasusa,
 autocycler subsample, seqkit sample, vsearch (`--randseed`); Flye has
