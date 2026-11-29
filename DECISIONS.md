@@ -78,7 +78,7 @@ Not audited in this table: Flye (crashes in this sandbox), Canu, the
 short-read tools (see the short-read run below), Autocycler's consensus
 steps on their own (covered by the whole-run check below). Small inputs can
 hide thread effects; a run on F192 would be a stronger test. Status stays
-`open` until Flye is audited.
+`open` until Canu is audited.
 
 **Whole-run check (2026-11-29):** the M1 chain run for real on the demo
 (`-profile demo,conda`, assemblers Raven, metaMDBG, myloasm; Flye left
@@ -122,7 +122,13 @@ names `/1`, `/2` (POL-07, D21). Not fixed (M2): the GetOrganelle
 environment resolves BLAST 2.5.0, which cannot read an `animal_mt`
 database built by newer BLAST (v5 format); the audit used a v4 copy.
 
-Still to audit: Flye (needs the developer's workstation), Canu.
+**Flye (2026-11-29, developer's workstation, outside the sandbox):**
+Flye 2.9.7 `--nano-hq --genome-size 18k --deterministic` (the module's
+command) on all the demo ONT reads, twice on 4 threads and once on 1:
+the same `assembly.fasta` three times (9 contigs, all reads, not only the
+recruited ones). Script: `~/nf-mitonumt-review/flye_audit.sh`.
+
+Still to audit: Canu.
 
 Checked 2026-11-28 on installed versions: seed options in rasusa,
 autocycler subsample, seqkit sample, vsearch (`--randseed`); Flye has
