@@ -88,8 +88,9 @@ polishing table, contig report, recruitment counts, MITOS2 BED/GFF and
 tRNAscan-SE output are byte-identical. The 4-CPU run took 179 s (DEM-04
 budget: 10 min; environments prebuilt). The mitogenome equals NC_137528.1
 exactly (17,349 bp, no difference), rotated; MITOS2 puts the cox1 start
-7 bp before position 1 (17,343), so the DIAMOND-based start (FIN-01) is
-close but not MITOS2's start codon.
+6 bp before position 1 (BED start 17,343, 0-based: ATA TTT, two codons
+upstream of the ATG where the DIAMOND-based start, FIN-01, puts it).
+Resolved by FIN-04 (D16).
 
 Checked 2026-11-28 on installed versions: seed options in rasusa,
 autocycler subsample, seqkit sample, vsearch (`--randseed`); Flye has
@@ -287,14 +288,23 @@ baits miss still polish.
 
 ## D16 — Rotation: target, method, order
 
-**Affects:** `FIN-01`..`FIN-03`
-**Status:** `proposed`
+**Affects:** `FIN-01`..`FIN-04`
+**Status:** `resolved` (developer, 2026-11-29): *cox1* as position 1;
+DIAMOND start first, then MITOS2's start when annotation runs.
 
 Rotate to *cox1* (§4.4 offers trnI or cox1; §11.2 says cox1), found by
 DIAMOND blastx of the polished sequence on the same bait proteins as
 recruitment (no new database), after polishing. The §4.3 advice to
 polish a rotated or doubled copy, so the junction is not a contig edge,
 is not in M1: Medaka and Racon still see the draft's own junction.
+
+The DIAMOND start is where the bait protein starts; insect *cox1* start
+codons vary, and MITOS2 may call another one a few codons away (demo:
+6 bp upstream). So, with annotation (FIN-04): a first MITOS2 pass on the
+rotated sequence, unpublished; the start moves onto MITOS2's
+forward-strand *cox1* start when it is at most `--rotation_max_shift`
+(300) bp away, and the final sequence is annotated again. Cost: two
+MITOS2 runs per sample. Without annotation the DIAMOND start stays.
 
 ## D17 — Identity and aligned-fraction definitions
 

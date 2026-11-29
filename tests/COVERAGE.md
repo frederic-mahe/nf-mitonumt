@@ -153,5 +153,6 @@ same commit. Test paths are relative to `tests/`.
 | `FIN-01` | The polished mitogenome (rotation after polishing, to *cox1*: D16) is searched with `di... | `python/test_rotate_mitogenome.py`, `config/rotation_annotation.bats` | done |
 | `FIN-02` | Rotation only rotates and reverse-complements: the output has the input's length and, a... | `python/test_rotate_mitogenome.py` | done |
 | `FIN-03` | With no *cox1* hit, the sequence is published unrotated and a warning names the sample;... | `python/test_rotate_mitogenome.py`, `config/rotation_annotation.bats` | done |
+| `FIN-04` | When annotation runs, MITOS2 first annotates the rotated sequence (this pass is not pub... | `python/test_refine_rotation.py`, `config/rotation_annotation.bats` | done |
 | `ANN-01` | MITOS2 runs on the final mitogenome with the sample's genetic code (`-c`) and the `--mi... | `config/rotation_annotation.bats` | done |
 | `ANN-02` | tRNAscan-SE 2 runs in organellar mode (`-O`) on the final mitogenome, as the second opi... | `config/rotation_annotation.bats` | done |

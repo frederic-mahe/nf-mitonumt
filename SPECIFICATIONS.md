@@ -248,6 +248,7 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | FIN-01 | The polished mitogenome (rotation after polishing, to *cox1*: D16) is searched with `diamond blastx` against the bait proteins, and `bin/rotate_mitogenome.py` rotates it so that the best *cox1* hit starts at position 1 on the forward strand (reverse-complementing the sequence when the hit is on the minus strand). The start is the hit's query start, moved back by the unaligned protein N-terminus (3 × (subject start − 1)). |
 | FIN-02 | Rotation only rotates and reverse-complements: the output has the input's length and, as a circle, the same sequence (checked byte-for-byte after undoing the rotation). |
 | FIN-03 | With no *cox1* hit, the sequence is published unrotated and a warning names the sample; the run does not fail. |
+| FIN-04 | When annotation runs, MITOS2 first annotates the rotated sequence (this pass is not published), and `bin/refine_rotation.py` rotates it again so that MITOS2's forward-strand *cox1* starts at position 1, when that start is at most `--rotation_max_shift` bp (default 300) from the DIAMOND-based start (D16). The header records `refined=mitos2 shift=N` (N < 0: upstream) or `refined=no` with a warning; a sequence left unrotated (FIN-03) is copied unchanged. The final sequence is then annotated (ANN-01, ANN-02). With `--skip_annotation` the FIN-01 rotation is published. |
 
 ### 12.6 Annotation
 
