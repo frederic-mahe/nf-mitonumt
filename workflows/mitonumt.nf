@@ -21,6 +21,7 @@ include { MITOS2_ANNOTATE                   } from '../modules/mitos2_annotate'
 include { TRNASCAN_SE                       } from '../modules/trnascan_se'
 include { MINIMAP2_CS                       } from '../modules/minimap2_cs'
 include { HOMOPOLYMER_TABLE                 } from '../modules/homopolymer_table'
+include { TRNA_RESCUE                       } from '../modules/trna_rescue'
 include { coerce_bool                       } from '../modules/local/functions'
 
 workflow MITONUMT {
@@ -90,6 +91,16 @@ workflow MITONUMT {
         ch_versions = ch_versions
             .mix(MITOS2_ANNOTATE.out.versions)
             .mix(TRNASCAN_SE.out.versions)
+
+        // tRNA rescue (CUR-02): MITOS2's BED and tRNAscan-SE's hits.
+        def rescue_in = FINALIZE_MITOGENOME.out.mitogenome
+            .filter { meta, fasta -> meta.curation instanceof Map && meta.curation.trna_rescue == true }
+            .map { meta, fasta -> [meta.id, meta, fasta] }
+            .join(MITOS2_ANNOTATE.out.annotation.map { meta, dir -> [meta.id, dir] })
+            .join(TRNASCAN_SE.out.trnas.map { meta, txt, ss -> [meta.id, txt] })
+            .map { id, meta, fasta, dir, txt -> [meta, fasta, dir, txt] }
+        TRNA_RESCUE(rescue_in)
+        ch_versions = ch_versions.mix(TRNA_RESCUE.out.versions)
     }
 
     // Curation (M3), per platform entry: the homopolymer table (CUR-01) on

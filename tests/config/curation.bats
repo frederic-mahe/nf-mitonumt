@@ -5,6 +5,9 @@
 #          mitogenome (minimap2 --cs), bin/homopolymer_table.py, published
 #          in <sample>/curation/; on for a platform whose entry has
 #          curation.homopolymers true (off by default); --homopolymer_min_run
+#   CUR-02 tRNA rescue: tRNAscan-SE hits MITOS2 lacks, added to a curated
+#          BED with the overlapping genes trimmed; curation.trna_rescue,
+#          only when annotating
 #
 # The table itself is tested in tests/python/test_homopolymer_table.py.
 
@@ -70,4 +73,27 @@ EOF
     [ "${status}" -ne 0 ]
     [[ "${output}" == *"curation"* ]] || { echo "${output}"; return 1; }
     no_process_ran
+}
+
+@test "CUR-02i with curation.trna_rescue, the curated BED is built from MITOS2 and tRNAscan-SE" {
+    printf '%s\n' "params.platforms.ont.curation = [trna_rescue: true]" > "${BATS_TEST_TMPDIR}/trna.config"
+    nf_valid -stub-run -c "${BATS_TEST_TMPDIR}/trna.config"
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    local script
+    script="$(task_script TRNA_RESCUE ont_s "${BATS_TEST_TMPDIR}")"
+    [ -f "${script}" ] || { echo "no TRNA_RESCUE"; return 1; }
+    grep -q "trna_rescue.py --fasta ont_s.mitogenome.fa --bed annotation/result.bed --trnascan ont_s.trnascan.txt --out-bed ont_s.curated.bed --report ont_s.trna_rescue.tsv" "${script}" \
+        || { cat "${script}"; return 1; }
+    [ -f "${BATS_TEST_TMPDIR}/out/ont_s/curation/ont_s.curated.bed" ]
+    [ -s "${BATS_TEST_TMPDIR}/out/ont_s/curation/ont_s.trna_rescue.tsv" ]
+}
+
+@test "CUR-02j no tRNA rescue without annotation, nor by default" {
+    printf '%s\n' "params.platforms.ont.curation = [trna_rescue: true]" > "${BATS_TEST_TMPDIR}/trna.config"
+    nf_valid -stub-run --skip_annotation -c "${BATS_TEST_TMPDIR}/trna.config"
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    [[ "${output}" != *"TRNA_RESCUE"* ]]
+    nf_valid -stub-run
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    [[ "${output}" != *"TRNA_RESCUE"* ]]
 }

@@ -621,3 +621,27 @@ flagged.
 To decide: switch it on for ONT by default. That adds two steps to an ONT
 run, which the reviewed test PLT-03 pins; patch
 `~/nf-mitonumt-review/existing_tests_6.patch` (prepared with this entry).
+
+## D28 — tRNA rescue (curation module 2)
+
+**Affects:** `CUR-02`
+**Status:** `proposed` (Claude, night of 2026-11-29, awaiting the
+developer)
+
+Magnan proposal §11.3, module 2. Choices made: tRNAscan-SE (organellar
+mode, already run, ANN-02) is the second opinion (MiTFi is not run);
+names follow MITOS2 (trnL1(tag), trnL2(taa), trnS1(tct|gct), trnS2(tga));
+only the gene's stop end moves; overlaps of up to 10 bp are kept (a stop
+codon running into a tRNA is common); the trim goes to the tRNA boundary
+and then 0–2 bases further, to the first complete stop (TAA, TAG) or
+incomplete TA- / T- stop. A curated BED and a report; the mitogenome and
+MITOS2's own output are untouched. Off everywhere for now (same PLT-03
+patch question as D27 to switch it on for ONT).
+
+Checked on the F192 acceptance output: trnL2(taa) (1494–1561) and
+trnS2(tga) (10150–10217) added; cox1 trimmed to 1–1493 (TA- stop), nad1
+to 10220–11108 (T- stop); cob's 1 bp overlap with trnS2 kept. The
+hand-curated `mito_F192_v3_curated.bed` has the same tRNAs and stops, one
+base apart where tRNAscan-SE's tRNA starts differ from the curated ones
+(cox1 1–1492, nad1 10221–11109).
+

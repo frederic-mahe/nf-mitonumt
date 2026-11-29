@@ -132,8 +132,10 @@ results/
 │   │   ├── mitos2/                MITOS2 output
 │   │   └── trnascan/              tRNAscan-SE (organellar mode)
 │   └── curation/                  when on for the platform (conf/platforms.config
-│                                  `curation`): homopolymer table, read run
-│                                  lengths per homopolymer, sites to check flagged
+│                                  `curation`): homopolymer table (read run
+│                                  lengths per homopolymer, sites to check
+│                                  flagged); curated BED with the tRNAs MITOS2
+│                                  dropped and the trimmed genes
 └── pipeline_info/
     ├── params.json                parameters used, per-platform values included
     ├── software_versions.yml      every tool that ran, by step
