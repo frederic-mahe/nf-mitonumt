@@ -142,6 +142,7 @@ same commit. Test paths are relative to `tests/`.
 | `RCR-03` | The candidate read set is the union of the read IDs hit by the baits, computed by `bin/... | `python/test_merge_read_ids.py` | done |
 | `RCR-04` | On a platform whose `preprocess.recruit` is true (the long-read platforms; D14), only t... | `config/recruitment.bats` | done |
 | `RCR-05` | `--bait_proteins` and `--bait_nucleotides` must exist when given; the shipped default i... | `python/test_baits.py`, `config/recruitment.bats` | done |
+| `RCR-06` | On a platform whose `preprocess.min_bait_density` is above 0 (PacBio CLR: 0.4; absent o... | `python/test_filter_bait_density.py`, `config/bait_density.bats` | done |
 | `ASM-01` | Arm B of §4.2 is the M0 `ASSEMBLE` subworkflow run on the candidate reads (RCR-04): sub... | `config/recruitment.bats` | done |
 | `ASM-02` | Mito contig selection (D20). The draft's contigs are searched with `diamond blastx` on ... | `python/test_select_mito_contig.py`, `config/assembly.bats` | done |
 | `ASM-03` | The selection thresholds default to 14,000–25,000 bp and 10 PCGs (§4.2); lengths must ... | `python/test_select_mito_contig.py`, `config/assembly.bats` | done |

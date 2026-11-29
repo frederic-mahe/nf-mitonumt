@@ -113,7 +113,8 @@ results/
 ├── <sample>/
 │   ├── <sample>.mitogenome.fa     final mitogenome, rotated to start at cox1
 │   ├── qc/                        read statistics before/after filtering,
-│   │                              recruitment counts per bait
+│   │                              recruitment counts per bait, bait-hit
+│   │                              density per read (PacBio CLR)
 │   ├── polish/                    per-read table: identity, aligned fraction,
 │   │                              class (polish / low_identity = NUMT-like / partial)
 │   └── annotation/

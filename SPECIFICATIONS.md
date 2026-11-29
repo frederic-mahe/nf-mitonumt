@@ -222,6 +222,7 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | RCR-03 | The candidate read set is the union of the read IDs hit by the baits, computed by `bin/merge_read_ids.py`: sorted, unique, byte-identical for the same inputs whatever their line order; a per-bait and overlap count table is published in `qc/` (`<sample>.recruitment.tsv`). |
 | RCR-04 | On a platform whose `preprocess.recruit` is true (the long-read platforms; D14), only the candidate reads go to the assemblers; the full filtered read set goes to polishing-read selection (POL-01), so reads the baits missed (control region) can still polish. |
 | RCR-05 | `--bait_proteins` and `--bait_nucleotides` must exist when given; the shipped default is checked by a test to be a protein FASTA with the 13 PCGs named `>ACCESSION|gene|PROTEIN_ID`, rebuilt by `assets/baits/build_baits.py` from the committed accession list. |
+| RCR-06 | On a platform whose `preprocess.min_bait_density` is above 0 (PacBio CLR: 0.4; absent or 0 elsewhere: no filter), a read hit by the protein bait is kept only when the union of its DIAMOND hit spans covers at least that fraction of its length (`bin/filter_bait_density.py`, D22); the per-read table `<sample>.bait_density.tsv` is published in `<outdir>/<sample>/qc/`. The value is checked at startup (a number from 0 to 1). |
 
 ### 12.3 Assembly
 

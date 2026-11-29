@@ -2,6 +2,8 @@
 // has preprocess.recruit (the long-read platforms, D14):
 //
 //   DIAMOND blastx on the bait proteins            (protein bait, RCR-01)
+//   bait-hit density filter, when the platform's
+//   preprocess.min_bait_density is above 0 (CLR)   (RCR-06)
 //   minimap2 on --bait_nucleotides, when given     (nucleotide bait, RCR-02)
 //   union of the hit read IDs                      (RCR-03)
 //   seqkit grep: the candidate reads               (RCR-04)
@@ -10,6 +12,7 @@
 
 include { DIAMOND_BLASTX as DIAMOND_READS     } from '../modules/diamond_blastx'
 include { MINIMAP2_ALIGN as MINIMAP2_BAITS    } from '../modules/minimap2_align'
+include { FILTER_BAIT_DENSITY                 } from '../modules/filter_bait_density'
 include { MERGE_READ_IDS                      } from '../modules/merge_read_ids'
 include { SEQKIT_GREP as SEQKIT_CANDIDATES    } from '../modules/seqkit_grep'
 
@@ -22,8 +25,14 @@ workflow RECRUIT {
     def to_recruit = reads.filter { meta, files -> meta.preprocess.recruit }
 
     DIAMOND_READS(to_recruit, db, 'reads')
-    def hits = DIAMOND_READS.out.hits.map { meta, tsv -> [meta, [tsv]] }
-    def ch_versions = DIAMOND_READS.out.versions
+    def protein_hits = DIAMOND_READS.out.hits.branch { meta, tsv ->
+        dense: (meta.preprocess.min_bait_density ?: 0) > 0
+        all:   true
+    }
+    FILTER_BAIT_DENSITY(to_recruit.join(protein_hits.dense))
+    def hits = protein_hits.all.mix(FILTER_BAIT_DENSITY.out.hits)
+        .map { meta, tsv -> [meta, [tsv]] }
+    def ch_versions = DIAMOND_READS.out.versions.mix(FILTER_BAIT_DENSITY.out.versions)
 
     if (params.bait_nucleotides) {
         def baits = file("${params.bait_nucleotides}", checkIfExists: true)

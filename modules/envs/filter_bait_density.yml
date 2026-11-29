@@ -1,0 +1,6 @@
+name: filter_bait_density
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12.12
