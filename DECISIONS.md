@@ -506,3 +506,32 @@ candidates, contigs pooled, the ASM-02 selection picks (circular first:
 here Flye's), with Canu as the fallback when Flye fails. D10's short-read
 rule could later use the same mode.
 
+## D25 — F192 acceptance: what one Medaka round reaches
+
+**Affects:** the F192 acceptance test (`tests/acceptance/`); `POL-05`
+unchanged
+**Status:** `resolved` (developer, 2026-11-29): one Medaka round; full
+agreement with v3 waits for the M3 curation modules (Magnan proposal
+§11.3).
+
+First F192 acceptance run (all pass reads, 892.7 Mb; default ONT
+assemblers, Flye included; 15 min). The Autocycler draft is one circular
+15,753 bp contig; 8,219 reads polish (the hand analysis counted 8,233
+mtDNA reads). The final mitogenome starts at *cox1* (MITOS2 shift 36),
+has v3's gene set, and matches v3 over 15,753 of 15,783 bp with no
+substitution. Two deletions remain, both at sites curated by hand for v3
+(§8c):
+
+| v3 position | Pipeline | v3 | Reads spanning the site |
+|---|---|---|---|
+| 6093 (*nad5*) | A11 | A12 | −1: 431, 0: 340; §8c chose A12 from the homopolymer error profile. A11 splits *nad5* in MITOS2. |
+| 13,732 (control-region (TA)n) | 29 bp shorter | | two length modes: ~445 reads near v3's length, ~150 about 45 bp shorter; the pipeline's length falls between them (16 reads) |
+
+Medaka rounds (same reads, each round's output as the next draft):
+round 1 fixes the draft's *cox3* T11 (3527); round 2 is byte-identical
+to round 1, and so is round 3. Medaka keeps the draft's length at the
+*nad5* run (as §8c predicted) and settles between the two microsatellite
+modes. A second round is therefore not added. The two sites need the M3
+curation modules (homopolymer check from per-read run lengths; a
+microsatellite / length-heteroplasmy check).
+
