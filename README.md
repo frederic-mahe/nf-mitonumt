@@ -135,7 +135,8 @@ results/
 │                                  `curation`): homopolymer table (read run
 │                                  lengths per homopolymer, sites to check
 │                                  flagged); curated BED with the tRNAs MITOS2
-│                                  dropped and the trimmed genes
+│                                  dropped and the trimmed genes; rRNA pieces
+│                                  merged, ends at tRNA boundaries
 └── pipeline_info/
     ├── params.json                parameters used, per-platform values included
     ├── software_versions.yml      every tool that ran, by step

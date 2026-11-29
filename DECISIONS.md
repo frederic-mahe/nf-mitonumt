@@ -645,3 +645,24 @@ hand-curated `mito_F192_v3_curated.bed` has the same tRNAs and stops, one
 base apart where tRNAscan-SE's tRNA starts differ from the curated ones
 (cox1 1–1492, nad1 10221–11109).
 
+## D30 — rRNA ends (curation module 3, first part)
+
+**Affects:** `CUR-03`
+**Status:** `proposed` (Claude, night of 2026-11-29, awaiting the
+developer)
+
+Magnan proposal §11.3, module 3. Done now, without profile HMMs: MITOS2's
+rRNA pieces merged into one feature; an end next to a tRNA (≤ 300 bp, no
+other gene between; origins and the control region ignored) set at the
+tRNA boundary — §8c found the HMM ends ~30 bp short of the boundaries and
+the congener poly(A) site at the boundary; any other end kept from MITOS2
+and named approximate. Not done: `nhmmer` with profiles built from RefSeq
+mitogenomes of a user-chosen taxon, which §8c used for the end facing the
+control region (needs a profile-building helper like
+`assets/baits/build_baits.py`, and HMMER/MAFFT environments).
+
+Checked on the F192 acceptance output (after tRNA rescue): rrnL 11,244–
+12,634 (−), as curated (one base apart, from trnL1's MITOS2 coordinate);
+rrnS 3′ end at trnV as curated; its 5′ end stays at MITOS2's 13,360 and is
+flagged approximate (curated, from the HMM: 13,520). Off everywhere for now.
+

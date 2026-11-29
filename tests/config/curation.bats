@@ -8,6 +8,9 @@
 #   CUR-02 tRNA rescue: tRNAscan-SE hits MITOS2 lacks, added to a curated
 #          BED with the overlapping genes trimmed; curation.trna_rescue,
 #          only when annotating
+#   CUR-03 rRNA ends: MITOS2's rRNA pieces merged, ends set at tRNA
+#          boundaries; curation.rrna_ends; reads the tRNA-rescue BED when
+#          that runs too, else MITOS2's
 #
 # The table itself is tested in tests/python/test_homopolymer_table.py.
 
@@ -96,4 +99,29 @@ EOF
     nf_valid -stub-run
     [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
     [[ "${output}" != *"TRNA_RESCUE"* ]]
+}
+
+@test "CUR-03i rRNA ends read MITOS2's BED, or the tRNA-rescue BED when that runs" {
+    printf '%s\n' "params.platforms.ont.curation = [rrna_ends: true]" > "${BATS_TEST_TMPDIR}/r.config"
+    nf_valid -stub-run -c "${BATS_TEST_TMPDIR}/r.config"
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    local script
+    script="$(task_script RRNA_ENDS ont_s "${BATS_TEST_TMPDIR}")"
+    [ -f "${script}" ] || { echo "no RRNA_ENDS"; return 1; }
+    grep -q "rrna_ends.py --bed result.bed --out-bed ont_s.rrna_ends.bed --report ont_s.rrna_ends.tsv" "${script}" \
+        || { cat "${script}"; return 1; }
+    [ -f "${BATS_TEST_TMPDIR}/out/ont_s/curation/ont_s.rrna_ends.bed" ]
+    [ -s "${BATS_TEST_TMPDIR}/out/ont_s/curation/ont_s.rrna_ends.tsv" ]
+    printf '%s\n' "params.platforms.ont.curation = [rrna_ends: true, trna_rescue: true]" > "${BATS_TEST_TMPDIR}/r.config"
+    nf_valid -stub-run -c "${BATS_TEST_TMPDIR}/r.config"
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    script="$(task_script RRNA_ENDS ont_s "${BATS_TEST_TMPDIR}")"
+    grep -q "rrna_ends.py --bed ont_s.curated.bed " "${script}" || { cat "${script}"; return 1; }
+}
+
+@test "CUR-03j no rRNA ends without annotation" {
+    printf '%s\n' "params.platforms.ont.curation = [rrna_ends: true]" > "${BATS_TEST_TMPDIR}/r.config"
+    nf_valid -stub-run --skip_annotation -c "${BATS_TEST_TMPDIR}/r.config"
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    [[ "${output}" != *"RRNA_ENDS"* ]]
 }
