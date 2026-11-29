@@ -77,6 +77,7 @@ same commit. Test paths are relative to `tests/`.
 | `RPR-05` | Two runs of `-profile demo` with the same seed produce byte-identical final mitogenome... | — | TODO |
 | `RPR-06` | Tools that remain non-deterministic at fixed seed and threads are listed in `OBS` with... | `config/thread_pinning.bats` | done |
 | `RPR-07` | The seed used is written to `pipeline_info/params.json` and to the run summary printed... | `config/reproducibility.bats` | done |
+| `RPR-08` | `-resume` reruns a task whose command line changed (an edited `*_command()` function, a... | `config/resume_cache.bats` | done |
 
 ## 6. Environments
 

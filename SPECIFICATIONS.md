@@ -126,6 +126,7 @@ defaults to `--genetic_code`).
 | RPR-05 | Two runs of `-profile demo` with the same seed produce byte-identical final mitogenome FASTA and annotation files (checksums compared). |
 | RPR-06 | Tools that remain non-deterministic at fixed seed and threads are listed in `OBS` with the evidence; for each, the README states how to pin its thread count. |
 | RPR-07 | The seed used is written to `pipeline_info/params.json` and to the run summary printed at startup. |
+| RPR-08 | `-resume` reruns a task whose command line changed (an edited `*_command()` function, a pipeline upgrade): each module builds its command in an `ext` closure (`ext command: { …_command(…) }`, used as `${task.ext.command}` in `script:` and `stub:`), which the task hash covers; Nextflow does not hash what a function called from `script:` returns. |
 
 
 ## 6. Environments

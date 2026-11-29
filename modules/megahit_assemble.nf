@@ -19,6 +19,7 @@ process MEGAHIT_ASSEMBLE {
 
     conda "${moduleDir}/envs/megahit_assemble.yml"
     container 'quay.io/biocontainers/megahit:1.2.9--haf24da9_8'
+    ext command: { megahit_command(meta, reads, task.cpus) }
 
     input:
     tuple val(meta), path(reads)
@@ -28,17 +29,15 @@ process MEGAHIT_ASSEMBLE {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = megahit_command(meta, reads, task.cpus)
     """
-    ${command}
+    ${task.ext.command}
     cp megahit_out/final.contigs.fa ${meta.id}.${meta.subset}.megahit.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'megahit' "\$(megahit --version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
-    def command = megahit_command(meta, reads, task.cpus)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     printf '>%s\\nACGT\\n' '${meta.id}.${meta.subset}.megahit' > ${meta.id}.${meta.subset}.megahit.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'megahit' 'n/a' > versions.tsv
     """

@@ -19,6 +19,7 @@ process BWAMEM2_ALIGN {
 
     conda "${moduleDir}/envs/bwamem2_align.yml"
     container 'quay.io/biocontainers/bwa-mem2:2.3--he70b90d_0'
+    ext command: { bwamem2_align_command(meta, draft, reads, task.cpus) }
 
     input:
     tuple val(meta), path(draft), path(reads)
@@ -29,17 +30,15 @@ process BWAMEM2_ALIGN {
 
     script:
     def files = [reads].flatten()
-    def command = bwamem2_align_command(meta, draft, reads, task.cpus)
     """
-    ${command}
+    ${task.ext.command}
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'bwa-mem2' "\$(bwa-mem2 version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
     def files = [reads].flatten()
-    def command = bwamem2_align_command(meta, draft, reads, task.cpus)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     for i in \$(seq 1 ${files.size()}) ; do touch ${meta.id}_\${i}.sam ; done
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'bwa-mem2' 'n/a' > versions.tsv
     """

@@ -15,6 +15,7 @@ process TRNASCAN_SE {
 
     conda "${moduleDir}/envs/trnascan_se.yml"
     container 'quay.io/biocontainers/trnascan-se:2.0.13--pl5321hab16a5f_0'
+    ext command: { trnascan_se_command(meta, fasta, task.cpus) }
 
     publishDir { "${params.outdir}/${meta.id}/annotation/trnascan" }, mode: params.publish_mode,
                saveAs: { name -> name == 'versions.tsv' ? null : name }
@@ -27,16 +28,14 @@ process TRNASCAN_SE {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = trnascan_se_command(meta, fasta, task.cpus)
     """
-    ${command}
+    ${task.ext.command}
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'trnascan-se' "\$(tRNAscan-SE -h 2>&1 | grep -m 1 -o 'tRNAscan-SE [0-9.]*' || true)" > versions.tsv
     """
 
     stub:
-    def command = trnascan_se_command(meta, fasta, task.cpus)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     touch ${meta.id}.trnascan.txt ${meta.id}.trnascan.ss
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'trnascan-se' 'n/a' > versions.tsv
     """

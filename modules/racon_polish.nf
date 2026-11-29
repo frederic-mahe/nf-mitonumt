@@ -18,6 +18,7 @@ process RACON_POLISH {
 
     conda "${moduleDir}/envs/racon_polish.yml"
     container 'quay.io/biocontainers/racon:1.5.0--h077b44d_8'
+    ext command: { racon_polish_command(meta, draft, reads, paf, round, task.cpus) }
 
     input:
     tuple val(meta), path(draft), path(reads), path(paf)
@@ -28,16 +29,14 @@ process RACON_POLISH {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = racon_polish_command(meta, draft, reads, paf, round, task.cpus)
     """
-    ${command}
+    ${task.ext.command}
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'racon' "\$(racon --version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
-    def command = racon_polish_command(meta, draft, reads, paf, round, task.cpus)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     printf '>%s\\nACGT\\n' '${meta.id}.racon${round}' > ${meta.id}.racon${round}.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'racon' 'n/a' > versions.tsv
     """

@@ -21,6 +21,7 @@ process MINIMAP2_ALIGN {
 
     conda "${moduleDir}/envs/minimap2_align.yml"
     container 'quay.io/biocontainers/minimap2:2.31--h118bc1c_0'
+    ext command: { minimap2_align_command(meta, draft, reads, label, task.cpus) }
 
     input:
     tuple val(meta), path(draft), path(reads)
@@ -31,16 +32,14 @@ process MINIMAP2_ALIGN {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = minimap2_align_command(meta, draft, reads, label, task.cpus)
     """
-    ${command}
+    ${task.ext.command}
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'minimap2' "\$(minimap2 --version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
-    def command = minimap2_align_command(meta, draft, reads, label, task.cpus)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     touch ${meta.id}.${label}.paf
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'minimap2' 'n/a' > versions.tsv
     """

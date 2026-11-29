@@ -28,6 +28,7 @@ process CANU_ASSEMBLE {
 
     conda "${moduleDir}/envs/canu_assemble.yml"
     container 'quay.io/biocontainers/canu:2.3--h636b4d1_3'
+    ext command: { canu_command(meta, reads, task.cpus) }
 
     input:
     tuple val(meta), path(reads)
@@ -37,17 +38,15 @@ process CANU_ASSEMBLE {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = canu_command(meta, reads, task.cpus)
     """
-    ${command}
+    ${task.ext.command}
     cp canu_out/${meta.id}.contigs.fasta ${meta.id}.${meta.subset}.canu.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'canu' "\$(canu -version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
-    def command = canu_command(meta, reads, task.cpus)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     printf '>%s\\nACGT\\n' '${meta.id}.${meta.subset}.canu' > ${meta.id}.${meta.subset}.canu.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'canu' 'n/a' > versions.tsv
     """

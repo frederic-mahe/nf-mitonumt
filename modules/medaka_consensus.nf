@@ -18,6 +18,7 @@ process MEDAKA_CONSENSUS {
 
     conda "${moduleDir}/envs/medaka_consensus.yml"
     container 'quay.io/biocontainers/medaka:2.2.2--py312h3050eb1_0'
+    ext command: { medaka_consensus_command(meta, draft, reads, task.cpus) }
 
     input:
     tuple val(meta), path(draft), path(reads)
@@ -27,17 +28,15 @@ process MEDAKA_CONSENSUS {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = medaka_consensus_command(meta, draft, reads, task.cpus)
     """
-    ${command}
+    ${task.ext.command}
     cp medaka_out/consensus.fasta ${meta.id}.medaka.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'medaka' "\$(medaka --version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
-    def command = medaka_consensus_command(meta, draft, reads, task.cpus)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     printf '>%s\\nACGT\\n' '${meta.id}.medaka' > ${meta.id}.medaka.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'medaka' 'n/a' > versions.tsv
     """

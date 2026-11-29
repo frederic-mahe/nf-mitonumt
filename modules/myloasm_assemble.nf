@@ -18,6 +18,7 @@ process MYLOASM_ASSEMBLE {
 
     conda "${moduleDir}/envs/myloasm_assemble.yml"
     container 'quay.io/biocontainers/myloasm:0.7.1--h7f49ad2_0'
+    ext command: { myloasm_command(meta, reads, task.cpus) }
 
     input:
     tuple val(meta), path(reads)
@@ -27,17 +28,15 @@ process MYLOASM_ASSEMBLE {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = myloasm_command(meta, reads, task.cpus)
     """
-    ${command}
+    ${task.ext.command}
     cp myloasm_out/assembly_primary.fa ${meta.id}.${meta.subset}.myloasm.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'myloasm' "\$(myloasm --version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
-    def command = myloasm_command(meta, reads, task.cpus)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     printf '>%s\\nACGT\\n' '${meta.id}.${meta.subset}.myloasm' > ${meta.id}.${meta.subset}.myloasm.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'myloasm' 'n/a' > versions.tsv
     """

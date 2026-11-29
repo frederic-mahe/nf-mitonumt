@@ -19,6 +19,7 @@ process CHOPPER_FILTER {
 
     conda "${moduleDir}/envs/chopper_filter.yml"
     container 'quay.io/biocontainers/chopper:0.15.0--h7f49ad2_0'
+    ext command: { chopper_filter_command(meta, reads) }
 
     input:
     tuple val(meta), path(reads)
@@ -28,16 +29,14 @@ process CHOPPER_FILTER {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = chopper_filter_command(meta, reads)
     """
-    ${command}
+    ${task.ext.command}
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'chopper' "\$(chopper --version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
-    def command = chopper_filter_command(meta, reads)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     printf '@r1\\nACGT\\n+\\nIIII\\n' | gzip -n > ${meta.id}.filtered.fastq.gz
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'chopper' 'n/a' > versions.tsv
     """

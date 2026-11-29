@@ -1,0 +1,61 @@
+#!/usr/bin/env bats
+#
+# RPR-08 -resume reruns a task whose command line changed: each module
+#        builds its command in an `ext` closure that the task hash covers,
+#        not in a function called from script: (Nextflow hashes the script
+#        block's source, not what a function returns)
+
+bats_require_minimum_version 1.5.0
+
+setup() {
+    load "${BATS_TEST_DIRNAME}/../lib/guards.bash"
+    load "${BATS_TEST_DIRNAME}/../lib/pipeline.bash"
+}
+
+@test "RPR-08a no module builds its command outside an ext closure" {
+    local f
+    for f in "${REPO_ROOT}"/modules/*.nf ; do
+        if grep -qE '^ *def [a-z_]+ = [a-z0-9_]+_(command|check|circular)\(' "${f}" ; then
+            echo "${f}: command built in script:/stub:"; return 1
+        fi
+        if grep -qE '[$][{][a-z0-9_]+[(]' "${f}" ; then
+            echo "${f}: function called inside script:/stub:"; return 1
+        fi
+        if grep -qE '^def [a-z0-9_]+_command\(' "${f}" ; then
+            grep -q 'ext command: {' "${f}" || { echo "${f}: no ext command"; return 1; }
+            grep -q '[$]{task.ext.command}' "${f}" || { echo "${f}: ext command unused"; return 1; }
+        fi
+    done
+}
+
+# The status of process $1 in the last run's trace under $2.
+trace_status() {
+    awk -F'\t' -v want="${1}" '
+        NR == 1 { for (i = 1; i <= NF; i++) { if ($i == "name") n = i; if ($i == "status") s = i }; next }
+        { split($n, a, " "); k = split(a[1], p, ":"); if (p[k] == want) print $s }
+    ' "${2}/out/pipeline_info/execution_trace.txt" | sort -u
+}
+
+@test "RPR-08b a changed command function reruns its task on -resume, and only it" {
+    require_tools nextflow
+    local -r copy="${BATS_TEST_TMPDIR}/pipeline"
+    mkdir -p "${copy}"
+    (cd "${REPO_ROOT}" && cp -r main.nf nextflow.config assets bin conf modules \
+        subworkflows workflows "${copy}/")
+    local -a args=(-stub-run -ansi-log false -work-dir "${BATS_TEST_TMPDIR}/work"
+                   --input "${SHEETS}/ont.csv" --outdir "${BATS_TEST_TMPDIR}/out"
+                   --skip_annotation)
+    cd "${BATS_TEST_TMPDIR}" || return 1
+    run nextflow run "${copy}/main.nf" "${args[@]}"
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    [ "$(trace_status CHOPPER_FILTER "${BATS_TEST_TMPDIR}")" = "COMPLETED" ]
+    # A new option in chopper's command function only.
+    sed -i 's/"chopper -q /"chopper --trim-approach none -q /' "${copy}/modules/chopper_filter.nf"
+    grep -q 'chopper --trim-approach none -q' "${copy}/modules/chopper_filter.nf"
+    run nextflow run "${copy}/main.nf" -resume "${args[@]}"
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    [ "$(trace_status CHOPPER_FILTER "${BATS_TEST_TMPDIR}")" = "COMPLETED" ] \
+        || { echo "CHOPPER_FILTER: $(trace_status CHOPPER_FILTER "${BATS_TEST_TMPDIR}")"; return 1; }
+    [ "$(trace_status NANOQ_RAW "${BATS_TEST_TMPDIR}")" = "CACHED" ] \
+        || { echo "NANOQ_RAW: $(trace_status NANOQ_RAW "${BATS_TEST_TMPDIR}")"; return 1; }
+}

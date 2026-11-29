@@ -28,6 +28,8 @@ process FLYE_ASSEMBLE {
 
     conda "${moduleDir}/envs/flye_assemble.yml"
     container 'quay.io/biocontainers/flye:2.9.7--py311h93bbee8_0'
+    ext command: { flye_command(meta, reads, task.cpus) }
+    ext mark: { flye_mark_circular(meta) }
 
     input:
     tuple val(meta), path(reads)
@@ -37,22 +39,20 @@ process FLYE_ASSEMBLE {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = flye_command(meta, reads, task.cpus)
     """
-    ${command}
-    ${flye_mark_circular(meta)}
+    ${task.ext.command}
+    ${task.ext.mark}
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'flye' "\$(flye --version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
-    def command = flye_command(meta, reads, task.cpus)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     mkdir -p flye_out
     printf '>contig_1\\nACGT\\n' > flye_out/assembly.fasta
     printf '#seq_name\\tlength\\tcov.\\tcirc.\\n' > flye_out/assembly_info.txt
     printf 'contig_1\\t4\\t30\\tY\\tN\\t1\\t*\\t1\\n' >> flye_out/assembly_info.txt
-    ${flye_mark_circular(meta)}
+    ${task.ext.mark}
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'flye' 'n/a' > versions.tsv
     """
 }

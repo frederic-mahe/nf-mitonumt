@@ -19,6 +19,7 @@ process MITOS2_ANNOTATE {
 
     conda "${moduleDir}/envs/mitos2_annotate.yml"
     container 'quay.io/biocontainers/mitos:2.1.10--pyhdfd78af_0'
+    ext command: { mitos2_annotate_command(meta, fasta, refdata) }
 
     // Published as <outdir>/<sample>/annotation/mitos2/ (ANN-01), beside
     // tRNAscan-SE's annotation/trnascan/ (ANN-02).
@@ -34,20 +35,18 @@ process MITOS2_ANNOTATE {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = mitos2_annotate_command(meta, fasta, refdata)
     """
-    ${command}
+    ${task.ext.command}
     mv mitos_out annotation
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'mitos' "\$(runmitos --version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
-    def command = mitos2_annotate_command(meta, fasta, refdata)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     mkdir annotation
     touch annotation/result.bed annotation/result.gff annotation/result.fas
-    echo '${command}' > annotation/stub_command.txt
+    echo '${task.ext.command}' > annotation/stub_command.txt
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'mitos' 'n/a' > versions.tsv
     """
 }

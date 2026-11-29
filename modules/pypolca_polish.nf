@@ -19,6 +19,7 @@ process PYPOLCA_POLISH {
 
     conda "${moduleDir}/envs/pypolca_polish.yml"
     container 'quay.io/biocontainers/pypolca:0.5.0--pyhdfd78af_0'
+    ext command: { pypolca_polish_command(meta, draft, reads, task.cpus) }
 
     input:
     tuple val(meta), path(draft), path(reads)
@@ -28,17 +29,15 @@ process PYPOLCA_POLISH {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = pypolca_polish_command(meta, draft, reads, task.cpus)
     """
-    ${command}
+    ${task.ext.command}
     cp pypolca_out/pypolca_corrected.fasta ${meta.id}.pypolca.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'pypolca' "\$(pypolca --version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
-    def command = pypolca_polish_command(meta, draft, reads, task.cpus)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     printf '>%s\\nACGT\\n' '${meta.id}.pypolca' > ${meta.id}.pypolca.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'pypolca' 'n/a' > versions.tsv
     """

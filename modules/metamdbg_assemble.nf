@@ -18,6 +18,7 @@ process METAMDBG_ASSEMBLE {
 
     conda "${moduleDir}/envs/metamdbg_assemble.yml"
     container 'quay.io/biocontainers/metamdbg:1.4--h3be2455_0'
+    ext command: { metamdbg_command(meta, reads, task.cpus) }
 
     input:
     tuple val(meta), path(reads)
@@ -27,17 +28,15 @@ process METAMDBG_ASSEMBLE {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = metamdbg_command(meta, reads, task.cpus)
     """
-    ${command}
+    ${task.ext.command}
     gzip -dc mdbg_out/contigs.fasta.gz > ${meta.id}.${meta.subset}.metamdbg.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'metaMDBG' "\$(metaMDBG --version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
-    def command = metamdbg_command(meta, reads, task.cpus)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     printf '>%s\\nACGT\\n' '${meta.id}.${meta.subset}.metamdbg' > ${meta.id}.${meta.subset}.metamdbg.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'metaMDBG' 'n/a' > versions.tsv
     """

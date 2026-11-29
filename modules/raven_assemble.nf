@@ -17,6 +17,7 @@ process RAVEN_ASSEMBLE {
 
     conda "${moduleDir}/envs/raven_assemble.yml"
     container 'quay.io/biocontainers/raven-assembler:1.8.3--h5ca1c30_3'
+    ext command: { raven_command(meta, reads, task.cpus) }
 
     input:
     tuple val(meta), path(reads)
@@ -26,16 +27,14 @@ process RAVEN_ASSEMBLE {
     path 'versions.tsv', emit: versions
 
     script:
-    def command = raven_command(meta, reads, task.cpus)
     """
-    ${command}
+    ${task.ext.command}
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'raven' "\$(raven --version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 
     stub:
-    def command = raven_command(meta, reads, task.cpus)
     """
-    # stub of: ${command}
+    # stub of: ${task.ext.command}
     printf '>%s\\nACGT\\n' '${meta.id}.${meta.subset}.raven' > ${meta.id}.${meta.subset}.raven.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'raven' 'n/a' > versions.tsv
     """
