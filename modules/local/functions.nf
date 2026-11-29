@@ -36,6 +36,10 @@ def known_params() {
         'genetic_code', 'force_combine',
         // reproducibility
         'seed', 'flye_deterministic',
+        // read QC, recruitment, polishing (M1)
+        'min_read_quality', 'min_read_length', 'bait_proteins',
+        'bait_nucleotides', 'polish_min_aligned_fraction',
+        'mito_min_length', 'mito_max_length', 'mito_min_pcgs',
         // annotation
         'mitos_refdata', 'skip_annotation',
         // per-platform table (conf/platforms.config) and its overrides
@@ -128,6 +132,21 @@ def valid_identity(v) {
         return false
     def x = text.toBigDecimal()
     x > 0 && x <= 1
+}
+
+// The `preprocess` map of a platform entry (D13, D14): read filter and
+// recruitment. Startup errors when it is missing or malformed.
+def preprocess_errors(String name, entry) {
+    def where = "platform '${name}' in conf/platforms.config"
+    def pre = entry instanceof Map ? entry.preprocess : null
+    if (!(pre instanceof Map))
+        return ["  - ${where}: preprocess lacks filter, recruit."]
+    def errors = []
+    if (!(pre.filter in ['chopper', 'none']))
+        errors << "  - ${where}: preprocess.filter must be chopper or none (got: '${pre.filter}')."
+    if (!(pre.recruit instanceof Boolean))
+        errors << "  - ${where}: preprocess.recruit must be true or false (got: '${pre.recruit}')."
+    errors
 }
 
 // The `suitable` lists of a platform entry (D12): the values an override

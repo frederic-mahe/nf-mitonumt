@@ -20,8 +20,10 @@ process MITOS2_ANNOTATE {
     conda "${moduleDir}/envs/mitos2_annotate.yml"
     container 'quay.io/biocontainers/mitos:2.1.10--pyhdfd78af_0'
 
-    publishDir { "${params.outdir}/${meta.id}" }, mode: params.publish_mode,
-               saveAs: { name -> name == 'versions.tsv' ? null : name }
+    // Published as <outdir>/<sample>/annotation/mitos2/ (ANN-01), beside
+    // tRNAscan-SE's annotation/trnascan/ (ANN-02).
+    publishDir { "${params.outdir}/${meta.id}/annotation" }, mode: params.publish_mode,
+               saveAs: { name -> name == 'versions.tsv' ? null : (name == 'annotation' ? 'mitos2' : name) }
 
     input:
     tuple val(meta), path(fasta)

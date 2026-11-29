@@ -1,0 +1,6 @@
+name: diamond_makedb
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - diamond=2.2.9

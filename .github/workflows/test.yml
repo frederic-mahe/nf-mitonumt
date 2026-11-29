@@ -118,7 +118,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Set up badread
+      - name: Set up badread and minimap2
         uses: mamba-org/setup-micromamba@v3
         with:
           environment-name: demo
@@ -127,12 +127,16 @@ jobs:
             badread=0.4.2
             numpy=2.5.5
             scipy=1.18.1
+            minimap2=2.31
 
       - name: Install bats
         run: sudo apt-get update && sudo apt-get install -y bats
 
       - name: Check the demo dataset and rebuild it
         run: bats tests/config/demo.bats
+
+      - name: NUMT-like demo reads stay out of polishing (DEM-05)
+        run: bats tests/config/demo_polish.bats
 
   nf-test:
     runs-on: ubuntu-latest

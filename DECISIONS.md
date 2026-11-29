@@ -56,6 +56,41 @@ pre-seed on air-gapped compute nodes. nf-metabarcoding chose nf-schema.
 M1, on the developer's workstation: each tool twice, and with 1 vs N
 threads, on the demo dataset; verdicts recorded here, then `RPR-06`.
 
+**Results (2026-11-29, demo data, on this workstation; Claude):** each
+tool run twice with 4 threads and once with 1, output checksums compared.
+
+| Tool (pinned version) | Same threads, two runs | 4 vs 1 thread |
+|---|---|---|
+| chopper 0.15.0 | **differs** (same reads, other order) | **differs** (order) |
+| minimap2 2.31 (raw PAF) | identical | identical |
+| DIAMOND 2.2.9 blastx (raw table) | identical | identical |
+| seqkit 2.14.0 grep | identical | identical |
+| autocycler subsample (seed 1) | identical | – (seed 2 differs, as it should) |
+| Raven 1.8.3 | identical | identical |
+| metaMDBG | identical | identical |
+| myloasm 0.7.1 | identical | identical |
+| hifiasm (`--ont`) | identical | identical |
+| Racon (one round) | identical | identical |
+| Medaka 2.2.2 | identical | identical |
+
+Fix made: chopper runs with `-t 1` (output in input order; `QC-01e`).
+Not audited: Flye (crashes in this sandbox), Canu, GetOrganelle, MEGAHIT,
+Polypolish, pypolca, MITOS2, tRNAscan-SE, Autocycler's consensus steps
+on their own (covered by the whole-run check below). Small inputs can
+hide thread effects; a run on F192 would be a stronger test. Status stays
+`open` until Flye and the short-read tools are audited.
+
+**Whole-run check (2026-11-29):** the M1 chain run for real on the demo
+(`-profile demo,conda`, assemblers Raven, metaMDBG, myloasm; Flye left
+out, as it cannot run in the sandbox) twice from empty work directories,
+once on 8 CPUs and once on 4 CPUs / 8 GB: the published mitogenome,
+polishing table, contig report, recruitment counts, MITOS2 BED/GFF and
+tRNAscan-SE output are byte-identical. The 4-CPU run took 179 s (DEM-04
+budget: 10 min; environments prebuilt). The mitogenome equals NC_137528.1
+exactly (17,349 bp, no difference), rotated; MITOS2 puts the cox1 start
+7 bp before position 1 (17,343), so the DIAMOND-based start (FIN-01) is
+close but not MITOS2's start codon.
+
 Checked 2026-11-28 on installed versions: seed options in rasusa,
 autocycler subsample, seqkit sample, vsearch (`--randseed`); Flye has
 `--deterministic`; myloasm warns that one option makes results
@@ -205,3 +240,110 @@ overriding"; (b) reject an override that names a tool not suitable for a
 platform present in the samplesheet (needs a compatibility table in
 `conf/platforms.config`); (c) per-platform overrides
 (`--ont_assemblers` …).
+
+## M1 draft decisions (2026-11-29, overnight, awaiting review)
+
+The developer asked for M1 to proceed autonomously overnight. Every
+choice below was made by Claude where SPECIFICATIONS.md and the Magnan
+proposal leave the behaviour open; each is `proposed` until the developer
+confirms it. The M1 IDs (SPECIFICATIONS.md §12) rest on them.
+
+## D13 — Where the per-platform read handling lives
+
+**Affects:** `QC-01`, `RCR-04`, `PLT-01`
+**Status:** `proposed`
+
+A `preprocess` map in each entry of `conf/platforms.config`
+(`filter`: `chopper` | `none`; `recruit`: true | false), checked at
+startup on its own, like `suitable` (D12). Not added to `platform_keys()`
+because that would change the message the reviewed `PLT-01d` test pins.
+ONT filters with chopper; CLR, HiFi and Illumina keep `none` until M2
+(§11.2 wants a length filter for CLR and fastp for short reads). The
+chopper cut-offs are global parameters (`--min_read_quality 10`,
+`--min_read_length 300`), not per platform.
+
+## D14 — Which platforms recruit before assembly
+
+**Affects:** `RCR-04`
+**Status:** `proposed`
+
+The three long-read platforms recruit (§11.2: "same" for all); Illumina
+does not in M1, because GetOrganelle seeds and extends from its own
+`animal_mt` database, and DIAMOND blastx on tens of Gb of short reads is
+costly. To revisit in M2 with the *kohli* WGS.
+
+## D15 — Arm A and the re-recruitment iteration
+
+**Affects:** `ASM-01`
+**Status:** `proposed`
+
+M1 implements Arm B of §4.2 only (candidates → subsets → assemblers →
+Autocycler), which the M0 subworkflow already wires. Arm A (Flye `--meta`
+on all reads, with a mito-contig selection script) and the iteration
+(remap all reads to the draft, reassemble once) are left out of M1:
+both need real runs to specify (contig selection thresholds, stopping
+rule). The polishing step already maps all filtered reads, so reads the
+baits miss still polish.
+
+## D16 — Rotation: target, method, order
+
+**Affects:** `FIN-01`..`FIN-03`
+**Status:** `proposed`
+
+Rotate to *cox1* (§4.4 offers trnI or cox1; §11.2 says cox1), found by
+DIAMOND blastx of the polished sequence on the same bait proteins as
+recruitment (no new database), after polishing. The §4.3 advice to
+polish a rotated or doubled copy, so the junction is not a contig edge,
+is not in M1: Medaka and Racon still see the draft's own junction.
+
+## D17 — Identity and aligned-fraction definitions
+
+**Affects:** `POL-01`
+**Status:** `proposed`
+
+As in the F192 analysis (`final/read_best.tsv`, §8b): per read the
+primary hit with the most matches; identity = PAF matches / block length
+(gaps count against it); aligned fraction = query span / read length,
+≥ 0.8 by default (`--polish_min_aligned_fraction`). Cut-offs are compared
+exactly (fractions), inclusive.
+
+## D18 — The third bait (R3)
+
+**Affects:** `RCR-*`
+**Status:** `proposed`
+
+§4.1 names MitoGeneExtractor as R3, §11.2 a k-mer depth bait; neither is
+in M1. R1 (DIAMOND, protein) and R2 (minimap2, nucleotide, optional
+`--bait_nucleotides`, no default) are. The default bait set is the 252
+RefSeq Hymenoptera mitogenomes listed on 2026-11-28 (3,274 proteins); the
+*O. biroi* demo genome (NC_137528.1) is not among them (the RefSeq query
+`complete genome[title]` misses it), so the demo does not recruit with
+its own proteins.
+
+## D19 — Read extraction and files between steps
+
+**Affects:** `RCR-04`, `POL-05`
+**Status:** `proposed`
+
+Our scripts write read IDs; `seqkit grep` (one module, two aliases)
+extracts the reads, so each `bin/` script makes one decision. Reads
+between steps are gzipped with `gzip -n` (no time stamp), so files are
+byte-identical across runs.
+
+## D20 — Selecting the mitogenome among the draft's contigs
+
+**Affects:** `ASM-02`, `ASM-03`
+**Status:** `proposed`
+
+Found on the first real run of the demo (2026-11-29): Autocycler returned
+two clusters, the circular mitogenome (17,349 bp, identical to
+NC_137528.1) and a linear 17,427 bp nuclear contig carrying the
+mito 5,000–8,000 NUMT copy at 88% identity. The recruitment baits pull
+NUMT reads and their flanks, and they assemble. Without a selection,
+Medaka polished both and rotation failed on a two-record FASTA.
+
+Rule: DIAMOND on the draft (same bait database), keep a contig with
+length 14–25 kb and ≥ 10 distinct PCGs (§4.2's Arm A criteria), circular
+first, then more PCGs, then longer, then by name; fail the sample if none
+passes; keep a linear contig with a warning. Read depth (§4.2: "depth ≫
+median") is not used: it needs a mapping step before selection.
