@@ -99,6 +99,12 @@ them (`--polisher racon` turns two Racon rounds on).
 | `--publish_mode` | copy | or `link`, `symlink`, `rellink` |
 | `--max_cpus`, `--max_memory`, `--max_time` | this machine | ceiling on any single step |
 
+Reruns with the same seed give byte-identical results. One tool needs its
+thread count pinned for that: MEGAHIT (Illumina) runs on one thread,
+because its contigs change with the thread count. To trade that for speed,
+give it more in a config file passed with `-c`:
+`process { withName: 'MEGAHIT_ASSEMBLE' { cpus = 8 } }`.
+
 `nextflow run main.nf --help` lists everything. An unknown option stops the
 run, with the nearest valid name suggested.
 

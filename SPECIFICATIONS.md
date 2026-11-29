@@ -264,3 +264,12 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | ------ | ------------- |
 | ANN-01 | MITOS2 runs on the final mitogenome with the sample's genetic code (`-c`) and the `--mitos_refdata` directory as its reference set (`-R . -r <basename>`, so `--mitos_refdata /path/refseq89m` selects `refseq89m`); its outputs are published in `<outdir>/<sample>/annotation/mitos2/`. |
 | ANN-02 | tRNAscan-SE 2 runs in organellar mode (`-O`) on the final mitogenome, as the second opinion on tRNAs (§4.4); output in `<outdir>/<sample>/annotation/trnascan/`. It does not run with `--skip_annotation`. |
+
+## 13. Observations (`OBS`)
+
+Facts about third-party tools that the pipeline works around but cannot
+assert (status `n/a` in the coverage table).
+
+| ID     | Observation |
+| ------ | ----------- |
+| OBS-01 | **MEGAHIT** (1.2.9) takes no seed and is non-deterministic on several threads: two runs on 4 threads give the same total length but other contigs, and 4 vs 1 thread differ; two runs with `-t 1` are identical (D03, *D. kohli* ERR8136047, first 1 M pairs). The pipeline runs it on one thread (`RPR-06`). |

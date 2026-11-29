@@ -75,7 +75,7 @@ same commit. Test paths are relative to `tests/`.
 | `RPR-03` | Flye runs with `--deterministic` by default; `--flye_deterministic false` removes it (d... | `config/reproducibility.bats` | done |
 | `RPR-04` | Outputs whose record order depends on the thread count (minimap2 PAF/SAM, DIAMOND tabul... | `config/reproducibility.bats` | done |
 | `RPR-05` | Two runs of `-profile demo` with the same seed produce byte-identical final mitogenome... | — | TODO |
-| `RPR-06` | Tools that remain non-deterministic at fixed seed and threads are listed in `OBS` with... | — (D03) | blocked |
+| `RPR-06` | Tools that remain non-deterministic at fixed seed and threads are listed in `OBS` with... | `config/thread_pinning.bats` | done |
 | `RPR-07` | The seed used is written to `pipeline_info/params.json` and to the run summary printed... | `config/reproducibility.bats` | done |
 
 ## 6. Environments
@@ -164,3 +164,4 @@ same commit. Test paths are relative to `tests/`.
 | `FIN-04` | When annotation runs, MITOS2 first annotates the rotated sequence (this pass is not pub... | `python/test_refine_rotation.py`, `config/rotation_annotation.bats` | done |
 | `ANN-01` | MITOS2 runs on the final mitogenome with the sample's genetic code (`-c`) and the `--mi... | `config/rotation_annotation.bats` | done |
 | `ANN-02` | tRNAscan-SE 2 runs in organellar mode (`-O`) on the final mitogenome, as the second opi... | `config/rotation_annotation.bats` | done |
+| `OBS-01` | **MEGAHIT** (1.2.9) takes no seed and is non-deterministic on several threads: two runs... | — | n/a |
