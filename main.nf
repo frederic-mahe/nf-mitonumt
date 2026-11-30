@@ -78,6 +78,10 @@ def helpMessage() {
                            (default: the shipped Hymenoptera set).
       --bait_nucleotides   Optional nucleotide baits (FASTA of related
                            mitogenomes), mapped with minimap2.
+      --bait_nucleotides_min_aligned_fraction, --bait_nucleotides_min_identity
+                           A nucleotide-bait hit recruits its read when the
+                           read aligns over this fraction of its length at
+                           this identity (defaults: ${params.bait_nucleotides_min_aligned_fraction}, ${params.bait_nucleotides_min_identity}).
 
     Short reads (Illumina):
       --getorganelle_db    GetOrganelle database directory (SeedDatabase,
@@ -238,6 +242,12 @@ def validateParams() {
             errors << "  - 'mitos_refdata' is required unless 'skip_annotation' is set (the MITOS2 reference data directory, e.g. refseq89m)."
         else if (!file("${params.mitos_refdata}").exists())
             errors << "  - 'mitos_refdata' (${params.mitos_refdata}) does not exist."
+    }
+
+    // RCR-08
+    ['bait_nucleotides_min_aligned_fraction', 'bait_nucleotides_min_identity'].each { name ->
+        if (!valid_identity(params[name]))
+            errors << "  - '${name}' must be a number in (0, 1] (got: '${params[name]}')."
     }
 
     // CUR-01

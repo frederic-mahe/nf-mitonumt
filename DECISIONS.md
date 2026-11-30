@@ -182,7 +182,8 @@ build a bait set for any taxon (outside the run) is needed either way.
 ## D07 — Assemblies (FASTA) as input?
 
 **Affects:** none yet
-**Status:** `open` — deferred. The *D. orientalis* case (mitogenome
+**Status:** `resolved` (developer, 2026-11-30): the pipeline does not
+accept assemblies as input for now. Was: `open` — deferred. The *D. orientalis* case (mitogenome
 buried in a nuclear scaffold) argues for a depth/circularity check when
 the input is an assembly; not before M2.
 
@@ -412,8 +413,21 @@ exactly (fractions), inclusive.
 
 ## D18 — The third bait (R3)
 
-**Affects:** `RCR-*`
-**Status:** `proposed`
+**Affects:** `RCR-*`, `RCR-08`
+**Status:** `resolved` (developer, 2026-11-30): no third bait; the
+nucleotide bait's hits are filtered (`RCR-08`).
+
+**Measured (2026-11-30):** mito reads = filtered reads aligned to their
+own mitogenome (doubled) over ≥ 80% at ≥ 95% identity. The protein bait
+(R1) recruits 84.2% of them in F192 (6,934 / 8,234) and 80.7% in F193
+(snapshot 1, 1,701 / 2,109); the missed reads lie in the rRNAs and the
+control region (no protein there). Both still assemble complete circular
+mitogenomes, and polishing uses all filtered reads (RCR-04). F192 v3 as
+`--bait_nucleotides` on F193's reads (11% divergent): every minimap2 hit
+kept → 99.7% of the mito reads but 16,576 candidates (+5,820 non-mito,
+reads carrying NUMT segments) and a failed assembly (one 4.4 kb circle);
+hits kept only when ≥ 80% of the read aligns at ≥ 80% identity → 99.2% of
+the mito reads, 10,863 candidates (+116 non-mito).
 
 §4.1 names MitoGeneExtractor as R3, §11.2 a k-mer depth bait; neither is
 in M1. R1 (DIAMOND, protein) and R2 (minimap2, nucleotide, optional
