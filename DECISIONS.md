@@ -256,8 +256,8 @@ length?) is not specified. M0 uses a `consensus: 'first'` entry in
 `conf/platforms.config`: the first listed assembler's output is the
 draft. To decide before M2.
 
-**Amendment proposed (Claude, night of 2026-11-29, awaiting the
-developer):** Illumina uses consensus `select` (ASM-06's pooling, ASM-02's
+**Amendment accepted (developer, 2026-11-30; proposed by Claude the
+night before):** Illumina uses consensus `select` (ASM-06's pooling, ASM-02's
 rule: circular first, then more PCGs, then longer) rather than "MEGAHIT's
 longest contig whenever GetOrganelle is not circular" (`ASM-08`). On
 *D. kohli* ERR8136047 (first 1 M pairs), GetOrganelle gives a linear
