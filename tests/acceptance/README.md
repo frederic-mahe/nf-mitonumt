@@ -15,7 +15,9 @@ derived from it.
 pipeline and compares the mitogenome with its reference
 (`compare.py`: minimap2 against the doubled reference); a test skips
 unless its data are given. The settings and the pass criteria are listed
-at the top of `acceptance.bats`. Example (prebuilt conda environments):
+at the top of `acceptance.bats`; besides the identity to the reference,
+the 13 protein-coding genes must be found and none split (*kohli*, and
+*orientalis* when its short reads are given; reported only for F192). Example (prebuilt conda environments):
 
 ```bash
 NFM_ACC_ENGINE=conda NFM_MITOS_REFDATA=/path/refseq89m \

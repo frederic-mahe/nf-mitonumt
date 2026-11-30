@@ -16,7 +16,10 @@
 #   ERR8136047 (D. kohli, Illumina): NFM_KOHLI_R1, NFM_KOHLI_R2,
 #                                 NFM_KOHLI_GUIDE, optional
 #                                 NFM_GETORGANELLE_DB
-#   SRR31046669 (D. orientalis, CLR): NFM_ORIENTALIS_CLR, NFM_ORIENTALIS_COPY
+#   SRR31046669 (D. orientalis, CLR): NFM_ORIENTALIS_CLR, NFM_ORIENTALIS_COPY,
+#                                 optional NFM_ORIENTALIS_SR1/_SR2 (the
+#                                 BGISEQ pairs SRR31149479: short-read
+#                                 polishing, POL-09)
 #
 # Pass criteria (proposed, night of 2026-11-29, DECISIONS.md D25 for F192):
 #   F192        no mismatch, at most 2 indel events and 40 indel bases from
@@ -26,6 +29,11 @@
 #   orientalis  gap-compressed identity >= 0.975 over >= 14,000 bp of the
 #               GenBank copy (which comes from the same CLR data and lacks
 #               the control region; D24, D26)
+#   genes       (developer, 2026-11-30) the 13 protein-coding genes found
+#               and none split by MITOS2 (summary columns pcgs, pcgs_split):
+#               required for kohli, and for orientalis with short reads
+#               (CLR alone leaves nad1 split); reported only for F192 until
+#               homopolymer curation can edit (nad5, D25)
 # No F192 file, sequence or result is written inside the repository.
 
 bats_require_minimum_version 1.5.0
@@ -69,6 +77,13 @@ compare() {
         | python3 "${BATS_TEST_DIRNAME}/compare.py"
 }
 
+# "pcgs pcgs_split" from the summary row of sample $2 under ${BASE}/$1.
+genes() {
+    awk -F'\t' 'NR == 1 { for (i = 1; i <= NF; i++) c[$i] = i; next }
+                { print $c["pcgs"], ($c["pcgs_split"] == "" ? "-" : $c["pcgs_split"]) }' \
+        "${BASE}/${1}/out/${2}/${2}.summary.tsv"
+}
+
 # The value of key $1 in compare.py output $2.
 value() {
     sed -n "s/^${1}=//p" <<< "${2}"
@@ -84,6 +99,7 @@ value() {
     local result
     result="$(compare "${BASE}/f192/out/F192/F192.mitogenome.fa" "${NFM_F192_V3}")"
     echo "# F192 vs v3: $(tr '\n' ' ' <<< "${result}")" >&3
+    echo "# F192 genes (reported, not required): $(genes f192 F192)" >&3
     [ "$(value mismatches "${result}")" -eq 0 ]
     [ "$(value indel_events "${result}")" -le 2 ]
     [ "$(value indel_bases "${result}")" -le 40 ]
@@ -105,6 +121,7 @@ value() {
     echo "# kohli vs guide: $(tr '\n' ' ' <<< "${result}")" >&3
     awk -v x="$(value gc_identity "${result}")" 'BEGIN { exit !(x >= 0.995) }'
     [ "$(value aligned "${result}")" -ge 15000 ]
+    [ "$(genes kohli kohli)" = "13 -" ] || { echo "genes: $(genes kohli kohli)"; return 1; }
 }
 
 @test "ACC-ORIENTALIS the PacBio CLR run matches the GenBank copy" {
@@ -113,10 +130,17 @@ value() {
     local -r sheet="${BATS_TEST_TMPDIR}/orientalis.csv"
     printf '%s\n' "sample,biosample,platform,reads_1,reads_2,genetic_code" \
         "orientalis,KIZ239,pacbio_clr,${NFM_ORIENTALIS_CLR},,5" > "${sheet}"
+    if [ -n "${NFM_ORIENTALIS_SR1:-}" ] && [ -n "${NFM_ORIENTALIS_SR2:-}" ] ; then
+        echo "orientalis,KIZ239,illumina,${NFM_ORIENTALIS_SR1},${NFM_ORIENTALIS_SR2},5" >> "${sheet}"
+    fi
     acc_run orientalis "${sheet}" || { tail -n 30 "${BASE}/orientalis/log"; return 1; }
     local result
     result="$(compare "${BASE}/orientalis/out/orientalis/orientalis.mitogenome.fa" "${NFM_ORIENTALIS_COPY}")"
     echo "# orientalis vs GenBank copy: $(tr '\n' ' ' <<< "${result}")" >&3
     awk -v x="$(value gc_identity "${result}")" 'BEGIN { exit !(x >= 0.975) }'
     [ "$(value aligned "${result}")" -ge 14000 ]
+    echo "# orientalis genes: $(genes orientalis orientalis)" >&3
+    if [ -n "${NFM_ORIENTALIS_SR1:-}" ] ; then
+        [ "$(genes orientalis orientalis)" = "13 -" ] || { echo "genes: $(genes orientalis orientalis)"; return 1; }
+    fi
 }
