@@ -17,7 +17,7 @@ SCRIPT = Path(__file__).resolve().parents[2] / "bin" / "parse_samplesheet.py"
 
 HEADER = "sample,biosample,platform,reads_1,reads_2,genetic_code"
 OUT_HEADER = ("sample\tbiosample\tplatform\treads_1\treads_2"
-              "\tsr_reads_1\tsr_reads_2\tgenetic_code")
+              "\tsr_reads_1\tsr_reads_2\tsr_platform\tgenetic_code")
 
 
 def touch(directory: Path, *names: str) -> None:
@@ -398,9 +398,9 @@ def test_ss08c_the_cli_output_is_byte_identical(reads: Path) -> None:
     assert runs[0].stdout == runs[1].stdout
     assert runs[0].stdout.decode().splitlines()[0] == OUT_HEADER
     expected = (
-        f"s2\tB2\tont\t{reads}/ont.fq.gz\t\t\t\t5\n"
+        f"s2\tB2\tont\t{reads}/ont.fq.gz\t\t\t\t\t5\n"
         f"s1\tB1\tpacbio_clr\t{reads}/clr.fq.gz\t\t"
-        f"{reads}/ill_R1.fq.gz\t{reads}/ill_R2.fq.gz\t2\n")
+        f"{reads}/ill_R1.fq.gz\t{reads}/ill_R2.fq.gz\tillumina\t2\n")
     assert runs[0].stdout.decode() == OUT_HEADER + "\n" + expected
 
 

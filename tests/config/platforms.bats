@@ -409,6 +409,8 @@ EOF
     [ "${status}" -eq 0 ]
     diff <( { expected_for pacbio_clr
               printf '%s\n' "BWAMEM2_ALIGN 1" "POLYPOLISH_POLISH 1" "PYPOLCA_POLISH 1"
+              # the short reads are selected first (POL-09)
+              printf '%s\n' "DOUBLE_SR 1" "MINIMAP2_SR 1" "SELECT_SR_READS 1" "SEQKIT_SR 1"
             } | LC_ALL=C sort) <(launched)
 }
 
