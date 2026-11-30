@@ -702,3 +702,11 @@ Checked on the F192 acceptance output (after tRNA rescue): rrnL 11,244–
 rrnS 3′ end at trnV as curated; its 5′ end stays at MITOS2's 13,360 and is
 flagged approximate (curated, from the HMM: 13,520). Off everywhere for now.
 
+**HMM part (2026-11-30, developer: "create HMMs from RefSeq for our
+ants"):** profiles built by `assets/rrna/build_rrna_hmms.py` from the 66
+RefSeq ant mitogenomes (CUR-04), used through `--rrna_hmms` (default none:
+the profiles are taxon-specific). On F192 v3 they give rrnS 13,516–12,711
+(envelope 13,519), as §8c; on F193 the rrnS 5′ end moves from MITOS2's
+13,396 to the envelope, 13,554. Default of `--rrna_hmms` (none rather than
+the ant profiles) chosen by Claude, to confirm.
+

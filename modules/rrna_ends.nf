@@ -2,8 +2,9 @@
 // rRNA pieces merged, ends next to a tRNA set at its boundary, free ends
 // flagged approximate. Reads the tRNA-rescue BED when that runs, else
 // MITOS2's; with both on, its BED is the fully curated table.
-def rrna_ends_command(meta, bed) {
-    "rrna_ends.py --bed ${bed} --out-bed ${meta.id}.rrna_ends.bed --report ${meta.id}.rrna_ends.tsv"
+def rrna_ends_command(meta, bed, nhmmer) {
+    def hmm = nhmmer ? " --nhmmer ${nhmmer}" : ''
+    "rrna_ends.py --bed ${bed} --out-bed ${meta.id}.rrna_ends.bed --report ${meta.id}.rrna_ends.tsv${hmm}"
 }
 
 process RRNA_ENDS {
@@ -12,13 +13,13 @@ process RRNA_ENDS {
 
     conda "${moduleDir}/envs/rrna_ends.yml"
     container 'quay.io/biocontainers/python:3.12.12'
-    ext command: { rrna_ends_command(meta, bed) }
+    ext command: { rrna_ends_command(meta, bed, nhmmer) }
 
     publishDir { "${params.outdir}/${meta.id}/curation" }, mode: params.publish_mode,
                saveAs: { name -> name == 'versions.tsv' ? null : name }
 
     input:
-    tuple val(meta), path(bed)
+    tuple val(meta), path(bed), path(nhmmer)
 
     output:
     tuple val(meta), path("${meta.id}.rrna_ends.bed"), emit: bed

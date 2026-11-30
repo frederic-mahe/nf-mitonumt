@@ -122,7 +122,11 @@ params.platforms.ont.curation = [homopolymers: true, trna_rescue: true, rrna_end
   to a curated BED, and genes running into them are trimmed to an
   incomplete T / TA stop.
 - `rrna_ends`: MITOS2's rRNA pieces are merged and their ends set at the
-  neighbouring tRNAs; an end with no tRNA next to it is marked approximate.
+  neighbouring tRNAs; an end with no tRNA next to it is marked approximate,
+  or set from rRNA profile HMMs with `--rrna_hmms` (for ants:
+  `--rrna_hmms assets/rrna/formicidae_rrna.hmm`, built from the RefSeq ant
+  mitogenomes by `assets/rrna/build_rrna_hmms.py`; another taxon can be
+  built the same way).
 
 The mitogenome itself is never edited; the outputs go to
 `<sample>/curation/`.

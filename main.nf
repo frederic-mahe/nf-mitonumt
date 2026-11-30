@@ -93,6 +93,9 @@ def helpMessage() {
       --homopolymer_min_run
                            Shortest homopolymer in the homopolymer table
                            (default: ${params.homopolymer_min_run}).
+      --rrna_hmms          rRNA profile HMMs (nhmmer) for the rRNA ends, e.g.
+                           assets/rrna/formicidae_rrna.hmm for ants
+                           (default: none, MITOS2's ends are kept).
 
     Mitogenome contig (among the draft's contigs):
       --mito_min_length    Minimum length (default: ${params.mito_min_length}).
@@ -253,6 +256,12 @@ def validateParams() {
     // CUR-01
     if (!("${params.homopolymer_min_run}" ==~ /\d+/) || "${params.homopolymer_min_run}".toInteger() < 2)
         errors << "  - 'homopolymer_min_run' must be an integer of 2 or more (got: '${params.homopolymer_min_run}')."
+
+    // CUR-03 / CUR-04: optional rRNA profiles
+    if (params.rrna_hmms != null && no_value(params.rrna_hmms))
+        errors << "  - 'rrna_hmms' needs a file (nhmmer profiles, e.g. assets/rrna/formicidae_rrna.hmm)."
+    else if (params.rrna_hmms && !file("${params.rrna_hmms}").exists())
+        errors << "  - 'rrna_hmms' (${params.rrna_hmms}) does not exist."
 
     // PRM-07: optional; GetOrganelle's own default location otherwise.
     if (params.getorganelle_db != null && no_value(params.getorganelle_db))
