@@ -253,6 +253,7 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | POL-06 | `--polish_min_aligned_fraction` is a number in (0, 1]; anything else is rejected at startup. |
 | POL-07 | Paired short reads (two read files) are mapped as pairs, and minimap2 names the mates `NAME/1`, `NAME/2`: a pair polishes only when **both** mates pass POL-01 (an unmapped mate fails it), and the ID list holds `NAME`, the FASTQ ID of both mates (D21). The table (POL-02) stays per mate. Single-file input is selected read by read. |
 | POL-08 | **PacBio CLR** (D26): no long-read polisher by default (`polisher: 'none'` in `conf/platforms.config`): the selected draft goes on as is, unless the sample has short reads (SRP, SS-05), which then polish it through bwa-mem2 → Polypolish → pypolca only. `--polisher racon` still runs the two Racon rounds. |
+| POL-09 | **Short reads of a long+short pair** (SRP, SS-05; developer, 2026-11-30, option (a)). The samplesheet parser keeps the short-read row's platform (`sr_platform`, after `sr_reads_2`). The short reads are mapped to the long-read-polished draft (doubled, POL-04) with that platform's `mapping_preset`, selected with its `polish_min_identity` (POL-01; pairs by POL-07) and extracted (POL-05) before bwa-mem2 → Polypolish → pypolca; the table is `<sample>.sr_polish_reads.tsv` in `<outdir>/<sample>/polish/`, beside the long reads' `<sample>.polish_reads.tsv` when the long-read polisher also selects. |
 
 ### 12.5 Rotation
 

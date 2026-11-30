@@ -23,8 +23,8 @@ process SELECT_POLISH_READS {
     tuple val(meta), path(paf), val(paired)
 
     output:
-    tuple val(meta), path("${meta.id}.polish_reads.ids"), emit: ids
-    tuple val(meta), path("${meta.id}.polish_reads.tsv"), emit: table
+    tuple val(meta), path("${meta.id}.${meta.polish_label ?: 'polish_reads'}.ids"), emit: ids
+    tuple val(meta), path("${meta.id}.${meta.polish_label ?: 'polish_reads'}.tsv"), emit: table
     path 'versions.tsv', emit: versions
 
     script:
@@ -32,7 +32,7 @@ process SELECT_POLISH_READS {
     select_polish_reads.py --paf ${paf} \\
         --min-identity ${meta.polish_min_identity} \\
         --min-aligned-fraction ${params.polish_min_aligned_fraction} \\
-        --table ${meta.id}.polish_reads.tsv --ids ${meta.id}.polish_reads.ids${paired ? ' --paired' : ''}
+        --table ${meta.id}.${meta.polish_label ?: 'polish_reads'}.tsv --ids ${meta.id}.${meta.polish_label ?: 'polish_reads'}.ids${paired ? ' --paired' : ''}
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'python' "\$(python3 --version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 }

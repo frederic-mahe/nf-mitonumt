@@ -471,7 +471,9 @@ with one NUMT-like or chimeric mate stays out; depth (~430×) is not the
 limit.
 
 Not covered: the short reads of a long+short pair (SRP, SS-05) go to
-bwa-mem2 without any selection.
+bwa-mem2 without any selection. **Closed (developer, 2026-11-30, option
+(a)):** the parser keeps the short-read row's platform (`sr_platform`) and
+those reads are selected like the Illumina main path (`POL-09`).
 
 ## D22 — Recruitment precision: bait-hit density on CLR reads
 

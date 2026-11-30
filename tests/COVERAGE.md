@@ -163,6 +163,7 @@ same commit. Test paths are relative to `tests/`.
 | `POL-06` | `--polish_min_aligned_fraction` is a number in (0, 1]; anything else is rejected at sta... | `config/polishing.bats` | done |
 | `POL-07` | Paired short reads (two read files) are mapped as pairs, and minimap2 names the mates `... | `python/test_select_polish_reads.py`, `config/polishing.bats` | done |
 | `POL-08` | **PacBio CLR** (D26): no long-read polisher by default (`polisher: 'none'` in `conf/p... | `config/clr_polishing.bats` | done |
+| `POL-09` | **Short reads of a long+short pair** (SRP, SS-05; developer, 2026-11-30, option (a)). The ... | `python/test_parse_samplesheet_srp.py`, `config/srp_selection.bats` | done |
 | `FIN-01` | The polished mitogenome (rotation after polishing, to *cox1*: D16) is searched with `di... | `python/test_rotate_mitogenome.py`, `config/rotation_annotation.bats` | done |
 | `FIN-02` | Rotation only rotates and reverse-complements: the output has the input's length and, a... | `python/test_rotate_mitogenome.py` | done |
 | `FIN-03` | With no *cox1* hit, the sequence is published unrotated and a warning names the sample;... | `python/test_rotate_mitogenome.py`, `config/rotation_annotation.bats` | done |

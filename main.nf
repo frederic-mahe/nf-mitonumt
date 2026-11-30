@@ -408,7 +408,12 @@ workflow {
                 platform    : row.platform,
                 genetic_code: row.genetic_code as int,
                 srp         : row.sr_reads_1 != '',
-            ] + platforms[row.platform]
+            ] + platforms[row.platform] + (row.sr_platform ? [
+                // the short-read platform's settings, for selecting the
+                // short reads of a long+short pair (POL-09)
+                sr_mapping_preset     : platforms[row.sr_platform].mapping_preset,
+                sr_polish_min_identity: platforms[row.sr_platform].polish_min_identity,
+            ] : [:])
             def reads = [file(row.reads_1)] + (row.reads_2 ? [file(row.reads_2)] : [])
             def sr_reads = row.sr_reads_1 ? [file(row.sr_reads_1)] + (row.sr_reads_2 ? [file(row.sr_reads_2)] : []) : []
             [meta, reads, sr_reads]
