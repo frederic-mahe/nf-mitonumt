@@ -771,3 +771,31 @@ genes on incomplete stops). Not covered: a frameshift MITOS2 hides by
 ending the gene early (no internal stop left in the span), and shifts
 outside homopolymers. Switching it on for ONT adds a step to an ONT run
 (reviewed test PLT-03): patch to be prepared when asked.
+
+## D33 — Read-clipping check in the mito-contig selection
+
+**Affects:** `ASM-10`, `ASM-02`, `PLT-03`, `RPR-02`
+**Status:** `proposed` (choices made by the developer on 2026-11-30,
+evening; built the night after; threshold and default to confirm)
+
+Follow-up of D31: on full *D. kohli*, GetOrganelle's circular candidate
+had collapsed an 83 bp AT-rich repeat and "circular first" picked it.
+Reads mapped back end clipped there.
+
+Developer's choices: a flagged candidate is **vetoed** (ranked below
+every clean one, then the usual order); the check runs on the platforms
+whose consensus is `select` (Illumina, PacBio CLR), switched in
+`conf/platforms.config`; the reads are a **seeded subsample** of the
+reads the assemblers saw (new seeded step: RPR-02 grows); the threshold
+is **measured** on the 13 small *Dorylus* runs, the kohli scan, F192 and
+F193 before it is fixed.
+
+Built off by default, so that no reviewed test changes before the
+threshold is confirmed. Switching it on for Illumina and PacBio CLR
+needs two reviewed-test patches (prepared in `~/nf-mitonumt-review/`):
+PLT-03 (four more steps for those platforms) and RPR-02 (the subsample
+step is seeded; RPR-02c fails on the branch until that patch is applied).
+
+Measurements: see the night file (`night_decisions_20261201.md`).
+Calibration on kohli, 1 M pairs: collapsed circular candidate 31% in its
+worst window (at 8,300; the collapse is at 8,495), correct candidate 9%.

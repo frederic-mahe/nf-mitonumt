@@ -22,6 +22,7 @@ include { preprocess_errors      } from './modules/local/functions'
 include { reads_from_errors      } from './modules/local/functions'
 include { no_value               } from './modules/local/functions'
 include { curation_errors        } from './modules/local/functions'
+include { clip_check_errors      } from './modules/local/functions'
 
 
 // Hand-written help (WF-01). Kept in sync with the params block in
@@ -91,6 +92,13 @@ def helpMessage() {
       --getorganelle_coverage
                            Mito coverage GetOrganelle aims at: it reads only
                            as many reads as needed (default: ${params.getorganelle_coverage}).
+
+    Read-clipping check (on per platform, conf/platforms.config `clip_check`):
+      --clip_reads         Reads per file mapped back to the draft's contigs
+                           (seeded subsample; default: ${params.clip_reads}).
+      --clip_max_fraction  A contig whose most clipped window reaches this
+                           fraction of clipped read ends ranks below the
+                           others in the selection (default: ${params.clip_max_fraction}).
 
     Curation (on per platform, conf/platforms.config `curation`):
       --homopolymer_min_run
@@ -264,6 +272,12 @@ def validateParams() {
     if (!("${params.getorganelle_coverage}" ==~ /\d+/) || "${params.getorganelle_coverage}".toInteger() <= 10)
         errors << "  - 'getorganelle_coverage' must be an integer above 10 (got: '${params.getorganelle_coverage}')."
 
+    // ASM-10
+    if (!("${params.clip_reads}" ==~ /\d+/) || "${params.clip_reads}".toBigInteger() < 1)
+        errors << "  - 'clip_reads' must be a positive integer (got: '${params.clip_reads}')."
+    if (!valid_identity(params.clip_max_fraction))
+        errors << "  - 'clip_max_fraction' must be a number in (0, 1] (got: '${params.clip_max_fraction}')."
+
     // CUR-03 / CUR-04: optional rRNA profiles
     if (params.rrna_hmms != null && no_value(params.rrna_hmms))
         errors << "  - 'rrna_hmms' needs a file (nhmmer profiles, e.g. assets/rrna/formicidae_rrna.hmm)."
@@ -329,6 +343,7 @@ def validateParams() {
             errors += preprocess_errors("${name}".toString(), entry)
             errors += reads_from_errors("${name}".toString(), entry)
             errors += curation_errors("${name}".toString(), entry)
+            errors += clip_check_errors("${name}".toString(), entry)
         }
     }
     if (params.mapping_preset != null && !("${params.mapping_preset}".toString() in mapping_presets()))

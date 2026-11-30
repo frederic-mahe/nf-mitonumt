@@ -12,6 +12,10 @@ include { POLISH                            } from '../subworkflows/polish'
 include { DIAMOND_MAKEDB                    } from '../modules/diamond_makedb'
 include { DIAMOND_BLASTX as DIAMOND_DRAFT   } from '../modules/diamond_blastx'
 include { SELECT_MITO_CONTIG                } from '../modules/select_mito_contig'
+include { RASUSA_SUBSAMPLE                  } from '../modules/rasusa_subsample'
+include { DOUBLE_SEQUENCE as DOUBLE_DRAFT   } from '../modules/double_sequence'
+include { MINIMAP2_ALIGN as MINIMAP2_CLIP   } from '../modules/minimap2_align'
+include { SCORE_CLIPPING                    } from '../modules/score_clipping'
 include { DIAMOND_BLASTX as DIAMOND_MITO    } from '../modules/diamond_blastx'
 include { ROTATE_MITOGENOME                 } from '../modules/rotate_mitogenome'
 include { FINALIZE_MITOGENOME               } from '../modules/finalize_mitogenome'
@@ -44,7 +48,27 @@ workflow MITONUMT {
 
     // The mitogenome among the draft's contigs (ASM-02).
     DIAMOND_DRAFT(ASSEMBLE.out.draft, DIAMOND_MAKEDB.out.db, 'draft')
-    SELECT_MITO_CONTIG(ASSEMBLE.out.draft.join(DIAMOND_DRAFT.out.hits))
+
+    // Read-clipping check (ASM-10), where the platform entry asks for it:
+    // a seeded subsample of the reads the assemblers saw, mapped to the
+    // doubled draft; the selection ranks flagged contigs last.
+    def clip_drafts = ASSEMBLE.out.draft.filter { meta, draft -> meta.clip_check == true }
+    RASUSA_SUBSAMPLE(RECRUIT.out.candidates.filter { meta, reads -> meta.clip_check == true })
+    DOUBLE_DRAFT(clip_drafts)
+    MINIMAP2_CLIP(DOUBLE_DRAFT.out.doubled
+        .map { meta, doubled -> [meta.id, meta, doubled] }
+        .join(RASUSA_SUBSAMPLE.out.reads.map { meta, reads -> [meta.id, reads] })
+        .map { id, meta, doubled, reads -> [meta, doubled, reads] }, 'clip')
+    SCORE_CLIPPING(clip_drafts
+        .map { meta, draft -> [meta.id, meta, draft] }
+        .join(MINIMAP2_CLIP.out.paf.map { meta, paf -> [meta.id, paf] })
+        .map { id, meta, draft, paf -> [meta, draft, paf] })
+
+    SELECT_MITO_CONTIG(ASSEMBLE.out.draft.join(DIAMOND_DRAFT.out.hits)
+        .map { meta, draft, hits -> [meta.id, meta, draft, hits] }
+        .join(SCORE_CLIPPING.out.table.map { meta, table -> [meta.id, table] }, remainder: true)
+        .filter { row -> row[1] != null }
+        .map { id, meta, draft, hits, table -> [meta, draft, hits, table ?: []] })
 
     // Back to the full tuple, keyed by sample id: the drafts come out of a
     // groupTuple, so their order is not the samples' order. Polishing gets
@@ -82,6 +106,10 @@ workflow MITONUMT {
         .mix(RECRUIT.out.versions)
         .mix(ASSEMBLE.out.versions)
         .mix(DIAMOND_DRAFT.out.versions)
+        .mix(RASUSA_SUBSAMPLE.out.versions)
+        .mix(DOUBLE_DRAFT.out.versions)
+        .mix(MINIMAP2_CLIP.out.versions)
+        .mix(SCORE_CLIPPING.out.versions)
         .mix(SELECT_MITO_CONTIG.out.versions)
         .mix(POLISH.out.versions)
         .mix(DIAMOND_MITO.out.versions)
