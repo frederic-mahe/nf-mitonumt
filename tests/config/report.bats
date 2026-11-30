@@ -3,6 +3,8 @@
 # RPT-01 one summary row per sample (bin/sample_summary.py, tested in
 #        tests/python/), published as <sample>/<sample>.summary.tsv and
 #        gathered into pipeline_info/summary.tsv
+# RPT-02 junction support, minimum depth and mito read share, from the
+#        polishing map and the filtered-read statistics
 
 bats_require_minimum_version 1.5.0
 
@@ -42,4 +44,13 @@ setup() {
     grep -q -- "--bed annotation/result.bed" "${script}"
     script="$(task_script SAMPLE_SUMMARY hifi_s "${RUN}")"
     run ! grep -q -- "--polish-table" "${script}"
+}
+
+@test "RPT-02e the summary reads the polishing map and the read statistics when they exist" {
+    local script
+    script="$(task_script SAMPLE_SUMMARY ont_s "${RUN}")"
+    grep -q -- "--select-paf ont_s.select.paf" "${script}" || { cat "${script}"; return 1; }
+    grep -q -- "--read-stats ont_s.filtered.nanoq.txt" "${script}"
+    script="$(task_script SAMPLE_SUMMARY hifi_s "${RUN}")"
+    run ! grep -q -- "--select-paf\|--read-stats" "${script}"
 }

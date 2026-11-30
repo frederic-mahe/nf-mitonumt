@@ -161,9 +161,11 @@ workflow MITONUMT {
         .join(ch_annotation.map { meta, f -> [meta.id, f] }, remainder: true)
         .join(HOMOPOLYMER_TABLE.out.table.map { meta, f -> [meta.id, f] }, remainder: true)
         .join(ch_rescue.map { meta, f -> [meta.id, f] }, remainder: true)
+        .join(POLISH.out.select_paf.map { meta, f -> [meta.id, f] }, remainder: true)
+        .join(QC.out.filtered_stats.map { meta, f -> [meta.id, f] }, remainder: true)
         .filter { row -> row[1] != null }
-        .map { id, meta, fasta, contigs, polish, dir, hp, rescue ->
-            [meta, fasta, contigs, polish ?: [], dir ?: [], hp ?: [], rescue ?: []] }
+        .map { id, meta, fasta, contigs, polish, dir, hp, rescue, paf, stats ->
+            [meta, fasta, contigs, polish ?: [], dir ?: [], hp ?: [], rescue ?: [], paf ?: [], stats ?: []] }
     SAMPLE_SUMMARY(summary_in)
     SAMPLE_SUMMARY.out.summary
         .map { meta, f -> f }

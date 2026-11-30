@@ -290,6 +290,7 @@ reports; none edits the mitogenome.
 | ID     | Specification |
 | ------ | ------------- |
 | RPT-01 | **Sample summary** (D29). Every sample gets `<outdir>/<sample>/<sample>.summary.tsv`, one row built by `bin/sample_summary.py` from published files: length, circular (selected contig), source contig, rotation (`rotated`, `refined`), distinct PCGs / split PCGs / tRNAs / rRNAs in MITOS2's BED, polishing read classes (polish, NUMT-like = low_identity, partial) and mean depth (aligned bases of the polishing reads / length), homopolymer flags and rescued tRNAs; an input the sample lacks leaves its columns empty. The rows are gathered, sorted by sample, into `<outdir>/pipeline_info/summary.tsv`. |
+| RPT-02 | The sample summary also reports (developer, 2026-11-30), from the polishing reads mapped to the doubled draft (POL-04) and the filtered-read statistics (nanoq): `min_depth` (lowest depth of the polishing reads, folded onto the circle), `junction_reads` (polishing reads crossing the draft's end-to-start point by at least min(100, length / 4) bp on each side) and `mito_read_share` (polishing reads / filtered reads). Columns stay empty when the sample has no such input (no read-selecting polisher, no read filter). |
 
 ## 13. Observations (`OBS`)
 

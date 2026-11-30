@@ -11,8 +11,9 @@ SCRIPT = Path(__file__).resolve().parents[2] / "bin" / "sample_summary.py"
 
 COLUMNS = ["sample", "length", "circular", "source", "rotated", "refined",
            "pcgs", "pcgs_split", "trnas", "rrnas", "polish_reads",
-           "numt_like_reads", "partial_reads", "mean_depth",
-           "homopolymer_flags", "trnas_rescued"]
+           "numt_like_reads", "partial_reads", "mean_depth", "min_depth",
+           "junction_reads", "mito_read_share", "homopolymer_flags",
+           "trnas_rescued"]
 
 
 def write(tmp_path: Path, files: dict[str, str]) -> dict[str, Path]:
@@ -29,7 +30,8 @@ def run(tmp_path: Path, **files: str) -> dict[str, str]:
             "--mitogenome", str(paths["mito"]), "--contigs",
             str(paths["contigs"]), "--out", str(tmp_path / "out.tsv")]
     for key, option in [("polish", "--polish-table"), ("bed", "--bed"),
-                        ("hp", "--homopolymers"), ("rescue", "--trna-rescue")]:
+                        ("hp", "--homopolymers"), ("rescue", "--trna-rescue"),
+                        ("paf", "--select-paf"), ("nanoq", "--read-stats")]:
         if key in paths:
             args += [option, str(paths[key])]
     result = subprocess.run(args, capture_output=True, text=True)
@@ -114,3 +116,52 @@ def test_rpt01f_a_gene_in_a_and_b_parts_counts_as_split(
     assert row["pcgs"] == "3"
     assert row["pcgs_split"] == "cox3,nad5"
     assert row["rrnas"] == "1"
+
+
+POLISH = ("read\tlength\taligned_bp\taligned_fraction\tmatches\t"
+          "identity\tclass\n"
+          "a\t10\t10\t1.0\t10\t1.0\tpolish\n"
+          "b\t10\t10\t1.0\t10\t1.0\tpolish\n"
+          "j\t10\t10\t1.0\t10\t1.0\tpolish\n"
+          "n\t10\t9\t0.9\t8\t0.88\tlow_identity\n")
+
+
+def paf_line(read: str, ts: int, te: int, tlen: int = 40) -> str:
+    return (f"{read}\t10\t0\t10\t+\tdraft_x2\t{tlen}\t{ts}\t{te}\t"
+            f"10\t10\t60\n")
+
+
+def test_rpt02a_junction_reads_span_the_draft_end_and_start(
+        tmp_path: Path) -> None:
+    """The doubled draft is 2 x 20 bp: a read over 15-25 crosses the
+    end-to-start point (20) by >= 5 bp on each side (the minimum is
+    min(100, length / 4) bp); NUMT-like reads do not count."""
+    paf = (paf_line("a", 0, 10) + paf_line("b", 8, 18)
+           + paf_line("j", 15, 25) + paf_line("n", 15, 25))
+    row = run(tmp_path, mito=MITO, contigs=CONTIGS, polish=POLISH, paf=paf)
+    assert row["junction_reads"] == "1"
+
+
+def test_rpt02b_minimum_depth_is_folded_onto_the_circle(
+        tmp_path: Path) -> None:
+    """Reads over 0-10, 8-18, 15-25 (= 15-20 and 0-5): every position of
+    the 20-bp draft is covered at least once."""
+    paf = (paf_line("a", 0, 10) + paf_line("b", 8, 18)
+           + paf_line("j", 15, 25))
+    row = run(tmp_path, mito=MITO, contigs=CONTIGS, polish=POLISH, paf=paf)
+    assert row["min_depth"] == "1"
+
+
+def test_rpt02c_mito_share_of_the_filtered_reads(tmp_path: Path) -> None:
+    nanoq = ("Nanoq Read Summary\n====================\n\n"
+             "Number of reads:      300\nNumber of bases:      3000\n")
+    row = run(tmp_path, mito=MITO, contigs=CONTIGS, polish=POLISH,
+              nanoq=nanoq)
+    assert row["mito_read_share"] == "0.0100"     # 3 polish reads / 300
+
+
+def test_rpt02d_absent_inputs_leave_the_new_columns_empty(
+        tmp_path: Path) -> None:
+    row = run(tmp_path, mito=MITO, contigs=CONTIGS, polish=POLISH)
+    assert row["junction_reads"] == row["min_depth"] == ""
+    assert row["mito_read_share"] == ""

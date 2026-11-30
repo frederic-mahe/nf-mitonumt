@@ -149,7 +149,9 @@ results/
 ├── <sample>/
 │   ├── <sample>.mitogenome.fa     final mitogenome, rotated to start at cox1
 │   ├── <sample>.summary.tsv       one-row summary: length, circularity, genes
-│   │                              found / split, read classes, depth
+│   │                              found / split, read classes, mean and
+│   │                              minimum depth, reads across the circle's
+│   │                              junction, mito share of the reads
 │   ├── qc/                        read statistics before/after filtering,
 │   │                              recruitment counts per bait, bait-hit
 │   │                              density per read (PacBio CLR)
