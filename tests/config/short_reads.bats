@@ -8,6 +8,8 @@
 #          GetOrganelle is not among the assemblers
 #   PRM-07 --getorganelle_db: an optional GetOrganelle database directory,
 #          staged into the task and exported as GETORG_PATH
+#   ASM-09 GetOrganelle aims at --getorganelle_coverage (default 300x):
+#          deeper data tangle its graph (full kohli: 819 bp lost at ~1,000x)
 
 bats_require_minimum_version 1.5.0
 
@@ -93,4 +95,30 @@ EOF
     local script
     script="$(task_script GETORGANELLE_ASSEMBLE ill_s:all "${BATS_TEST_TMPDIR}")"
     run ! grep -q "GETORG_PATH" "${script}"
+}
+
+# ------------------------------------------------------------------ ASM-09
+
+@test "ASM-09a GetOrganelle aims at 300x by default" {
+    ill_run
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    grep -q -- "--reduce-reads-for-coverage 300 --random-seed " \
+        "$(task_script GETORGANELLE_ASSEMBLE ill_s:all "${BATS_TEST_TMPDIR}")"
+}
+
+@test "ASM-09b --getorganelle_coverage sets the target" {
+    ill_run --getorganelle_coverage 150
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    grep -q -- "--reduce-reads-for-coverage 150 " \
+        "$(task_script GETORGANELLE_ASSEMBLE ill_s:all "${BATS_TEST_TMPDIR}")"
+}
+
+@test "ASM-09c a target that is not an integer above 10 is rejected at startup" {
+    local bad
+    for bad in 10 abc 0 ; do
+        ill_run --getorganelle_coverage "${bad}"
+        [ "${status}" -ne 0 ] || { echo "accepted ${bad}"; return 1; }
+        [[ "${output}" == *"'getorganelle_coverage'"* ]] || { echo "${output}"; return 1; }
+        no_process_ran
+    done
 }

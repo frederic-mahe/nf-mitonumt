@@ -720,3 +720,25 @@ the profiles are taxon-specific). On F192 v3 they give rrnS 13,516–12,711
 13,396 to the envelope, 13,554. Default of `--rrna_hmms` (none rather than
 the ant profiles) chosen by Claude, to confirm.
 
+## D31 — GetOrganelle on very deep samples
+
+**Affects:** `ASM-09`
+**Status:** `resolved` (developer, 2026-11-30: "implement the GetOrganelle
+fix for very deep samples")
+
+Full *D. kohli* ERR8136047 (176 M pairs): GetOrganelle's default
+(`--reduce-reads-for-coverage 500`, an estimate; ~1,009× reached) split
+the mitogenome (14,841 + 1,638 bp; the pipeline kept 14,841, 819 bp
+short). Same data, other targets: 100 → 15,626 bp, 150 → 15,637, 300 →
+15,658, 400 → 15,600, all 100% identical to the guide; 200 → a circular
+15,577 bp with an 83 bp deletion (a collapsed AT-rich repeat). Default
+set to 300. On the eight small *Dorylus* runs (1.6–3.3 M pairs) the
+option barely changes the depth (GetOrganelle reduces only large inputs)
+and the failures there have other causes (D14 entry).
+
+Not done (proposed): a read-evidence check in the mito-contig selection,
+so that a collapsed circular path is not preferred: reads mapped back to
+the 83-bp-collapsed candidate end clipped (≥ 20 bp) in 41% of the cases
+within 400 bp of the collapse, against 4% on the correct candidate. It
+adds steps to every run (reviewed test PLT-03).
+

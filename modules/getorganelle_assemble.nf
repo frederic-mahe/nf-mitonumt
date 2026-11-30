@@ -10,12 +10,14 @@
 // getorganelle_command()
 // so the two cannot drift (RPR-02 reads it in .command.sh).
 // db: the staged --getorganelle_db directory, or [] for GetOrganelle's
-// default location (PRM-07).
+// default location (PRM-07). --reduce-reads-for-coverage: GetOrganelle
+// reads only as many reads as this mito coverage needs (ASM-09); deeper
+// data tangle its graph.
 def getorganelle_command(meta, reads, db, cpus) {
     def files = [reads].flatten()
     def input = files.size() == 2 ? "-1 ${files[0]} -2 ${files[1]}" : "-u ${files[0]}"
     def env = db ? "GETORG_PATH=\"\$PWD/${db}\" " : ''
-    "${env}get_organelle_from_reads.py ${input} -o getorganelle_out -F animal_mt -t ${cpus} --random-seed ${params.seed}"
+    "${env}get_organelle_from_reads.py ${input} -o getorganelle_out -F animal_mt -t ${cpus} --reduce-reads-for-coverage ${params.getorganelle_coverage} --random-seed ${params.seed}"
 }
 
 // The reads GetOrganelle recruited (its extended_*.fq), for an assembler

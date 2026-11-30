@@ -93,6 +93,7 @@ them (`--polisher racon` turns two Racon rounds on).
 | `--skip_annotation` | false | no MITOS2 nor tRNAscan-SE (then `--mitos_refdata` is not needed) |
 | `--min_read_quality`, `--min_read_length` | 10, 300 | Nanopore read filter (chopper); PacBio CLR reads are filtered on length only; no maximum length |
 | `--bait_proteins` | Hymenoptera set | mitochondrial proteins used to recruit candidate reads and to find *cox1*; give your own for other taxa (`assets/baits/build_baits.py` builds one from RefSeq) |
+| `--getorganelle_coverage` | 300 | mito coverage GetOrganelle aims at: it reads only as many reads as needed (deeper data split its assembly) |
 | `--getorganelle_db` | GetOrganelle's own | GetOrganelle database directory for Illumina samples (build it with the pipeline's GetOrganelle environment: `get_organelle_config.py -a animal_mt`; a database built with a newer BLAST cannot be read) |
 | `--bait_nucleotides` | none | optional related mitogenomes (FASTA), a second recruitment bait: it catches the rRNA and control-region reads the protein bait misses; a hit counts only when ≥ 80% of the read aligns at ≥ 80% identity (`--bait_nucleotides_min_aligned_fraction`, `--bait_nucleotides_min_identity`) |
 | `--polish_min_aligned_fraction` | 0.8 | a read polishes only if it aligns over this fraction of its length (and above the platform's identity cut-off) |
