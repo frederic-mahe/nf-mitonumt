@@ -10,7 +10,7 @@ with the columns
 Output (stdout): one TSV row per sample, in input order, with the columns
 
     sample, biosample, platform, reads_1, reads_2,
-    sr_reads_1, sr_reads_2, genetic_code
+    sr_reads_1, sr_reads_2, sr_platform, genetic_code
 
 Paths are absolute (relative ones resolve against the samplesheet's
 directory). A sample given as one long-read row plus one short-read row
@@ -53,7 +53,7 @@ GENETIC_CODES = frozenset([1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16,
                            33])
 
 OUTPUT_COLUMNS = ["sample", "biosample", "platform", "reads_1", "reads_2",
-                  "sr_reads_1", "sr_reads_2", "genetic_code"]
+                  "sr_reads_1", "sr_reads_2", "sr_platform", "genetic_code"]
 
 
 @dataclass
@@ -81,6 +81,7 @@ class Sample:
     genetic_code: int
     sr_reads_1: str = ""
     sr_reads_2: str = ""
+    sr_platform: str = ""
 
     @property
     def short_read_polishing(self) -> bool:
@@ -263,7 +264,8 @@ def combine(name: str, rows: list[InputRow], force_combine: bool,
     return Sample(name, long_row.biosample or short_row.biosample,
                   long_row.platform, long_row.reads_1, "",
                   long_row.genetic_code,
-                  sr_reads_1=short_row.reads_1, sr_reads_2=short_row.reads_2)
+                  sr_reads_1=short_row.reads_1, sr_reads_2=short_row.reads_2,
+                  sr_platform=short_row.platform)
 
 
 def parse_samplesheet(path: Path, default_code: int,
@@ -311,7 +313,8 @@ def render(rows: list[Sample]) -> str:
     for row in rows:
         lines.append("\t".join([row.sample, row.biosample, row.platform,
                                 row.reads_1, row.reads_2, row.sr_reads_1,
-                                row.sr_reads_2, str(row.genetic_code)]))
+                                row.sr_reads_2, row.sr_platform,
+                                str(row.genetic_code)]))
     return "\n".join(lines) + "\n"
 
 

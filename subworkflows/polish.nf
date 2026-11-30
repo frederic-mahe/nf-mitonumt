@@ -29,6 +29,10 @@ include { RACON_POLISH as RACON_POLISH2     } from '../modules/racon_polish'
 include { BWAMEM2_ALIGN                     } from '../modules/bwamem2_align'
 include { POLYPOLISH_POLISH                 } from '../modules/polypolish_polish'
 include { PYPOLCA_POLISH                    } from '../modules/pypolca_polish'
+include { DOUBLE_SEQUENCE as DOUBLE_SR      } from '../modules/double_sequence'
+include { MINIMAP2_ALIGN as MINIMAP2_SR     } from '../modules/minimap2_align'
+include { SELECT_POLISH_READS as SELECT_SR_READS } from '../modules/select_polish_reads'
+include { SEQKIT_GREP as SEQKIT_SR          } from '../modules/seqkit_grep'
 
 workflow POLISH {
     take:
@@ -69,9 +73,30 @@ workflow POLISH {
 
     // [meta, draft, short reads]: the illumina main path and SRP.
     def short_main = selected.filter { meta, draft, reads -> meta.polisher == 'polypolish_pypolca' }
-    def srp = long_polished
+    // SRP: the short reads are selected like the Illumina main path, on
+    // the long-read-polished draft, with the short-read platform's preset
+    // and identity cut-off (POL-09). The selection steps see a meta map
+    // carrying those settings; the selected reads go back onto the
+    // sample's own meta map (by id) for bwa-mem2 -> Polypolish -> pypolca.
+    def srp_in = long_polished
         .filter { meta, draft -> meta.srp }
         .join(drafts.map { meta, draft, reads, sr -> [meta, sr] })
+    def srp_sel = srp_in.map { meta, draft, sr ->
+        [meta + [mapping_preset: meta.sr_mapping_preset, polish_min_identity: meta.sr_polish_min_identity,
+                 polish_label: 'sr_polish_reads'], draft, sr]
+    }
+    DOUBLE_SR(srp_sel.map { meta, draft, sr -> [meta, draft] })
+    MINIMAP2_SR(DOUBLE_SR.out.doubled
+        .join(srp_sel.map { meta, draft, sr -> [meta, sr] }), 'sr_select')
+    SELECT_SR_READS(MINIMAP2_SR.out.paf
+        .join(srp_sel.map { meta, draft, sr -> [meta, [sr].flatten().size() == 2] }))
+    SEQKIT_SR(srp_sel
+        .map { meta, draft, sr -> [meta, sr] }
+        .join(SELECT_SR_READS.out.ids), 'sr_polish')
+    def srp = srp_in
+        .map { meta, draft, sr -> [meta.id, meta, draft] }
+        .join(SEQKIT_SR.out.reads.map { meta, reads -> [meta.id, reads] })
+        .map { id, meta, draft, reads -> [meta, draft, reads] }
     def short_in = short_main.mix(srp)
 
     BWAMEM2_ALIGN(short_in)
@@ -91,6 +116,10 @@ workflow POLISH {
         .mix(BWAMEM2_ALIGN.out.versions)
         .mix(POLYPOLISH_POLISH.out.versions)
         .mix(PYPOLCA_POLISH.out.versions)
+        .mix(DOUBLE_SR.out.versions)
+        .mix(MINIMAP2_SR.out.versions)
+        .mix(SELECT_SR_READS.out.versions)
+        .mix(SEQKIT_SR.out.versions)
 
     emit:
     polished = long_polished
@@ -100,4 +129,6 @@ workflow POLISH {
     // The selected polishing reads, [meta, reads] (none when the polisher
     // is 'none'): the curation modules count bases on them (CUR-01).
     polish_reads = SEQKIT_POLISH.out.reads
+    // The per-read table (POL-02), for the sample summary (RPT-01).
+    polish_table = SELECT_POLISH_READS.out.table
 }

@@ -1,0 +1,103 @@
+"""Tests for bin/sample_summary.py (RPT-01): one row per sample, from the
+files the pipeline already publishes."""
+
+import subprocess
+import sys
+from pathlib import Path
+
+import sample_summary as ss
+
+SCRIPT = Path(__file__).resolve().parents[2] / "bin" / "sample_summary.py"
+
+COLUMNS = ["sample", "length", "circular", "source", "rotated", "refined",
+           "pcgs", "pcgs_split", "trnas", "rrnas", "polish_reads",
+           "numt_like_reads", "partial_reads", "mean_depth",
+           "homopolymer_flags", "trnas_rescued"]
+
+
+def write(tmp_path: Path, files: dict[str, str]) -> dict[str, Path]:
+    paths = {}
+    for name, text in files.items():
+        paths[name] = tmp_path / name
+        paths[name].write_text(text)
+    return paths
+
+
+def run(tmp_path: Path, **files: str) -> dict[str, str]:
+    paths = write(tmp_path, files)
+    args = [sys.executable, str(SCRIPT), "--sample", "s",
+            "--mitogenome", str(paths["mito"]), "--contigs",
+            str(paths["contigs"]), "--out", str(tmp_path / "out.tsv")]
+    for key, option in [("polish", "--polish-table"), ("bed", "--bed"),
+                        ("hp", "--homopolymers"), ("rescue", "--trna-rescue")]:
+        if key in paths:
+            args += [option, str(paths[key])]
+    result = subprocess.run(args, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    lines = (tmp_path / "out.tsv").read_text().splitlines()
+    assert lines[0].split("\t") == COLUMNS
+    assert len(lines) == 2
+    return dict(zip(COLUMNS, lines[1].split("\t")))
+
+
+MITO = (">s rotated=cox1 strand=- start=10 refined=mitos2 shift=-6 "
+        "length=20 source=flye:contig_1\n" + "A" * 20 + "\n")
+CONTIGS = ("contig\tlength\tcircular\tpcgs\tselected\n"
+           "flye:contig_1\t20\tyes\t13\tyes\ncanu:t1\t15\tno\t9\tno\n")
+
+
+def test_rpt01a_minimal_inputs_give_the_header_fields(tmp_path: Path) -> None:
+    row = run(tmp_path, mito=MITO, contigs=CONTIGS)
+    assert row["sample"] == "s"
+    assert row["length"] == "20"
+    assert row["circular"] == "yes"
+    assert row["source"] == "flye:contig_1"
+    assert row["rotated"] == "cox1"
+    assert row["refined"] == "mitos2"
+    # absent inputs leave their columns empty ("not measured", not 0)
+    assert row["pcgs"] == "" and row["polish_reads"] == ""
+
+
+def test_rpt01b_genes_from_the_mitos2_bed(tmp_path: Path) -> None:
+    bed = ("s\t0\t5\tcox1\t0\t+\ns\t5\t7\tnad5_0\t0\t-\n"
+           "s\t8\t9\tnad5_1\t0\t-\ns\t9\t10\ttrnL1(tag)\t0\t+\n"
+           "s\t10\t11\ttrnM_0(cat)\t0\t+\ns\t11\t12\ttrnM_1(cat)\t0\t+\n"
+           "s\t12\t15\trrnL-a\t0\t-\ns\t15\t18\trrnL-b\t0\t-\n"
+           "s\t18\t19\trrnS_0\t0\t-\ns\t19\t20\tOH_0\t0\t+\n")
+    row = run(tmp_path, mito=MITO, contigs=CONTIGS, bed=bed)
+    assert row["pcgs"] == "2"
+    assert row["pcgs_split"] == "nad5"
+    assert row["trnas"] == "2"
+    assert row["rrnas"] == "2"
+
+
+def test_rpt01c_read_classes_and_depth(tmp_path: Path) -> None:
+    polish = ("read\tlength\taligned_bp\taligned_fraction\tmatches\t"
+              "identity\tclass\n"
+              "a\t10\t10\t1.0\t10\t1.0\tpolish\n"
+              "b\t30\t30\t1.0\t30\t1.0\tpolish\n"
+              "c\t10\t9\t0.9\t8\t0.88\tlow_identity\n"
+              "d\t10\t2\t0.2\t2\t1.0\tpartial\n"
+              "e\t10\t2\t0.2\t1\t0.5\tlow_identity_partial\n")
+    row = run(tmp_path, mito=MITO, contigs=CONTIGS, polish=polish)
+    assert row["polish_reads"] == "2"
+    assert row["numt_like_reads"] == "1"
+    assert row["partial_reads"] == "2"
+    assert row["mean_depth"] == "2.0"     # 40 aligned bp / 20 bp
+
+
+def test_rpt01d_curation_counts(tmp_path: Path) -> None:
+    hp = ("position\tbase\tlength\tgene\treads\tcounts\tshorter\tlonger\t"
+          "flag\n1\tA\t6\t\t5\t6:5\t0.000\t0.000\t\n"
+          "9\tT\t7\tnad5\t5\t8:5\t0.000\t1.000\treads_longer\n")
+    rescue = ("action\tfeature\tstart\tend\tstrand\tdetail\n"
+              "added\ttrnL2(taa)\t1\t60\t+\tx\n"
+              "trimmed\tcox1\t1\t50\t+\tx\n")
+    row = run(tmp_path, mito=MITO, contigs=CONTIGS, hp=hp, rescue=rescue)
+    assert row["homopolymer_flags"] == "1"
+    assert row["trnas_rescued"] == "1"
+
+
+def test_rpt01e_header_field_parser() -> None:
+    assert ss.header_fields(">s rotated=no length=5 source=x") == {
+        "rotated": "no", "length": "5", "source": "x"}

@@ -57,6 +57,7 @@ same commit. Test paths are relative to `tests/`.
 | `PRM-05` | `--mitos_refdata` is required unless `--skip_annotation` is set; the path must exist (d... | `config/params.bats` | done |
 | `PRM-06` | `--outdir` is required. | `config/params.bats` | done |
 | `PRM-07` | `--getorganelle_db` (optional) is a GetOrganelle database directory (SeedDatabase, Label... | `config/short_reads.bats` | done |
+| `PRM-08` | A path option given without a value (`--input`, `--outdir`, `--mitos_refdata`, `--getorganel... | `config/empty_options.bats` | done |
 
 ## 4. Platform dispatch (`conf/platforms.config`)
 
@@ -162,13 +163,15 @@ same commit. Test paths are relative to `tests/`.
 | `POL-06` | `--polish_min_aligned_fraction` is a number in (0, 1]; anything else is rejected at sta... | `config/polishing.bats` | done |
 | `POL-07` | Paired short reads (two read files) are mapped as pairs, and minimap2 names the mates `... | `python/test_select_polish_reads.py`, `config/polishing.bats` | done |
 | `POL-08` | **PacBio CLR** (D26): no long-read polisher by default (`polisher: 'none'` in `conf/p... | `config/clr_polishing.bats` | done |
+| `POL-09` | **Short reads of a long+short pair** (SRP, SS-05; developer, 2026-11-30, option (a)). The ... | `python/test_parse_samplesheet_srp.py`, `config/srp_selection.bats` | done |
 | `FIN-01` | The polished mitogenome (rotation after polishing, to *cox1*: D16) is searched with `di... | `python/test_rotate_mitogenome.py`, `config/rotation_annotation.bats` | done |
 | `FIN-02` | Rotation only rotates and reverse-complements: the output has the input's length and, a... | `python/test_rotate_mitogenome.py` | done |
 | `FIN-03` | With no *cox1* hit, the sequence is published unrotated and a warning names the sample;... | `python/test_rotate_mitogenome.py`, `config/rotation_annotation.bats` | done |
 | `FIN-04` | When annotation runs, MITOS2 first annotates the rotated sequence (this pass is not pub... | `python/test_refine_rotation.py`, `config/rotation_annotation.bats` | done |
 | `ANN-01` | MITOS2 runs on the final mitogenome with the sample's genetic code (`-c`) and the `--mi... | `config/rotation_annotation.bats` | done |
 | `ANN-02` | tRNAscan-SE 2 runs in organellar mode (`-O`) on the final mitogenome, as the second opi... | `config/rotation_annotation.bats` | done |
-| `CUR-01` | **Homopolymer table** (D27, proposed). With `curation.homopolymers` true for the sample's... | `python/test_homopolymer_table.py`, `config/curation.bats` | done |
-| `CUR-02` | **tRNA rescue** (D28, proposed). With `curation.trna_rescue` true and annotation on, `bin... | `python/test_trna_rescue.py`, `config/curation.bats` | done |
-| `CUR-03` | **rRNA ends** (D30, proposed). With `curation.rrna_ends` true and annotation on, `bin/rr... | `python/test_rrna_ends.py`, `config/curation.bats` | done |
+| `CUR-01` | **Homopolymer table** (D27). With `curation.homopolymers` true for the sample's... | `python/test_homopolymer_table.py`, `config/curation.bats` | done |
+| `CUR-02` | **tRNA rescue** (D28). With `curation.trna_rescue` true and annotation on, `bin... | `python/test_trna_rescue.py`, `config/curation.bats` | done |
+| `CUR-03` | **rRNA ends** (D30). With `curation.rrna_ends` true and annotation on, `bin/rr... | `python/test_rrna_ends.py`, `config/curation.bats` | done |
+| `RPT-01` | **Sample summary** (D29). Every sample gets `<outdir>/<sample>/<sample>.summary... | `python/test_sample_summary.py`, `config/report.bats` | done |
 | `OBS-01` | **MEGAHIT** (1.2.9) takes no seed and is non-deterministic on several threads: two runs... | — | n/a |

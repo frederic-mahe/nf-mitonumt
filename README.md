@@ -108,8 +108,9 @@ give it more in a config file passed with `-c`:
 
 ### Curation modules (optional)
 
-Three report-only modules, learned on the first mitogenome, are off by
-default. Switch them on per platform with a config file passed with `-c`:
+Three report-only modules, learned on the first mitogenome. The
+homopolymer table is on by default for Nanopore samples; the other two are
+opt-in. Switch them per platform with a config file passed with `-c`:
 
 ```groovy
 params.platforms.ont.curation = [homopolymers: true, trna_rescue: true, rrna_ends: true]
@@ -143,6 +144,8 @@ provided. `slurm` and the site profiles `abims`, `genotoul`, `ifb_core`,
 results/
 ├── <sample>/
 │   ├── <sample>.mitogenome.fa     final mitogenome, rotated to start at cox1
+│   ├── <sample>.summary.tsv       one-row summary: length, circularity, genes
+│   │                              found / split, read classes, depth
 │   ├── qc/                        read statistics before/after filtering,
 │   │                              recruitment counts per bait, bait-hit
 │   │                              density per read (PacBio CLR)
@@ -159,6 +162,7 @@ results/
 │                                  merged, ends at tRNA boundaries
 └── pipeline_info/
     ├── params.json                parameters used, per-platform values included
+    ├── summary.tsv                the samples' summary rows, together
     ├── software_versions.yml      every tool that ran, by step
     ├── execution_report.html
     ├── execution_timeline.html

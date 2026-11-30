@@ -471,7 +471,9 @@ with one NUMT-like or chimeric mate stays out; depth (~430×) is not the
 limit.
 
 Not covered: the short reads of a long+short pair (SRP, SS-05) go to
-bwa-mem2 without any selection.
+bwa-mem2 without any selection. **Closed (developer, 2026-11-30, option
+(a)):** the parser keeps the short-read row's platform (`sr_platform`) and
+those reads are selected like the Illumina main path (`POL-09`).
 
 ## D22 — Recruitment precision: bait-hit density on CLR reads
 
@@ -599,8 +601,9 @@ reads or curation (M3) must fix.
 ## D27 — The homopolymer table (curation module 1)
 
 **Affects:** `CUR-01`
-**Status:** `proposed` (Claude, night of 2026-11-29, awaiting the
-developer)
+**Status:** `resolved` (developer, 2026-11-30): on by default for ONT
+(PLT-03 patch approved); off for the other platforms. Proposed by Claude
+the night before
 
 Magnan proposal §11.3, module 1, from §8c. Choices made: a report, no
 edit; the polishing reads (NUMT-like reads already out) mapped to the
@@ -625,8 +628,10 @@ run, which the reviewed test PLT-03 pins; patch
 ## D28 — tRNA rescue (curation module 2)
 
 **Affects:** `CUR-02`
-**Status:** `proposed` (Claude, night of 2026-11-29, awaiting the
-developer)
+**Status:** `resolved` (developer, 2026-11-30): opt-in for every platform
+for now — it relies on public data being available for the taxon, which
+holds for ants but not for every group. Proposed by Claude the night
+before
 
 Magnan proposal §11.3, module 2. Choices made: tRNAscan-SE (organellar
 mode, already run, ANN-02) is the second opinion (MiTFi is not run);
@@ -645,11 +650,28 @@ hand-curated `mito_F192_v3_curated.bed` has the same tRNAs and stops, one
 base apart where tRNAscan-SE's tRNA starts differ from the curated ones
 (cox1 1–1492, nad1 10221–11109).
 
+## D29 — The sample summary (report, first part)
+
+**Affects:** `RPT-01`
+**Status:** `resolved` (developer, 2026-11-30: approved, with the PLT-03
+patch); proposed by Claude the night before
+
+The family `RPT` asks for depth, junction, frames, read classes and mito
+share. First part: a one-row TSV per sample from files already published
+(no new computation besides counting): length, circularity, source,
+rotation, PCGs found / split by MITOS2 (frames), tRNAs, rRNAs, polishing
+read classes and mean depth, curation counts; gathered in
+`pipeline_info/summary.tsv`. Not yet: junction support, per-position depth,
+mito share of all reads (needs the read counts of QC joined in). A new
+step in every run: the reviewed PLT-03 (exact process list) must learn it:
+`~/nf-mitonumt-review/existing_tests_7.patch`. Kept on its own branch
+until approved.
+
 ## D30 — rRNA ends (curation module 3, first part)
 
 **Affects:** `CUR-03`
-**Status:** `proposed` (Claude, night of 2026-11-29, awaiting the
-developer)
+**Status:** `resolved` (developer, 2026-11-30): opt-in for every platform
+for now (same reason as D28). Proposed by Claude the night before
 
 Magnan proposal §11.3, module 3. Done now, without profile HMMs: MITOS2's
 rRNA pieces merged into one feature; an end next to a tRNA (≤ 300 bp, no
