@@ -56,6 +56,7 @@ same commit. Test paths are relative to `tests/`.
 | `PRM-04` | Booleans given on the command line as strings (`'true'`/`'false'`) are coerced; any oth... | `config/params.bats` | done |
 | `PRM-05` | `--mitos_refdata` is required unless `--skip_annotation` is set; the path must exist (d... | `config/params.bats` | done |
 | `PRM-06` | `--outdir` is required. | `config/params.bats` | done |
+| `PRM-07` | `--getorganelle_db` (optional) is a GetOrganelle database directory (SeedDatabase, Label... | `config/short_reads.bats` | done |
 
 ## 4. Platform dispatch (`conf/platforms.config`)
 
@@ -144,6 +145,7 @@ same commit. Test paths are relative to `tests/`.
 | `RCR-04` | On a platform whose `preprocess.recruit` is true (the long-read platforms; D14), only t... | `config/recruitment.bats` | done |
 | `RCR-05` | `--bait_proteins` and `--bait_nucleotides` must exist when given; the shipped default i... | `python/test_baits.py`, `config/recruitment.bats` | done |
 | `RCR-06` | On a platform whose `preprocess.min_bait_density` is above 0 (PacBio CLR: 0.4; absent o... | `python/test_filter_bait_density.py`, `config/bait_density.bats` | done |
+| `RCR-07` | An optional platform key `reads_from: [assembler: source]` makes an assembler assemble t... | `config/short_reads.bats` | done |
 | `ASM-01` | Arm B of §4.2 is the M0 `ASSEMBLE` subworkflow run on the candidate reads (RCR-04): sub... | `config/recruitment.bats` | done |
 | `ASM-02` | Mito contig selection (D20). The draft's contigs are searched with `diamond blastx` on ... | `python/test_select_mito_contig.py`, `config/assembly.bats` | done |
 | `ASM-03` | The selection thresholds default to 14,000–25,000 bp and 10 PCGs (§4.2); lengths must ... | `python/test_select_mito_contig.py`, `config/assembly.bats` | done |
@@ -151,6 +153,7 @@ same commit. Test paths are relative to `tests/`.
 | `ASM-05` | Canu runs with `corOutCoverage=999`: every read is corrected, not only the longest up t... | `config/assembly.bats` | done |
 | `ASM-06` | Consensus `select` (PacBio CLR, D24): each assembler of the platform runs once on all c... | `python/test_pool_assemblies.py`, `config/assembly.bats` | done |
 | `ASM-07` | Canu runs on any thread count, one included: every Canu step (`cor`, `obtovl`, `utgovl`,... | `config/canu_threads.bats` | done |
+| `ASM-08` | **Short reads** (D10 amended, proposed): Illumina uses consensus `select` (ASM-06): GetO... | `config/short_reads.bats` | done |
 | `POL-01` | Selection rule (D17). `bin/select_polish_reads.py` reads the PAF of all filtered reads ... | `python/test_select_polish_reads.py``, `config/polishing.bats` | done |
 | `POL-02` | Every read in the PAF gets one row of `<sample>.polish_reads.tsv` (read, length, aligne... | `python/test_select_polish_reads.py` | done |
 | `POL-03` | The selection is deterministic: the same PAF lines in any order give byte-identical out... | `python/test_select_polish_reads.py` | done |
@@ -165,4 +168,7 @@ same commit. Test paths are relative to `tests/`.
 | `FIN-04` | When annotation runs, MITOS2 first annotates the rotated sequence (this pass is not pub... | `python/test_refine_rotation.py`, `config/rotation_annotation.bats` | done |
 | `ANN-01` | MITOS2 runs on the final mitogenome with the sample's genetic code (`-c`) and the `--mi... | `config/rotation_annotation.bats` | done |
 | `ANN-02` | tRNAscan-SE 2 runs in organellar mode (`-O`) on the final mitogenome, as the second opi... | `config/rotation_annotation.bats` | done |
+| `CUR-01` | **Homopolymer table** (D27, proposed). With `curation.homopolymers` true for the sample's... | `python/test_homopolymer_table.py`, `config/curation.bats` | done |
+| `CUR-02` | **tRNA rescue** (D28, proposed). With `curation.trna_rescue` true and annotation on, `bin... | `python/test_trna_rescue.py`, `config/curation.bats` | done |
+| `CUR-03` | **rRNA ends** (D30, proposed). With `curation.rrna_ends` true and annotation on, `bin/rr... | `python/test_rrna_ends.py`, `config/curation.bats` | done |
 | `OBS-01` | **MEGAHIT** (1.2.9) takes no seed and is non-deterministic on several threads: two runs... | — | n/a |

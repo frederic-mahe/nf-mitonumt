@@ -19,6 +19,8 @@ include { parse_samplesheet      } from './modules/local/functions'
 include { suitable_errors        } from './modules/local/functions'
 include { unsuitable_overrides   } from './modules/local/functions'
 include { preprocess_errors      } from './modules/local/functions'
+include { reads_from_errors      } from './modules/local/functions'
+include { curation_errors        } from './modules/local/functions'
 
 
 // Hand-written help (WF-01). Kept in sync with the params block in
@@ -75,6 +77,17 @@ def helpMessage() {
                            (default: the shipped Hymenoptera set).
       --bait_nucleotides   Optional nucleotide baits (FASTA of related
                            mitogenomes), mapped with minimap2.
+
+    Short reads (Illumina):
+      --getorganelle_db    GetOrganelle database directory (SeedDatabase,
+                           LabelDatabase), built with the pipeline's
+                           GetOrganelle environment (default: GetOrganelle's
+                           own location).
+
+    Curation (on per platform, conf/platforms.config `curation`):
+      --homopolymer_min_run
+                           Shortest homopolymer in the homopolymer table
+                           (default: ${params.homopolymer_min_run}).
 
     Mitogenome contig (among the draft's contigs):
       --mito_min_length    Minimum length (default: ${params.mito_min_length}).
@@ -226,6 +239,16 @@ def validateParams() {
             errors << "  - 'mitos_refdata' (${params.mitos_refdata}) does not exist."
     }
 
+    // CUR-01
+    if (!("${params.homopolymer_min_run}" ==~ /\d+/) || "${params.homopolymer_min_run}".toInteger() < 2)
+        errors << "  - 'homopolymer_min_run' must be an integer of 2 or more (got: '${params.homopolymer_min_run}')."
+
+    // PRM-07: optional; GetOrganelle's own default location otherwise.
+    if (params.getorganelle_db == true)
+        errors << "  - 'getorganelle_db' needs a directory (GetOrganelle's database: SeedDatabase, LabelDatabase)."
+    else if (params.getorganelle_db && !file("${params.getorganelle_db}").exists())
+        errors << "  - 'getorganelle_db' (${params.getorganelle_db}) does not exist."
+
     // QC-03, POL-06, RCR-05.
     if (!("${params.min_read_quality}" ==~ /\d+(\.\d+)?/))
         errors << "  - 'min_read_quality' must be a non-negative number (got: '${params.min_read_quality}')."
@@ -277,6 +300,8 @@ def validateParams() {
                 errors << "  - platform '${name}' in conf/platforms.config lacks ${missing.join(', ')}."
             errors += suitable_errors("${name}".toString(), entry)
             errors += preprocess_errors("${name}".toString(), entry)
+            errors += reads_from_errors("${name}".toString(), entry)
+            errors += curation_errors("${name}".toString(), entry)
         }
     }
     if (params.mapping_preset != null && !("${params.mapping_preset}".toString() in mapping_presets()))

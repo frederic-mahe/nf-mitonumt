@@ -11,5 +11,23 @@ derived from it.
 | ERR8136047 (*D. kohli*, Illumina WGS) | the *kohli* guide, 15,660 bp | M2 |
 | SRR31046669 (*D. orientalis*, PacBio CLR) | the scaffold-1 33.42 Mb copy | M2 |
 
-Each script will take the data location from an environment variable and
-skip when it is unset. None exists yet (M0).
+`acceptance.bats` holds one test per dataset. Each runs the whole
+pipeline and compares the mitogenome with its reference
+(`compare.py`: minimap2 against the doubled reference); a test skips
+unless its data are given. The settings and the pass criteria are listed
+at the top of `acceptance.bats`. Example (prebuilt conda environments):
+
+```bash
+NFM_ACC_ENGINE=conda NFM_MITOS_REFDATA=/path/refseq89m \
+NFM_KOHLI_R1=/data/ERR8136047_1.fastq.gz NFM_KOHLI_R2=/data/ERR8136047_2.fastq.gz \
+NFM_KOHLI_GUIDE=/data/Dorylus_kohli_ERR8136047_mito.fa \
+bats tests/acceptance/acceptance.bats
+```
+
+Results on 2026-11-29 (criteria proposed the same night):
+
+| Dataset | Result |
+|---|---|
+| F192 | 15,753 bp; vs v3 no mismatch, 2 deletions (30 bp) at the two hand-curated sites (DECISIONS.md D25) |
+| ERR8136047, first 1 M pairs | 15,626 bp (GetOrganelle scaffold); gap-compressed identity 0.9994 to the guide |
+| SRR31046669, all subreads | 16,004 bp (Flye, circular, unpolished, D26); gap-compressed identity 0.9874 to the GenBank copy |

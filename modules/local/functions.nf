@@ -42,7 +42,8 @@ def known_params() {
         'mito_min_length', 'mito_max_length', 'mito_min_pcgs',
         'rotation_max_shift',
         // annotation
-        'mitos_refdata', 'skip_annotation',
+        'mitos_refdata', 'skip_annotation', 'getorganelle_db',
+        'homopolymer_min_run',
         // per-platform table (conf/platforms.config) and its overrides
         'platforms',
         'mapping_preset', 'polish_min_identity', 'assemblers', 'polisher',
@@ -151,6 +152,50 @@ def preprocess_errors(String name, entry) {
     def density = pre.min_bait_density
     if (density != null && !(density instanceof Number && density >= 0 && density <= 1))
         errors << "  - ${where}: preprocess.min_bait_density must be a number from 0 to 1 (got: '${density}')."
+    errors
+}
+
+// The optional `reads_from` map of a platform entry (RCR-07): each key and
+// value names an implemented assembler, and an assembler cannot read from
+// itself.
+def reads_from_errors(String name, entry) {
+    def where = "platform '${name}' in conf/platforms.config"
+    def from = entry instanceof Map ? entry.reads_from : null
+    if (from == null)
+        return []
+    if (!(from instanceof Map))
+        return ["  - ${where}: reads_from must map an assembler to the assembler whose recruited reads it takes (got: '${from}')."]
+    def errors = []
+    from.each { k, v ->
+        def bad = ["${k}".toString(), "${v}".toString()].findAll { !(it in implemented_assemblers()) }
+        if (bad)
+            errors << "  - ${where}: reads_from names ${bad.join(', ')} (valid: ${implemented_assemblers().join(', ')})."
+        else if ("${k}" == "${v}")
+            errors << "  - ${where}: reads_from maps ${k} to itself."
+        else if ("${v}" != 'getorganelle')
+            errors << "  - ${where}: reads_from: only getorganelle provides recruited reads (got: ${k}: ${v})."
+    }
+    errors
+}
+
+// The optional `curation` map of a platform entry (M3): which curation
+// modules run for its samples. Known keys, each true or false.
+def curation_errors(String name, entry) {
+    def where = "platform '${name}' in conf/platforms.config"
+    def cur = entry instanceof Map ? entry.curation : null
+    if (cur == null)
+        return []
+    if (!(cur instanceof Map))
+        return ["  - ${where}: curation must map module names to true or false (got: '${cur}')."]
+    def errors = []
+    def known = ['homopolymers', 'trna_rescue', 'rrna_ends']
+    def unknown = cur.keySet().collect { "${it}".toString() }.findAll { !(it in known) }
+    if (unknown)
+        errors << "  - ${where}: curation names ${unknown.join(', ')} (valid: ${known.join(', ')})."
+    cur.each { k, v ->
+        if (!(v instanceof Boolean))
+            errors << "  - ${where}: curation.${k} must be true or false (got: '${v}')."
+    }
     errors
 }
 

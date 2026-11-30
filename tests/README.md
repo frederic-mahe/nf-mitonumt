@@ -62,6 +62,28 @@ NXF_VER=25.10.2 bats tests/config/
 NXF_VER=25.10.2 bash tests/check-stub-run.sh
 ```
 
+### With the real tools
+
+Two sets of tests run the pipeline with real tools; they skip unless their
+settings are given, so CI and `run_all.sh` skip them.
+
+- `tests/config/demo_run.bats` (DEM-01, DEM-04, RPR-05): the demo from a
+  fresh clone of the committed HEAD, twice (byte-identical outputs) and
+  once on 4 CPUs / 8 GB (under 10 minutes). Settings: `NFM_DEMO_ENGINE`
+  (`apptainer`, `docker`, `singularity` or `conda`), `NFM_MITOS_REFDATA`,
+  and optionally `NFM_DEMO_CONFIG` (one extra `-c` file).
+- `tests/acceptance/acceptance.bats`: F192, *D. kohli* and *D. orientalis*
+  against their references; see `tests/acceptance/README.md`.
+
+```bash
+NFM_DEMO_ENGINE=apptainer NFM_MITOS_REFDATA=/path/refseq89m \
+    bats tests/config/demo_run.bats
+```
+
+Both run on the committed state (a clone, or `main.nf` of the checkout for
+the acceptance tests): commit first, and do not switch branches in the
+checkout while they run.
+
 ## Writing a test
 
 1. Find or add the ID in `SPECIFICATIONS.md`; if the behaviour is unclear,

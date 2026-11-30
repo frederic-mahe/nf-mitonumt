@@ -255,6 +255,16 @@ length?) is not specified. M0 uses a `consensus: 'first'` entry in
 `conf/platforms.config`: the first listed assembler's output is the
 draft. To decide before M2.
 
+**Amendment proposed (Claude, night of 2026-11-29, awaiting the
+developer):** Illumina uses consensus `select` (ASM-06's pooling, ASM-02's
+rule: circular first, then more PCGs, then longer) rather than "MEGAHIT's
+longest contig whenever GetOrganelle is not circular" (`ASM-08`). On
+*D. kohli* ERR8136047 (first 1 M pairs), GetOrganelle gives a linear
+scaffold of 15,626 bp (12 PCGs found) that is 100% identical to the
+*kohli* guide over 15,596 bp, while MEGAHIT's best mito contig (on
+GetOrganelle's recruited reads, D14) is 8,622 bp with 7 PCGs: the literal
+D10 rule would have picked the fragment.
+
 ## D11 — Platform dispatch table for M0
 
 **Affects:** `PLT-01`..`PLT-04`
@@ -324,8 +334,9 @@ chopper cut-offs are global parameters (`--min_read_quality 10`,
 
 ## D14 — Which platforms recruit before assembly
 
-**Affects:** `RCR-04`
-**Status:** `deferred to M2` (developer, 2026-11-29)
+**Affects:** `RCR-04`, `RCR-07`
+**Status:** `proposed` (night of 2026-11-29; was `deferred to M2`,
+developer, 2026-11-29)
 
 The three long-read platforms recruit (§11.2: "same" for all); Illumina
 does not in M1, because GetOrganelle seeds and extends from its own
@@ -336,6 +347,24 @@ Caveat (2026-11-29): §11.2 does ask for short-read recruitment
 (bwa-mem2/minimap2 `-x sr`), and MEGAHIT, unlike GetOrganelle, has no
 recruitment of its own: without one it assembles the whole WGS run. So
 M2 likely recruits for MEGAHIT, maybe not for GetOrganelle.
+
+**Proposed (Claude, night of 2026-11-29, awaiting the developer):** no
+separate recruitment step for Illumina; GetOrganelle runs on all reads
+(it seeds and extends on its own), and MEGAHIT assembles the reads
+GetOrganelle recruited (`RCR-07`). Measured on *kohli* ERR8136047, first
+1 M pairs; truth = pairs mapping to the *kohli* guide (doubled) with
+≥ 90% of the read aligned at ≥ 98% identity: 10,938 pairs.
+
+| Recruitment | Pairs kept | Truth recalled | Precision | Time |
+|---|---|---|---|---|
+| DIAMOND blastx on the reads (bait proteins, either mate) | 12,527 | 6,945 (63%) | 55% | 6 s per 2 M reads, 12 threads |
+| GetOrganelle's recruited reads (`extended_*.fq`) | 203,211 | 10,934 (99.96%) | 5% | by-product of its run (125 s) |
+
+DIAMOND misses the rRNAs, the control region and the tRNAs (no protein
+there), so a MEGAHIT assembly of its reads breaks there. GetOrganelle's
+set is larger but small enough for MEGAHIT on one thread (RPR-06): 94 s
+here, where MEGAHIT on one thread over a whole run (176 M pairs) would
+take about a day.
 
 ## D15 — Arm A and the re-recruitment iteration
 
@@ -566,4 +595,74 @@ removes 255 bp. With ~50 noisy reads Racon does more harm than good.
 (Flye first) give Flye's draft. Racon stays available (`--polisher
 racon`). *nad1* stays split in every version: a CLR error that short
 reads or curation (M3) must fix.
+
+## D27 — The homopolymer table (curation module 1)
+
+**Affects:** `CUR-01`
+**Status:** `proposed` (Claude, night of 2026-11-29, awaiting the
+developer)
+
+Magnan proposal §11.3, module 1, from §8c. Choices made: a report, no
+edit; the polishing reads (NUMT-like reads already out) mapped to the
+final mitogenome with `minimap2 --cs`; runs of ≥ 6 bp; a site is judged
+against the median of the other sites (the run's own error profile):
+`reads_longer` when ≥ 15% of reads are one base longer and ≥ 5× the
+median, `reads_shorter` when ≥ 50% are one base shorter and ≥ 2× the
+median (ONT under-calls by one base in 15–30% of reads, so a shorter
+majority is needed). Switched on per platform (`curation.homopolymers`),
+**off everywhere for now**.
+
+Checked on the F192 acceptance output (pipeline mitogenome, the 8,233
+mtDNA reads of §8b): 127 runs ≥ 6 bp, one flag — *nad5* 6093, A11,
+`reads_longer` (11: 233 reads, 12: 167; §8c counted 229 / 167 and chose
+A12). *cox3* T11 (39.5% one base shorter, the usual under-call) is not
+flagged.
+
+To decide: switch it on for ONT by default. That adds two steps to an ONT
+run, which the reviewed test PLT-03 pins; patch
+`~/nf-mitonumt-review/existing_tests_6.patch` (prepared with this entry).
+
+## D28 — tRNA rescue (curation module 2)
+
+**Affects:** `CUR-02`
+**Status:** `proposed` (Claude, night of 2026-11-29, awaiting the
+developer)
+
+Magnan proposal §11.3, module 2. Choices made: tRNAscan-SE (organellar
+mode, already run, ANN-02) is the second opinion (MiTFi is not run);
+names follow MITOS2 (trnL1(tag), trnL2(taa), trnS1(tct|gct), trnS2(tga));
+only the gene's stop end moves; overlaps of up to 10 bp are kept (a stop
+codon running into a tRNA is common); the trim goes to the tRNA boundary
+and then 0–2 bases further, to the first complete stop (TAA, TAG) or
+incomplete TA- / T- stop. A curated BED and a report; the mitogenome and
+MITOS2's own output are untouched. Off everywhere for now (same PLT-03
+patch question as D27 to switch it on for ONT).
+
+Checked on the F192 acceptance output: trnL2(taa) (1494–1561) and
+trnS2(tga) (10150–10217) added; cox1 trimmed to 1–1493 (TA- stop), nad1
+to 10220–11108 (T- stop); cob's 1 bp overlap with trnS2 kept. The
+hand-curated `mito_F192_v3_curated.bed` has the same tRNAs and stops, one
+base apart where tRNAscan-SE's tRNA starts differ from the curated ones
+(cox1 1–1492, nad1 10221–11109).
+
+## D30 — rRNA ends (curation module 3, first part)
+
+**Affects:** `CUR-03`
+**Status:** `proposed` (Claude, night of 2026-11-29, awaiting the
+developer)
+
+Magnan proposal §11.3, module 3. Done now, without profile HMMs: MITOS2's
+rRNA pieces merged into one feature; an end next to a tRNA (≤ 300 bp, no
+other gene between; origins and the control region ignored) set at the
+tRNA boundary — §8c found the HMM ends ~30 bp short of the boundaries and
+the congener poly(A) site at the boundary; any other end kept from MITOS2
+and named approximate. Not done: `nhmmer` with profiles built from RefSeq
+mitogenomes of a user-chosen taxon, which §8c used for the end facing the
+control region (needs a profile-building helper like
+`assets/baits/build_baits.py`, and HMMER/MAFFT environments).
+
+Checked on the F192 acceptance output (after tRNA rescue): rrnL 11,244–
+12,634 (−), as curated (one base apart, from trnL1's MITOS2 coordinate);
+rrnS 3′ end at trnV as curated; its 5′ end stays at MITOS2's 13,360 and is
+flagged approximate (curated, from the HMM: 13,520). Off everywhere for now.
 
