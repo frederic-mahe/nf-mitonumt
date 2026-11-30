@@ -241,6 +241,7 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | ASM-06 | Consensus `select` (PacBio CLR, D24): each assembler of the platform runs once on all candidate reads (no Autocycler subsets); `bin/pool_assemblies.py` pools their contigs, renamed `ASSEMBLER:NAME`, and the mito-contig selection (ASM-02) picks the draft among them (circular first). Flye marks its circular contigs `circular=true` (from `assembly_info.txt`), on every platform. |
 | ASM-07 | Canu runs on any thread count, one included: every Canu step (`cor`, `obtovl`, `utgovl`, …) is given the task's CPUs (by default some steps want at least 2 and Canu stops on a 1-CPU task). |
 | ASM-08 | **Short reads** (D10 amended, accepted): Illumina uses consensus `select` (ASM-06): GetOrganelle's and MEGAHIT's contigs are pooled and the mito-contig selection (ASM-02) picks one (circular first, then more PCGs, then longer). |
+| ASM-09 | GetOrganelle runs with `--reduce-reads-for-coverage` set to `--getorganelle_coverage` (default 300, an integer above 10, else startup fails): it reads only as many reads as that mitochondrial coverage needs (D31). |
 
 ### 12.4 NUMT-aware polishing
 

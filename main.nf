@@ -88,6 +88,9 @@ def helpMessage() {
                            LabelDatabase), built with the pipeline's
                            GetOrganelle environment (default: GetOrganelle's
                            own location).
+      --getorganelle_coverage
+                           Mito coverage GetOrganelle aims at: it reads only
+                           as many reads as needed (default: ${params.getorganelle_coverage}).
 
     Curation (on per platform, conf/platforms.config `curation`):
       --homopolymer_min_run
@@ -256,6 +259,10 @@ def validateParams() {
     // CUR-01
     if (!("${params.homopolymer_min_run}" ==~ /\d+/) || "${params.homopolymer_min_run}".toInteger() < 2)
         errors << "  - 'homopolymer_min_run' must be an integer of 2 or more (got: '${params.homopolymer_min_run}')."
+
+    // ASM-09 (GetOrganelle requires more than 10)
+    if (!("${params.getorganelle_coverage}" ==~ /\d+/) || "${params.getorganelle_coverage}".toInteger() <= 10)
+        errors << "  - 'getorganelle_coverage' must be an integer above 10 (got: '${params.getorganelle_coverage}')."
 
     // CUR-03 / CUR-04: optional rRNA profiles
     if (params.rrna_hmms != null && no_value(params.rrna_hmms))

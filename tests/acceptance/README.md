@@ -30,4 +30,5 @@ Results on 2026-11-29 (criteria proposed the same night):
 |---|---|
 | F192 | 15,753 bp; vs v3 no mismatch, 2 deletions (30 bp) at the two hand-curated sites (DECISIONS.md D25) |
 | ERR8136047, first 1 M pairs | 15,626 bp (GetOrganelle scaffold); gap-compressed identity 0.9994 to the guide |
+| ERR8136047, all 176 M pairs (2026-11-30, with ASM-09) | 15,700 bp (MEGAHIT contig), 0 mismatches, 2 indels (198 bp, control-region ends); gap-compressed identity 0.9999; passes (14,841 bp, failing, before ASM-09) |
 | SRR31046669, all subreads | 16,004 bp (Flye, circular, unpolished, D26); gap-compressed identity 0.9874 to the GenBank copy |
