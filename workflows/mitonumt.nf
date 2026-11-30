@@ -21,6 +21,9 @@ include { MITOS2_ANNOTATE                   } from '../modules/mitos2_annotate'
 include { TRNASCAN_SE                       } from '../modules/trnascan_se'
 include { MINIMAP2_CS                       } from '../modules/minimap2_cs'
 include { HOMOPOLYMER_TABLE                 } from '../modules/homopolymer_table'
+include { MINIMAP2_CS as MINIMAP2_CS_SR    } from '../modules/minimap2_cs'
+include { HOMOPOLYMER_TABLE as HOMOPOLYMER_TABLE_SR } from '../modules/homopolymer_table'
+include { FRAME_CHECK                       } from '../modules/frame_check'
 include { TRNA_RESCUE                       } from '../modules/trna_rescue'
 include { RRNA_ENDS                         } from '../modules/rrna_ends'
 include { NHMMER_RRNA                       } from '../modules/nhmmer_rrna'
@@ -151,6 +154,39 @@ workflow MITONUMT {
     ch_versions = ch_versions
         .mix(MINIMAP2_CS.out.versions)
         .mix(HOMOPOLYMER_TABLE.out.versions)
+
+    // Frame check (CUR-05), per platform entry, with annotation: the
+    // homopolymer table when built and, for a long+short sample, a second
+    // table from its selected short polishing reads (their meta map carries
+    // the short-read preset, POL-09).
+    if (annotate) {
+        def wants_frame = { meta -> meta.curation instanceof Map && meta.curation.frame == true }
+        def sr_curated = FINALIZE_MITOGENOME.out.mitogenome
+            .filter { meta, fasta -> wants_frame.call(meta) && meta.srp }
+            .map { meta, fasta -> [meta.id, fasta] }
+            .join(POLISH.out.sr_polish_reads.map { meta, reads -> [meta.id, meta, reads] })
+            .map { id, fasta, meta, reads -> [meta + [hp_label: 'homopolymers_sr'], fasta, reads] }
+        MINIMAP2_CS_SR(sr_curated)
+        HOMOPOLYMER_TABLE_SR(MINIMAP2_CS_SR.out.paf
+            .map { meta, paf -> [meta.id, meta, paf] }
+            .join(sr_curated.map { meta, fasta, reads -> [meta.id, fasta] })
+            .join(ch_annotation.map { meta, dir -> [meta.id, dir] })
+            .map { id, meta, paf, fasta, dir -> [meta, fasta, paf, dir] })
+        def frame_in = FINALIZE_MITOGENOME.out.mitogenome
+            .filter { meta, fasta -> wants_frame.call(meta) }
+            .map { meta, fasta -> [meta.id, meta, fasta] }
+            .join(ch_annotation.map { meta, dir -> [meta.id, dir] })
+            .join(HOMOPOLYMER_TABLE.out.table.map { meta, f -> [meta.id, f] }, remainder: true)
+            .join(HOMOPOLYMER_TABLE_SR.out.table.map { meta, f -> [meta.id, f] }, remainder: true)
+            .filter { row -> row[1] != null }
+            .map { id, meta, fasta, dir, long_table, short_table ->
+                [meta, fasta, dir, long_table ?: [], short_table ?: []] }
+        FRAME_CHECK(frame_in)
+        ch_versions = ch_versions
+            .mix(MINIMAP2_CS_SR.out.versions)
+            .mix(HOMOPOLYMER_TABLE_SR.out.versions)
+            .mix(FRAME_CHECK.out.versions)
+    }
 
     // One summary row per sample (RPT-01); an input a sample does not have
     // is passed as [] (column left empty). Keyed by sample id.

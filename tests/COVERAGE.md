@@ -176,6 +176,7 @@ same commit. Test paths are relative to `tests/`.
 | `CUR-02` | **tRNA rescue** (D28). With `curation.trna_rescue` true and annotation on, `bin... | `python/test_trna_rescue.py`, `config/curation.bats` | done |
 | `CUR-03` | **rRNA ends** (D30). With `curation.rrna_ends` true and annotation on, `bin/rr... | `python/test_rrna_ends.py`, `config/curation.bats` | done |
 | `CUR-04` | **rRNA profiles** (developer, 2026-11-30). `assets/rrna/build_rrna_hmms.py` builds nucleot... | `python/test_rrna_hmms.py` | done |
+| `CUR-05` | **Frame check** (D32). With `curation.frame` true for the sample's platform and an... | `python/test_frame_check.py`, `config/frame_check.bats` | done |
 | `RPT-01` | **Sample summary** (D29). Every sample gets `<outdir>/<sample>/<sample>.summary... | `python/test_sample_summary.py`, `config/report.bats` | done |
 | `RPT-02` | The sample summary also reports (developer, 2026-11-30), from the polishing reads mapped... | `python/test_sample_summary.py`, `config/report.bats` | done |
 | `OBS-01` | **MEGAHIT** (1.2.9) takes no seed and is non-deterministic on several threads: two runs... | — | n/a |

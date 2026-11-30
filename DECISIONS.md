@@ -742,3 +742,32 @@ the 83-bp-collapsed candidate end clipped (≥ 20 bp) in 41% of the cases
 within 400 bp of the collapse, against 4% on the correct candidate. It
 adds steps to every run (reviewed test PLT-03).
 
+
+## D32 — Frame-aware homopolymer check (curation module 4)
+
+**Affects:** `CUR-05`
+**Status:** `proposed` (choices made by the developer on 2026-11-30,
+evening; built the night after, off by default)
+
+A homopolymer one base too short or too long in a protein-coding gene
+shifts its frame: MITOS2 then splits the gene (`cox3-a`/`cox3-b`) or
+leaves stops inside it. Cases: F193 *cox3* T11 at 3,578 (reads 10:39,
+11:30, 12:4; only T12 restores the frame); orientalis CLR *nad1* (two
+shifts: A6 → A7 at 11,010 and A9 → A10 at 11,174, the site 67% of the
+short reads support, decision log item 17).
+
+Developer's choices: a **report, no edit** (no second MITOS2 run); a
+frame-restoring length is reported when **at least 2 reads** carry it,
+with the read counts alongside so a person judges reads against frame;
+**short reads** are used as evidence when the sample has them; the
+**genetic code** is the one MITOS2 gets.
+
+Choices made while building (to confirm): sets of up to 3 changes (the
+smallest size that works; orientalis *nad1* needs 2); the pieces of a gene
+are merged by name, so a homopolymer between two pieces (F193 *cox3*: the
+T11 lies in the 32 bp gap between `cox3-a` and `cox3-b`) is inside the
+span; stop codons per NCBI table, the last codon excepted (MITOS2 ends
+genes on incomplete stops). Not covered: a frameshift MITOS2 hides by
+ending the gene early (no internal stop left in the span), and shifts
+outside homopolymers. Switching it on for ONT adds a step to an ONT run
+(reviewed test PLT-03): patch to be prepared when asked.

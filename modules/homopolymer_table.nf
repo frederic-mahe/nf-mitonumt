@@ -5,7 +5,7 @@
 // MITOS2 BED when annotation runs.
 def homopolymer_table_command(meta, fasta, paf, annotation) {
     def bed = annotation ? " --bed ${annotation}/result.bed" : ''
-    "homopolymer_table.py --fasta ${fasta} --paf ${paf} --min-run ${params.homopolymer_min_run}${bed} --out ${meta.id}.homopolymers.tsv"
+    "homopolymer_table.py --fasta ${fasta} --paf ${paf} --min-run ${params.homopolymer_min_run}${bed} --out ${meta.id}.${meta.hp_label ?: 'homopolymers'}.tsv"
 }
 
 process HOMOPOLYMER_TABLE {
@@ -23,7 +23,7 @@ process HOMOPOLYMER_TABLE {
     tuple val(meta), path(fasta), path(paf), path(annotation)
 
     output:
-    tuple val(meta), path("${meta.id}.homopolymers.tsv"), emit: table
+    tuple val(meta), path("${meta.id}.${meta.hp_label ?: 'homopolymers'}.tsv"), emit: table
     path 'versions.tsv', emit: versions
 
     script:
@@ -35,7 +35,7 @@ process HOMOPOLYMER_TABLE {
     stub:
     """
     # stub of: ${task.ext.command}
-    printf 'position\\tbase\\tlength\\tgene\\treads\\tcounts\\tshorter\\tlonger\\tflag\\n' > ${meta.id}.homopolymers.tsv
+    printf 'position\\tbase\\tlength\\tgene\\treads\\tcounts\\tshorter\\tlonger\\tflag\\n' > ${meta.id}.${meta.hp_label ?: 'homopolymers'}.tsv
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'python' 'n/a' > versions.tsv
     """
 }

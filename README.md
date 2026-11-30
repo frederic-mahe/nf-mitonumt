@@ -109,12 +109,12 @@ give it more in a config file passed with `-c`:
 
 ### Curation modules (optional)
 
-Three report-only modules, learned on the first mitogenome. The
-homopolymer table is on by default for Nanopore samples; the other two are
+Four report-only modules, learned on the first mitogenome. The
+homopolymer table is on by default for Nanopore samples; the others are
 opt-in. Switch them per platform with a config file passed with `-c`:
 
 ```groovy
-params.platforms.ont.curation = [homopolymers: true, trna_rescue: true, rrna_ends: true]
+params.platforms.ont.curation = [homopolymers: true, trna_rescue: true, rrna_ends: true, frame: true]
 ```
 
 - `homopolymers`: per homopolymer, the run lengths the polishing reads
@@ -128,6 +128,11 @@ params.platforms.ont.curation = [homopolymers: true, trna_rescue: true, rrna_end
   `--rrna_hmms assets/rrna/formicidae_rrna.hmm`, built from the RefSeq ant
   mitogenomes by `assets/rrna/build_rrna_hmms.py`; another taxon can be
   built the same way).
+- `frame`: protein-coding genes with stop codons in frame (MITOS2 often
+  splits them, `cox3-a` / `cox3-b`) are listed with the homopolymers whose
+  length, one base longer or shorter, would restore the frame, and how many
+  reads support that length (the polishing reads and, for a long+short
+  sample, the short reads).
 
 The mitogenome itself is never edited; the outputs go to
 `<sample>/curation/`.
@@ -166,7 +171,8 @@ results/
 │                                  lengths per homopolymer, sites to check
 │                                  flagged); curated BED with the tRNAs MITOS2
 │                                  dropped and the trimmed genes; rRNA pieces
-│                                  merged, ends at tRNA boundaries
+│                                  merged, ends at tRNA boundaries; frame
+│                                  check of the protein-coding genes
 └── pipeline_info/
     ├── params.json                parameters used, per-platform values included
     ├── summary.tsv                the samples' summary rows, together

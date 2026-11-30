@@ -196,7 +196,7 @@ def curation_errors(String name, entry) {
     if (!(cur instanceof Map))
         return ["  - ${where}: curation must map module names to true or false (got: '${cur}')."]
     def errors = []
-    def known = ['homopolymers', 'trna_rescue', 'rrna_ends']
+    def known = ['homopolymers', 'trna_rescue', 'rrna_ends', 'frame']
     def unknown = cur.keySet().collect { "${it}".toString() }.findAll { !(it in known) }
     if (unknown)
         errors << "  - ${where}: curation names ${unknown.join(', ')} (valid: ${known.join(', ')})."
