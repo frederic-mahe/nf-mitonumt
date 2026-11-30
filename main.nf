@@ -20,6 +20,7 @@ include { suitable_errors        } from './modules/local/functions'
 include { unsuitable_overrides   } from './modules/local/functions'
 include { preprocess_errors      } from './modules/local/functions'
 include { reads_from_errors      } from './modules/local/functions'
+include { no_value               } from './modules/local/functions'
 include { curation_errors        } from './modules/local/functions'
 
 
@@ -226,14 +227,14 @@ def validateParams() {
             errors << "  - '${name}' must be true or false (got: '${params[name]}')."
     }
 
-    if (!params.input || params.input == true)
+    if (no_value(params.input))
         errors << "  - 'input' is required (the samplesheet)."
-    if (!params.outdir || params.outdir == true)
+    if (no_value(params.outdir))
         errors << "  - 'outdir' is required (the output directory)."
 
     // PRM-05: a path, no download.
     if (valid_bool(params.skip_annotation) && !coerce_bool(params.skip_annotation)) {
-        if (!params.mitos_refdata || params.mitos_refdata == true)
+        if (no_value(params.mitos_refdata))
             errors << "  - 'mitos_refdata' is required unless 'skip_annotation' is set (the MITOS2 reference data directory, e.g. refseq89m)."
         else if (!file("${params.mitos_refdata}").exists())
             errors << "  - 'mitos_refdata' (${params.mitos_refdata}) does not exist."
@@ -244,7 +245,7 @@ def validateParams() {
         errors << "  - 'homopolymer_min_run' must be an integer of 2 or more (got: '${params.homopolymer_min_run}')."
 
     // PRM-07: optional; GetOrganelle's own default location otherwise.
-    if (params.getorganelle_db == true)
+    if (params.getorganelle_db != null && no_value(params.getorganelle_db))
         errors << "  - 'getorganelle_db' needs a directory (GetOrganelle's database: SeedDatabase, LabelDatabase)."
     else if (params.getorganelle_db && !file("${params.getorganelle_db}").exists())
         errors << "  - 'getorganelle_db' (${params.getorganelle_db}) does not exist."
@@ -270,7 +271,7 @@ def validateParams() {
     if (!("${params.rotation_max_shift}" ==~ /\d+/))
         errors << "  - 'rotation_max_shift' must be an integer of 0 or more (got: '${params.rotation_max_shift}')."
     ['bait_proteins', 'bait_nucleotides'].each { name ->
-        if (params[name] == true || (name == 'bait_proteins' && !params[name]))
+        if ((params[name] != null && no_value(params[name])) || (name == 'bait_proteins' && !params[name]))
             errors << "  - '${name}' must be a file path."
         else if (params[name] && !file("${params[name]}").exists())
             errors << "  - '${name}' (${params[name]}) does not exist."

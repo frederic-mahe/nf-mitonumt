@@ -104,6 +104,7 @@ defaults to `--genetic_code`).
 | PRM-05 | `--mitos_refdata` is required unless `--skip_annotation` is set; the path must exist (decision 2026-11-28: a parameter, no automatic download). |
 | PRM-06 | `--outdir` is required. |
 | PRM-07 | `--getorganelle_db` (optional) is a GetOrganelle database directory (SeedDatabase, LabelDatabase); it must exist; it is staged into the GetOrganelle task and exported as `GETORG_PATH`. Unset: GetOrganelle's default location. |
+| PRM-08 | A path option given without a value (`--input`, `--outdir`, `--mitos_refdata`, `--getorganelle_db`, `--bait_proteins`, `--bait_nucleotides` alone) is reported at startup as needing a value, on every supported Nextflow version (25.10 passes it as `true`, 26.x as the string `"true"`). |
 
 
 ## 4. Platform dispatch (`conf/platforms.config`)

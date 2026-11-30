@@ -127,6 +127,13 @@ def split_list(v) {
     "${v}".split(',').collect { it.trim() }.findAll { it }
 }
 
+// True when a path option has no usable value (PRM-08): unset, empty, or
+// given without a value, which Nextflow 25.10 passes as true and 26.x as
+// the string "true".
+def no_value(v) {
+    v == null || v == true || "${v}".trim() in ['', 'true']
+}
+
 // True when v reads as an identity cut-off: a number in (0, 1].
 def valid_identity(v) {
     def text = "${v}".toString()

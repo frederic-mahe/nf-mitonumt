@@ -57,6 +57,7 @@ same commit. Test paths are relative to `tests/`.
 | `PRM-05` | `--mitos_refdata` is required unless `--skip_annotation` is set; the path must exist (d... | `config/params.bats` | done |
 | `PRM-06` | `--outdir` is required. | `config/params.bats` | done |
 | `PRM-07` | `--getorganelle_db` (optional) is a GetOrganelle database directory (SeedDatabase, Label... | `config/short_reads.bats` | done |
+| `PRM-08` | A path option given without a value (`--input`, `--outdir`, `--mitos_refdata`, `--getorganel... | `config/empty_options.bats` | done |
 
 ## 4. Platform dispatch (`conf/platforms.config`)
 
