@@ -336,8 +336,8 @@ chopper cut-offs are global parameters (`--min_read_quality 10`,
 ## D14 — Which platforms recruit before assembly
 
 **Affects:** `RCR-04`, `RCR-07`
-**Status:** `proposed`, evidence for acceptance below (night of
-2026-11-29; was `deferred to M2`, developer, 2026-11-29)
+**Status:** `resolved` (developer, 2026-11-30: accepted, on the evidence
+below; proposed by Claude the night of 2026-11-29; was `deferred to M2`)
 
 **Eight small *Dorylus* WGS runs (SRR8195314–42, 1.6–3.3 M pairs,
 2026-11-30), whole pipeline:** 7 of 8 give a 15.1–15.8 kb mitogenome with
