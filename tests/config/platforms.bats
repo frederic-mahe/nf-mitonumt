@@ -76,6 +76,8 @@ expected_for() {
     recruit="$(config_value "${platform}" preprocess.recruit)"
     local density
     density="$(config_value "${platform}" preprocess.min_bait_density)"
+    local homopolymers
+    homopolymers="$(config_value "${platform}" curation.homopolymers)"
     local per_assembler=1
     {
         if [[ "${filter}" == "chopper" ]] ; then
@@ -116,6 +118,9 @@ expected_for() {
         echo "FINALIZE_MITOGENOME 1"
         echo "MITOS2_ANNOTATE 1"
         echo "TRNASCAN_SE 1"
+        if [[ "${homopolymers}" == "true" ]] ; then
+            printf '%s\n' "MINIMAP2_CS 1" "HOMOPOLYMER_TABLE 1"   # CUR-01
+        fi
         echo "SAMPLE_SUMMARY 1"   # RPT-01
         echo "COLLECT_VERSIONS 1"
     } | LC_ALL=C sort

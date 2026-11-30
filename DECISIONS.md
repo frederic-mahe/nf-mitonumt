@@ -599,8 +599,9 @@ reads or curation (M3) must fix.
 ## D27 — The homopolymer table (curation module 1)
 
 **Affects:** `CUR-01`
-**Status:** `proposed` (Claude, night of 2026-11-29, awaiting the
-developer)
+**Status:** `resolved` (developer, 2026-11-30): on by default for ONT
+(PLT-03 patch approved); off for the other platforms. Proposed by Claude
+the night before
 
 Magnan proposal §11.3, module 1, from §8c. Choices made: a report, no
 edit; the polishing reads (NUMT-like reads already out) mapped to the
@@ -625,8 +626,10 @@ run, which the reviewed test PLT-03 pins; patch
 ## D28 — tRNA rescue (curation module 2)
 
 **Affects:** `CUR-02`
-**Status:** `proposed` (Claude, night of 2026-11-29, awaiting the
-developer)
+**Status:** `resolved` (developer, 2026-11-30): opt-in for every platform
+for now — it relies on public data being available for the taxon, which
+holds for ants but not for every group. Proposed by Claude the night
+before
 
 Magnan proposal §11.3, module 2. Choices made: tRNAscan-SE (organellar
 mode, already run, ANN-02) is the second opinion (MiTFi is not run);
@@ -665,8 +668,8 @@ until approved.
 ## D30 — rRNA ends (curation module 3, first part)
 
 **Affects:** `CUR-03`
-**Status:** `proposed` (Claude, night of 2026-11-29, awaiting the
-developer)
+**Status:** `resolved` (developer, 2026-11-30): opt-in for every platform
+for now (same reason as D28). Proposed by Claude the night before
 
 Magnan proposal §11.3, module 3. Done now, without profile HMMs: MITOS2's
 rRNA pieces merged into one feature; an end next to a tRNA (≤ 300 bp, no

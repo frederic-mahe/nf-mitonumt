@@ -4,7 +4,8 @@
 #   CUR-01 homopolymer table: the polishing reads mapped to the final
 #          mitogenome (minimap2 --cs), bin/homopolymer_table.py, published
 #          in <sample>/curation/; on for a platform whose entry has
-#          curation.homopolymers true (off by default); --homopolymer_min_run
+#          curation.homopolymers true (on for ONT by default, D27);
+#          --homopolymer_min_run
 #   CUR-02 tRNA rescue: tRNAscan-SE hits MITOS2 lacks, added to a curated
 #          BED with the overlapping genes trimmed; curation.trna_rescue,
 #          only when annotating
@@ -41,11 +42,19 @@ EOF
     [ -s "${BATS_TEST_TMPDIR}/out/ont_s/curation/ont_s.homopolymers.tsv" ]
 }
 
-@test "CUR-01j off by default: no platform builds the table" {
+@test "CUR-01j by default only ONT samples build the table; the other modules stay off" {
     nf_valid -stub-run --input "${SHEETS}/all_platforms.csv"
     [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
-    [[ "${output}" != *"HOMOPOLYMER_TABLE"* ]]
-    [[ "${output}" != *"MINIMAP2_CS"* ]]
+    # ont_s and pair_s (ONT + Illumina) are ONT; the others are not.
+    [ -n "$(task_script HOMOPOLYMER_TABLE ont_s "${BATS_TEST_TMPDIR}")" ]
+    [ -n "$(task_script HOMOPOLYMER_TABLE pair_s "${BATS_TEST_TMPDIR}")" ]
+    local sample
+    for sample in clr_s hifi_s ill_s ; do
+        [ -z "$(task_script HOMOPOLYMER_TABLE "${sample}" "${BATS_TEST_TMPDIR}")" ] \
+            || { echo "table for ${sample}"; return 1; }
+    done
+    [[ "${output}" != *"TRNA_RESCUE"* ]]
+    [[ "${output}" != *"RRNA_ENDS"* ]]
 }
 
 @test "CUR-01k without annotation the table has no gene column source" {

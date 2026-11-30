@@ -108,8 +108,9 @@ give it more in a config file passed with `-c`:
 
 ### Curation modules (optional)
 
-Three report-only modules, learned on the first mitogenome, are off by
-default. Switch them on per platform with a config file passed with `-c`:
+Three report-only modules, learned on the first mitogenome. The
+homopolymer table is on by default for Nanopore samples; the other two are
+opt-in. Switch them per platform with a config file passed with `-c`:
 
 ```groovy
 params.platforms.ont.curation = [homopolymers: true, trna_rescue: true, rrna_ends: true]
