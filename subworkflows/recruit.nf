@@ -12,6 +12,7 @@
 
 include { DIAMOND_BLASTX as DIAMOND_READS     } from '../modules/diamond_blastx'
 include { MINIMAP2_ALIGN as MINIMAP2_BAITS    } from '../modules/minimap2_align'
+include { FILTER_BAIT_HITS                  } from '../modules/filter_bait_hits'
 include { FILTER_BAIT_DENSITY                 } from '../modules/filter_bait_density'
 include { MERGE_READ_IDS                      } from '../modules/merge_read_ids'
 include { SEQKIT_GREP as SEQKIT_CANDIDATES    } from '../modules/seqkit_grep'
@@ -37,9 +38,12 @@ workflow RECRUIT {
     if (params.bait_nucleotides) {
         def baits = file("${params.bait_nucleotides}", checkIfExists: true)
         MINIMAP2_BAITS(to_recruit.map { meta, files -> [meta, baits, files] }, 'baits')
-        hits = hits.join(MINIMAP2_BAITS.out.paf)
+        // only hits covering most of the read recruit it (RCR-08)
+        FILTER_BAIT_HITS(MINIMAP2_BAITS.out.paf)
+        hits = hits.join(FILTER_BAIT_HITS.out.paf)
             .map { meta, tables, paf -> [meta, tables + [paf]] }
         ch_versions = ch_versions.mix(MINIMAP2_BAITS.out.versions)
+            .mix(FILTER_BAIT_HITS.out.versions)
     }
 
     MERGE_READ_IDS(hits)

@@ -23,6 +23,7 @@ include { MINIMAP2_CS                       } from '../modules/minimap2_cs'
 include { HOMOPOLYMER_TABLE                 } from '../modules/homopolymer_table'
 include { TRNA_RESCUE                       } from '../modules/trna_rescue'
 include { RRNA_ENDS                         } from '../modules/rrna_ends'
+include { NHMMER_RRNA                       } from '../modules/nhmmer_rrna'
 include { SAMPLE_SUMMARY                    } from '../modules/sample_summary'
 include { coerce_bool                       } from '../modules/local/functions'
 
@@ -114,7 +115,20 @@ workflow MITONUMT {
             .mix(MITOS2_ANNOTATE.out.annotation
                 .filter { meta, dir -> wants_rrna.call(meta) && !(meta.curation.trna_rescue == true) }
                 .map { meta, dir -> [meta, dir.resolve('result.bed')] })
-        RRNA_ENDS(rrna_in)
+        // with --rrna_hmms, the profiles set the ends no tRNA fixes
+        def rrna_tables = channel.empty()
+        if (params.rrna_hmms) {
+            NHMMER_RRNA(FINALIZE_MITOGENOME.out.mitogenome.filter { meta, fasta -> wants_rrna.call(meta) },
+                file("${params.rrna_hmms}", checkIfExists: true))
+            rrna_tables = NHMMER_RRNA.out.table
+            ch_versions = ch_versions.mix(NHMMER_RRNA.out.versions)
+        }
+        def rrna_with_tables = params.rrna_hmms
+            ? rrna_in.map { meta, bed -> [meta.id, meta, bed] }
+                .join(rrna_tables.map { meta, tbl -> [meta.id, tbl] })
+                .map { id, meta, bed, tbl -> [meta, bed, tbl] }
+            : rrna_in.map { meta, bed -> [meta, bed, []] }
+        RRNA_ENDS(rrna_with_tables)
         ch_versions = ch_versions.mix(RRNA_ENDS.out.versions)
     }
 
@@ -147,9 +161,11 @@ workflow MITONUMT {
         .join(ch_annotation.map { meta, f -> [meta.id, f] }, remainder: true)
         .join(HOMOPOLYMER_TABLE.out.table.map { meta, f -> [meta.id, f] }, remainder: true)
         .join(ch_rescue.map { meta, f -> [meta.id, f] }, remainder: true)
+        .join(POLISH.out.select_paf.map { meta, f -> [meta.id, f] }, remainder: true)
+        .join(QC.out.filtered_stats.map { meta, f -> [meta.id, f] }, remainder: true)
         .filter { row -> row[1] != null }
-        .map { id, meta, fasta, contigs, polish, dir, hp, rescue ->
-            [meta, fasta, contigs, polish ?: [], dir ?: [], hp ?: [], rescue ?: []] }
+        .map { id, meta, fasta, contigs, polish, dir, hp, rescue, paf, stats ->
+            [meta, fasta, contigs, polish ?: [], dir ?: [], hp ?: [], rescue ?: [], paf ?: [], stats ?: []] }
     SAMPLE_SUMMARY(summary_in)
     SAMPLE_SUMMARY.out.summary
         .map { meta, f -> f }

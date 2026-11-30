@@ -94,7 +94,7 @@ them (`--polisher racon` turns two Racon rounds on).
 | `--min_read_quality`, `--min_read_length` | 10, 300 | Nanopore read filter (chopper); PacBio CLR reads are filtered on length only; no maximum length |
 | `--bait_proteins` | Hymenoptera set | mitochondrial proteins used to recruit candidate reads and to find *cox1*; give your own for other taxa (`assets/baits/build_baits.py` builds one from RefSeq) |
 | `--getorganelle_db` | GetOrganelle's own | GetOrganelle database directory for Illumina samples (build it with the pipeline's GetOrganelle environment: `get_organelle_config.py -a animal_mt`; a database built with a newer BLAST cannot be read) |
-| `--bait_nucleotides` | none | optional related mitogenomes (FASTA), a second recruitment bait |
+| `--bait_nucleotides` | none | optional related mitogenomes (FASTA), a second recruitment bait: it catches the rRNA and control-region reads the protein bait misses; a hit counts only when ≥ 80% of the read aligns at ≥ 80% identity (`--bait_nucleotides_min_aligned_fraction`, `--bait_nucleotides_min_identity`) |
 | `--polish_min_aligned_fraction` | 0.8 | a read polishes only if it aligns over this fraction of its length (and above the platform's identity cut-off) |
 | `--assemblers`, `--polisher`, `--mapping_preset`, `--polish_min_identity` | per platform | override the per-platform settings of `conf/platforms.config`, for every sample of the run; the run stops at startup if the value does not suit a platform in the samplesheet (e.g. `--assemblers flye` with an Illumina sample) |
 | `--publish_mode` | copy | or `link`, `symlink`, `rellink` |
@@ -122,7 +122,11 @@ params.platforms.ont.curation = [homopolymers: true, trna_rescue: true, rrna_end
   to a curated BED, and genes running into them are trimmed to an
   incomplete T / TA stop.
 - `rrna_ends`: MITOS2's rRNA pieces are merged and their ends set at the
-  neighbouring tRNAs; an end with no tRNA next to it is marked approximate.
+  neighbouring tRNAs; an end with no tRNA next to it is marked approximate,
+  or set from rRNA profile HMMs with `--rrna_hmms` (for ants:
+  `--rrna_hmms assets/rrna/formicidae_rrna.hmm`, built from the RefSeq ant
+  mitogenomes by `assets/rrna/build_rrna_hmms.py`; another taxon can be
+  built the same way).
 
 The mitogenome itself is never edited; the outputs go to
 `<sample>/curation/`.
@@ -145,7 +149,9 @@ results/
 ├── <sample>/
 │   ├── <sample>.mitogenome.fa     final mitogenome, rotated to start at cox1
 │   ├── <sample>.summary.tsv       one-row summary: length, circularity, genes
-│   │                              found / split, read classes, depth
+│   │                              found / split, read classes, mean and
+│   │                              minimum depth, reads across the circle's
+│   │                              junction, mito share of the reads
 │   ├── qc/                        read statistics before/after filtering,
 │   │                              recruitment counts per bait, bait-hit
 │   │                              density per read (PacBio CLR)

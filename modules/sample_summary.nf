@@ -5,12 +5,14 @@ def summary_option(flag, value) {
     value ? " ${flag} ${value}" : ''
 }
 
-def sample_summary_command(meta, mito, contigs, polish, annotation, homopolymers, rescue) {
+def sample_summary_command(meta, mito, contigs, polish, annotation, homopolymers, rescue, paf, stats) {
     "sample_summary.py --sample ${meta.id} --mitogenome ${mito} --contigs ${contigs}" +
         summary_option('--polish-table', polish) +
         (annotation ? " --bed ${annotation}/result.bed" : '') +
         summary_option('--homopolymers', homopolymers) +
         summary_option('--trna-rescue', rescue) +
+        summary_option('--select-paf', paf) +
+        summary_option('--read-stats', stats) +
         " --out ${meta.id}.summary.tsv"
 }
 
@@ -20,13 +22,13 @@ process SAMPLE_SUMMARY {
 
     conda "${moduleDir}/envs/sample_summary.yml"
     container 'quay.io/biocontainers/python:3.12.12'
-    ext command: { sample_summary_command(meta, mito, contigs, polish, annotation, homopolymers, rescue) }
+    ext command: { sample_summary_command(meta, mito, contigs, polish, annotation, homopolymers, rescue, paf, stats) }
 
     publishDir { "${params.outdir}/${meta.id}" }, mode: params.publish_mode,
                saveAs: { name -> name == 'versions.tsv' ? null : name }
 
     input:
-    tuple val(meta), path(mito), path(contigs), path(polish), path(annotation), path(homopolymers), path(rescue)
+    tuple val(meta), path(mito), path(contigs), path(polish), path(annotation), path(homopolymers), path(rescue), path(paf), path(stats)
 
     output:
     tuple val(meta), path("${meta.id}.summary.tsv"), emit: summary

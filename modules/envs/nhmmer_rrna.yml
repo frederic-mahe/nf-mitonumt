@@ -1,0 +1,6 @@
+name: nhmmer_rrna
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - hmmer=3.4

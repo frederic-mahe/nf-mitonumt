@@ -39,5 +39,7 @@ workflow QC {
 
     emit:
     reads = filtered.mix(by_filter.none)
+    // read statistics of the filtered reads, [meta, nanoq.txt] (RPT-02)
+    filtered_stats = NANOQ_FILTERED.out.stats
     versions = ch_versions
 }

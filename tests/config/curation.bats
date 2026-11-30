@@ -11,7 +11,8 @@
 #          only when annotating
 #   CUR-03 rRNA ends: MITOS2's rRNA pieces merged, ends set at tRNA
 #          boundaries; curation.rrna_ends; reads the tRNA-rescue BED when
-#          that runs too, else MITOS2's
+#          that runs too, else MITOS2's; with --rrna_hmms, nhmmer on the
+#          final mitogenome sets the free ends (CUR-04 profiles)
 #
 # The table itself is tested in tests/python/test_homopolymer_table.py.
 
@@ -133,4 +134,28 @@ EOF
     nf_valid -stub-run --skip_annotation -c "${BATS_TEST_TMPDIR}/r.config"
     [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
     [[ "${output}" != *"RRNA_ENDS"* ]]
+}
+
+@test "CUR-03k --rrna_hmms runs nhmmer on the mitogenome and passes its table to the rRNA ends" {
+    printf '%s\n' "params.platforms.ont.curation = [rrna_ends: true]" > "${BATS_TEST_TMPDIR}/r.config"
+    nf_valid -stub-run -c "${BATS_TEST_TMPDIR}/r.config" \
+        --rrna_hmms "${REPO_ROOT}/assets/rrna/formicidae_rrna.hmm"
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    local script
+    script="$(task_script NHMMER_RRNA ont_s "${BATS_TEST_TMPDIR}")"
+    [ -f "${script}" ] || { echo "no NHMMER_RRNA"; return 1; }
+    grep -q "nhmmer --dna --cpu 1 --noali --tblout ont_s.rrna.tbl formicidae_rrna.hmm ont_s.mitogenome.fa" "${script}" \
+        || { cat "${script}"; return 1; }
+    grep -q -- "--report ont_s.rrna_ends.tsv --nhmmer ont_s.rrna.tbl" \
+        "$(task_script RRNA_ENDS ont_s "${BATS_TEST_TMPDIR}")"
+}
+
+@test "CUR-03l no nhmmer without rrna_ends, and a missing --rrna_hmms fails at startup" {
+    nf_valid -stub-run --rrna_hmms "${REPO_ROOT}/assets/rrna/formicidae_rrna.hmm"
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    [[ "${output}" != *"NHMMER_RRNA"* ]]
+    nf_valid -stub-run --rrna_hmms "${BATS_TEST_TMPDIR}/none.hmm"
+    [ "${status}" -ne 0 ]
+    [[ "${output}" == *"'rrna_hmms'"*"does not exist"* ]] || { echo "${output}"; return 1; }
+    no_process_ran
 }

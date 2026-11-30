@@ -10,8 +10,10 @@ not count as genes. An end with no tRNA next to it keeps MITOS2's
 coordinate and is flagged approximate in the name ("rrnS (5' end
 approx.)"; on +, the low end is 5', on - the high end). In F192 the
 profile-HMM ends fell about 30 bp short of the tRNA boundaries, and the
-congener poly(A) site sat at the boundary (§8c). Profile HMMs for the free
-end are not run yet.
+congener poly(A) site sat at the boundary (§8c). With --nhmmer (an
+nhmmer --tblout of rRNA profiles, CUR-04), a free end is set at the
+envelope of the best hit of that rRNA overlapping it, and named "approx.,
+HMM" (§8c: rrnS 5' end from the envelope).
 
 Outputs: --out-bed, the BED with the merged rRNAs (sorted by start), and
 --report: rrna, pieces, MITOS2 span and new span (1-based), strand, and
@@ -48,6 +50,25 @@ def is_gene(name: str) -> bool:
     return not re.match(r"(OH|OL)(_\d+)?$|control", name)
 
 
+def envelopes(path: Optional[str]) -> dict[str, list[tuple[float, int, int]]]:
+    """rRNA name -> [(E-value, 0-based start, end)] of the nhmmer hits'
+    envelopes."""
+    hits: dict[str, list[tuple[float, int, int]]] = {}
+    if not path:
+        return {}
+    with open(path) as handle:
+        for line in handle:
+            if line.startswith("#") or not line.strip():
+                continue
+            f = line.split()
+            if len(f) < 13:
+                continue
+            e1, e2 = int(f[8]), int(f[9])
+            hits.setdefault(f[2], []).append(
+                (float(f[12]), min(e1, e2) - 1, max(e1, e2)))
+    return hits
+
+
 def read_bed(path: str) -> list[Feature]:
     rows: list[Feature] = []
     with open(path) as handle:
@@ -65,7 +86,9 @@ def main(argv: Optional[list[str]] = None) -> int:
     parser.add_argument("--out-bed", required=True)
     parser.add_argument("--report", required=True)
     parser.add_argument("--max-gap", type=int, default=MAX_GAP)
+    parser.add_argument("--nhmmer")
     args = parser.parse_args(argv)
+    profiles = envelopes(args.nhmmer)
 
     features = read_bed(args.bed)
     pieces: dict[str, list[Feature]] = {}
@@ -98,12 +121,27 @@ def main(argv: Optional[list[str]] = None) -> int:
         if (right_gene and right_gene.name.startswith("trn")
                 and right_gene.start - end <= args.max_gap):
             new_end, end_by = right_gene.start, right_gene.name
+        # a free end from the best overlapping profile envelope (CUR-04)
+        overlapping = sorted(h for h in profiles.get(base, [])
+                             if h[1] < end and start < h[2])
+        if overlapping:
+            _, env_start, env_end = overlapping[0]   # lowest E-value
+            if start_by == "approximate":
+                new_start, start_by = env_start, "HMM envelope"
+            if end_by == "approximate":
+                new_end, end_by = env_end, "HMM envelope"
         low_is_5 = strand == "+"
-        free_5 = (start_by if low_is_5 else end_by) == "approximate"
-        free_3 = (end_by if low_is_5 else start_by) == "approximate"
-        name = base + ("" if not (free_5 or free_3) else
-                       " (5' and 3' ends approx.)" if free_5 and free_3 else
-                       " (5' end approx.)" if free_5 else " (3' end approx.)")
+        end5 = start_by if low_is_5 else end_by
+        end3 = end_by if low_is_5 else start_by
+        suffix = {"approximate": "", "HMM envelope": ", HMM"}
+        free_ends = [(side, by) for side, by in (("5'", end5), ("3'", end3))
+                     if by in suffix]
+        if len(free_ends) == 2 and end5 == end3:
+            notes = [f"5' and 3' ends approx.{suffix[end5]}"]
+        else:
+            notes = [f"{side} end approx.{suffix[by]}"
+                     for side, by in free_ends]
+        name = base + (f" ({'; '.join(notes)})" if notes else "")
         merged.append(Feature(parts[0].seqid, new_start, new_end, name,
                               parts[0].score, strand))
         report.append([base, str(len(parts)), str(start + 1), str(end),

@@ -182,7 +182,8 @@ build a bait set for any taxon (outside the run) is needed either way.
 ## D07 — Assemblies (FASTA) as input?
 
 **Affects:** none yet
-**Status:** `open` — deferred. The *D. orientalis* case (mitogenome
+**Status:** `resolved` (developer, 2026-11-30): the pipeline does not
+accept assemblies as input for now. Was: `open` — deferred. The *D. orientalis* case (mitogenome
 buried in a nuclear scaffold) argues for a depth/circularity check when
 the input is an assembly; not before M2.
 
@@ -255,8 +256,8 @@ length?) is not specified. M0 uses a `consensus: 'first'` entry in
 `conf/platforms.config`: the first listed assembler's output is the
 draft. To decide before M2.
 
-**Amendment proposed (Claude, night of 2026-11-29, awaiting the
-developer):** Illumina uses consensus `select` (ASM-06's pooling, ASM-02's
+**Amendment accepted (developer, 2026-11-30; proposed by Claude the
+night before):** Illumina uses consensus `select` (ASM-06's pooling, ASM-02's
 rule: circular first, then more PCGs, then longer) rather than "MEGAHIT's
 longest contig whenever GetOrganelle is not circular" (`ASM-08`). On
 *D. kohli* ERR8136047 (first 1 M pairs), GetOrganelle gives a linear
@@ -335,8 +336,18 @@ chopper cut-offs are global parameters (`--min_read_quality 10`,
 ## D14 — Which platforms recruit before assembly
 
 **Affects:** `RCR-04`, `RCR-07`
-**Status:** `proposed` (night of 2026-11-29; was `deferred to M2`,
-developer, 2026-11-29)
+**Status:** `resolved` (developer, 2026-11-30: accepted, on the evidence
+below; proposed by Claude the night of 2026-11-29; was `deferred to M2`)
+
+**Eight small *Dorylus* WGS runs (SRR8195314–42, 1.6–3.3 M pairs,
+2026-11-30), whole pipeline:** 7 of 8 give a 15.1–15.8 kb mitogenome with
+13 PCGs. MEGAHIT on GetOrganelle's reads supplies it for *D. affinis*
+(15,652 bp; GetOrganelle: 2 pieces, longest 15,440) and *D. conradti*
+(15,137 bp; GetOrganelle: 3 pieces, longest 13,032). For *D. mayri* the
+selection rejects GetOrganelle's 26.6 kb repeat array (> 25 kb) and keeps
+its 15,595 bp scaffold. *D. braunsi* fails: both assemblers split it in
+the same two pieces (GetOrganelle 6,508 + 9,205; MEGAHIT 6,498 + 9,173;
+6 PCGs each), a feature of the sample, not of recruitment.
 
 The three long-read platforms recruit (§11.2: "same" for all); Illumina
 does not in M1, because GetOrganelle seeds and extends from its own
@@ -412,8 +423,21 @@ exactly (fractions), inclusive.
 
 ## D18 — The third bait (R3)
 
-**Affects:** `RCR-*`
-**Status:** `proposed`
+**Affects:** `RCR-*`, `RCR-08`
+**Status:** `resolved` (developer, 2026-11-30): no third bait; the
+nucleotide bait's hits are filtered (`RCR-08`).
+
+**Measured (2026-11-30):** mito reads = filtered reads aligned to their
+own mitogenome (doubled) over ≥ 80% at ≥ 95% identity. The protein bait
+(R1) recruits 84.2% of them in F192 (6,934 / 8,234) and 80.7% in F193
+(snapshot 1, 1,701 / 2,109); the missed reads lie in the rRNAs and the
+control region (no protein there). Both still assemble complete circular
+mitogenomes, and polishing uses all filtered reads (RCR-04). F192 v3 as
+`--bait_nucleotides` on F193's reads (11% divergent): every minimap2 hit
+kept → 99.7% of the mito reads but 16,576 candidates (+5,820 non-mito,
+reads carrying NUMT segments) and a failed assembly (one 4.4 kb circle);
+hits kept only when ≥ 80% of the read aligns at ≥ 80% identity → 99.2% of
+the mito reads, 10,863 candidates (+116 non-mito).
 
 §4.1 names MitoGeneExtractor as R3, §11.2 a k-mer depth bait; neither is
 in M1. R1 (DIAMOND, protein) and R2 (minimap2, nucleotide, optional
@@ -687,4 +711,12 @@ Checked on the F192 acceptance output (after tRNA rescue): rrnL 11,244–
 12,634 (−), as curated (one base apart, from trnL1's MITOS2 coordinate);
 rrnS 3′ end at trnV as curated; its 5′ end stays at MITOS2's 13,360 and is
 flagged approximate (curated, from the HMM: 13,520). Off everywhere for now.
+
+**HMM part (2026-11-30, developer: "create HMMs from RefSeq for our
+ants"):** profiles built by `assets/rrna/build_rrna_hmms.py` from the 66
+RefSeq ant mitogenomes (CUR-04), used through `--rrna_hmms` (default none:
+the profiles are taxon-specific). On F192 v3 they give rrnS 13,516–12,711
+(envelope 13,519), as §8c; on F193 the rrnS 5′ end moves from MITOS2's
+13,396 to the envelope, 13,554. Default of `--rrna_hmms` (none rather than
+the ant profiles) chosen by Claude, to confirm.
 

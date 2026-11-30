@@ -43,7 +43,8 @@ def known_params() {
         'rotation_max_shift',
         // annotation
         'mitos_refdata', 'skip_annotation', 'getorganelle_db',
-        'homopolymer_min_run',
+        'homopolymer_min_run', 'bait_nucleotides_min_aligned_fraction',
+        'bait_nucleotides_min_identity', 'rrna_hmms',
         // per-platform table (conf/platforms.config) and its overrides
         'platforms',
         'mapping_preset', 'polish_min_identity', 'assemblers', 'polisher',
