@@ -101,3 +101,16 @@ def test_rpt01d_curation_counts(tmp_path: Path) -> None:
 def test_rpt01e_header_field_parser() -> None:
     assert ss.header_fields(">s rotated=no length=5 source=x") == {
         "rotated": "no", "length": "5", "source": "x"}
+
+
+def test_rpt01f_a_gene_in_a_and_b_parts_counts_as_split(
+        tmp_path: Path) -> None:
+    """MITOS2 also names the parts of one gene -a / -b (F193 cox3)."""
+    bed = ("s\t0\t5\tcox3-a\t0\t+\ns\t6\t9\tcox3-b\t0\t+\n"
+           "s\t9\t12\tnad5_0-a\t0\t-\ns\t12\t14\tnad5_0-b\t0\t-\n"
+           "s\t14\t16\tcob\t0\t+\n"
+           "s\t16\t18\trrnL-a\t0\t-\ns\t18\t20\trrnL-b\t0\t-\n")
+    row = run(tmp_path, mito=MITO, contigs=CONTIGS, bed=bed)
+    assert row["pcgs"] == "3"
+    assert row["pcgs_split"] == "cox3,nad5"
+    assert row["rrnas"] == "1"

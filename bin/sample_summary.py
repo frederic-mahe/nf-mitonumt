@@ -8,11 +8,11 @@ empty, meaning "not measured", not zero.
 Columns: sample; length, rotated, refined, source (the mitogenome header);
 circular (the selected contig in the contig report); pcgs (distinct
 protein-coding genes in the MITOS2 BED), pcgs_split (genes MITOS2 splits
-into parts: frameshifts), trnas, rrnas (distinct names); polish_reads,
-numt_like_reads (class low_identity), partial_reads (partial and
-low_identity_partial), mean_depth (aligned bases of the polishing reads /
-length); homopolymer_flags (flagged rows of the homopolymer table);
-trnas_rescued (tRNAs the rescue added).
+into parts, named _0/_1 or -a/-b: frameshifts), trnas, rrnas (distinct
+names); polish_reads, numt_like_reads (class low_identity), partial_reads
+(partial and low_identity_partial), mean_depth (aligned bases of the
+polishing reads / length); homopolymer_flags (flagged rows of the
+homopolymer table); trnas_rescued (tRNAs the rescue added).
 
   sample_summary.py --sample s --mitogenome s.mitogenome.fa \\
       --contigs s.contigs.tsv [--polish-table s.polish_reads.tsv] \\
@@ -60,8 +60,10 @@ def gene_counts(path: str) -> dict[str, str]:
             if len(fields) >= 4:
                 names.append(fields[3])
     pcgs = {base_name(n) for n in names if base_name(n) in PCGS}
+    # MITOS2 marks the parts of one gene _0/_1 and/or -a/-b (frameshifts)
     split = sorted({base_name(n) for n in names
-                    if base_name(n) in PCGS and re.search(r"_\d+$", n)})
+                    if base_name(n) in PCGS
+                    and re.search(r"(_\d+|-[ab])$", n)})
     trnas = {base_name(n) for n in names if n.startswith("trn")}
     rrnas = {base_name(n) for n in names if n.startswith("rrn")}
     return {"pcgs": str(len(pcgs)), "pcgs_split": ",".join(split),
