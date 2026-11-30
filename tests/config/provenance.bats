@@ -153,7 +153,7 @@ PYTHON
     for f in execution_report.html execution_timeline.html \
              execution_trace.txt pipeline_dag.html params.json ; do
         [ -s "${BATS_TEST_TMPDIR}/elsewhere/pipeline_info/${f}" ] || {
-            echo "missing ${f}"; ls -R "${BATS_TEST_TMPDIR}" | head -40; return 1
+            echo "missing ${f}"; find "${BATS_TEST_TMPDIR}" | head -40; return 1
         }
     done
     [ ! -e "${BATS_TEST_TMPDIR}/demo_results" ]
