@@ -336,8 +336,18 @@ chopper cut-offs are global parameters (`--min_read_quality 10`,
 ## D14 — Which platforms recruit before assembly
 
 **Affects:** `RCR-04`, `RCR-07`
-**Status:** `proposed` (night of 2026-11-29; was `deferred to M2`,
-developer, 2026-11-29)
+**Status:** `proposed`, evidence for acceptance below (night of
+2026-11-29; was `deferred to M2`, developer, 2026-11-29)
+
+**Eight small *Dorylus* WGS runs (SRR8195314–42, 1.6–3.3 M pairs,
+2026-11-30), whole pipeline:** 7 of 8 give a 15.1–15.8 kb mitogenome with
+13 PCGs. MEGAHIT on GetOrganelle's reads supplies it for *D. affinis*
+(15,652 bp; GetOrganelle: 2 pieces, longest 15,440) and *D. conradti*
+(15,137 bp; GetOrganelle: 3 pieces, longest 13,032). For *D. mayri* the
+selection rejects GetOrganelle's 26.6 kb repeat array (> 25 kb) and keeps
+its 15,595 bp scaffold. *D. braunsi* fails: both assemblers split it in
+the same two pieces (GetOrganelle 6,508 + 9,205; MEGAHIT 6,498 + 9,173;
+6 PCGs each), a feature of the sample, not of recruitment.
 
 The three long-read platforms recruit (§11.2: "same" for all); Illumina
 does not in M1, because GetOrganelle seeds and extends from its own
