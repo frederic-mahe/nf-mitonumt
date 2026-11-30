@@ -116,6 +116,7 @@ expected_for() {
         echo "FINALIZE_MITOGENOME 1"
         echo "MITOS2_ANNOTATE 1"
         echo "TRNASCAN_SE 1"
+        echo "SAMPLE_SUMMARY 1"   # RPT-01
         echo "COLLECT_VERSIONS 1"
     } | LC_ALL=C sort
 }

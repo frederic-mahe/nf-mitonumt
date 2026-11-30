@@ -648,8 +648,8 @@ base apart where tRNAscan-SE's tRNA starts differ from the curated ones
 ## D29 — The sample summary (report, first part)
 
 **Affects:** `RPT-01`
-**Status:** `proposed` (Claude, night of 2026-11-29, awaiting the
-developer)
+**Status:** `resolved` (developer, 2026-11-30: approved, with the PLT-03
+patch); proposed by Claude the night before
 
 The family `RPT` asks for depth, junction, frames, read classes and mito
 share. First part: a one-row TSV per sample from files already published

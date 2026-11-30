@@ -285,7 +285,7 @@ reports; none edits the mitogenome.
 
 | ID     | Specification |
 | ------ | ------------- |
-| RPT-01 | **Sample summary** (D29, proposed). Every sample gets `<outdir>/<sample>/<sample>.summary.tsv`, one row built by `bin/sample_summary.py` from published files: length, circular (selected contig), source contig, rotation (`rotated`, `refined`), distinct PCGs / split PCGs / tRNAs / rRNAs in MITOS2's BED, polishing read classes (polish, NUMT-like = low_identity, partial) and mean depth (aligned bases of the polishing reads / length), homopolymer flags and rescued tRNAs; an input the sample lacks leaves its columns empty. The rows are gathered, sorted by sample, into `<outdir>/pipeline_info/summary.tsv`. |
+| RPT-01 | **Sample summary** (D29). Every sample gets `<outdir>/<sample>/<sample>.summary.tsv`, one row built by `bin/sample_summary.py` from published files: length, circular (selected contig), source contig, rotation (`rotated`, `refined`), distinct PCGs / split PCGs / tRNAs / rRNAs in MITOS2's BED, polishing read classes (polish, NUMT-like = low_identity, partial) and mean depth (aligned bases of the polishing reads / length), homopolymer flags and rescued tRNAs; an input the sample lacks leaves its columns empty. The rows are gathered, sorted by sample, into `<outdir>/pipeline_info/summary.tsv`. |
 
 ## 13. Observations (`OBS`)
 
