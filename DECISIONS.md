@@ -799,3 +799,13 @@ step is seeded; RPR-02c fails on the branch until that patch is applied).
 Measurements: see the night file (`night_decisions_20261201.md`).
 Calibration on kohli, 1 M pairs: collapsed circular candidate 31% in its
 worst window (at 8,300; the collapse is at 8,495), correct candidate 9%.
+
+Measured the same night (12 complete small *Dorylus* runs, every
+eligible candidate, 2 M reads per file): correct mitogenomes reach 0.35–0.38
+(*D. fulvus*, *Dorylus* sp. SRR31760450), as high as the kohli collapse
+(0.35–0.37): **the absolute threshold (0.2) does not separate them**. The
+clipped tails there are not adapters; most likely nuclear reads carrying
+NUMT segments. A relative rule (flagged when ≥ 3× the lowest fraction
+among the sample's eligible candidates, and ≥ 0.2) separates every case
+seen, with a single positive case (kohli). To decide: the relative rule,
+or the score as a report column only.
