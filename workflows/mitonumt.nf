@@ -30,6 +30,7 @@ include { HOMOPOLYMER_TABLE                 } from '../modules/homopolymer_table
 include { MINIMAP2_CS as MINIMAP2_CS_SR    } from '../modules/minimap2_cs'
 include { HOMOPOLYMER_TABLE as HOMOPOLYMER_TABLE_SR } from '../modules/homopolymer_table'
 include { FRAME_CHECK                       } from '../modules/frame_check'
+include { HOMOPOLYMER_RESOLVE               } from '../modules/homopolymer_resolve'
 include { TRNA_RESCUE                       } from '../modules/trna_rescue'
 include { RRNA_ENDS                         } from '../modules/rrna_ends'
 include { NHMMER_RRNA                       } from '../modules/nhmmer_rrna'
@@ -230,10 +231,24 @@ workflow MITONUMT {
             .map { id, meta, fasta, dir, long_table, short_table ->
                 [meta, fasta, dir, long_table ?: [], short_table ?: []] }
         FRAME_CHECK(frame_in)
+
+        // Homopolymer resolution (CUR-06): the frame check's proposals
+        // scored on the same read tables.
+        def wants_resolve = { meta -> meta.curation instanceof Map && meta.curation.resolve == true }
+        def resolve_in = FRAME_CHECK.out.report
+            .filter { meta, report -> wants_resolve.call(meta) }
+            .map { meta, report -> [meta.id, meta, report] }
+            .join(HOMOPOLYMER_TABLE.out.table.map { meta, f -> [meta.id, f] }, remainder: true)
+            .join(HOMOPOLYMER_TABLE_SR.out.table.map { meta, f -> [meta.id, f] }, remainder: true)
+            .filter { row -> row[1] != null }
+            .map { id, meta, report, long_table, short_table ->
+                [meta, report, long_table ?: [], short_table ?: []] }
+        HOMOPOLYMER_RESOLVE(resolve_in)
         ch_versions = ch_versions
             .mix(MINIMAP2_CS_SR.out.versions)
             .mix(HOMOPOLYMER_TABLE_SR.out.versions)
             .mix(FRAME_CHECK.out.versions)
+            .mix(HOMOPOLYMER_RESOLVE.out.versions)
     }
 
     // One summary row per sample (RPT-01); an input a sample does not have

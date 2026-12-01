@@ -110,12 +110,12 @@ give it more in a config file passed with `-c`:
 
 ### Curation modules (optional)
 
-Four report-only modules, learned on the first mitogenome. The
+Five report-only modules, learned on the first mitogenome. The
 homopolymer table is on by default for Nanopore samples; the others are
 opt-in. Switch them per platform with a config file passed with `-c`:
 
 ```groovy
-params.platforms.ont.curation = [homopolymers: true, trna_rescue: true, rrna_ends: true, frame: true]
+params.platforms.ont.curation = [homopolymers: true, trna_rescue: true, rrna_ends: true, frame: true, resolve: true]
 ```
 
 - `homopolymers`: per homopolymer, the run lengths the polishing reads
@@ -134,6 +134,12 @@ params.platforms.ont.curation = [homopolymers: true, trna_rescue: true, rrna_end
   length, one base longer or shorter, would restore the frame, and how many
   reads support that length (the polishing reads and, for a long+short
   sample, the short reads).
+- `resolve` (needs `frame`): for each length `frame` proposes, whether the
+  reads support it, judged against how the reads call the run's other
+  homopolymers (in intact genes): `resolved` only when the frame and the
+  reads clearly agree (`--resolve_margin`), otherwise unresolved; a
+  histogram of run lengths too wide for one true length is flagged (a
+  possible length heteroplasmy).
 
 The mitogenome itself is never edited; the outputs go to
 `<sample>/curation/`.
@@ -176,7 +182,8 @@ results/
 │                                  flagged); curated BED with the tRNAs MITOS2
 │                                  dropped and the trimmed genes; rRNA pieces
 │                                  merged, ends at tRNA boundaries; frame
-│                                  check of the protein-coding genes
+│                                  check of the protein-coding genes;
+│                                  homopolymer resolution
 └── pipeline_info/
     ├── params.json                parameters used, per-platform values included
     ├── summary.tsv                the samples' summary rows, together

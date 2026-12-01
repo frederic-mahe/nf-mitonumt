@@ -45,7 +45,7 @@ def known_params() {
         'mitos_refdata', 'skip_annotation', 'getorganelle_db',
         'homopolymer_min_run', 'bait_nucleotides_min_aligned_fraction',
         'bait_nucleotides_min_identity', 'rrna_hmms', 'getorganelle_coverage',
-        'clip_reads',
+        'clip_reads', 'resolve_margin',
         // per-platform table (conf/platforms.config) and its overrides
         'platforms',
         'mapping_preset', 'polish_min_identity', 'assemblers', 'polisher',
@@ -197,7 +197,7 @@ def curation_errors(String name, entry) {
     if (!(cur instanceof Map))
         return ["  - ${where}: curation must map module names to true or false (got: '${cur}')."]
     def errors = []
-    def known = ['homopolymers', 'trna_rescue', 'rrna_ends', 'frame']
+    def known = ['homopolymers', 'trna_rescue', 'rrna_ends', 'frame', 'resolve']
     def unknown = cur.keySet().collect { "${it}".toString() }.findAll { !(it in known) }
     if (unknown)
         errors << "  - ${where}: curation names ${unknown.join(', ')} (valid: ${known.join(', ')})."
@@ -205,6 +205,9 @@ def curation_errors(String name, entry) {
         if (!(v instanceof Boolean))
             errors << "  - ${where}: curation.${k} must be true or false (got: '${v}')."
     }
+    // CUR-06 reads the frame check's table
+    if (cur.resolve == true && cur.frame != true)
+        errors << "  - ${where}: curation.resolve needs curation.frame (the frame check proposes the lengths it scores)."
     errors
 }
 

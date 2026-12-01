@@ -103,6 +103,9 @@ def helpMessage() {
       --homopolymer_min_run
                            Shortest homopolymer in the homopolymer table
                            (default: ${params.homopolymer_min_run}).
+      --resolve_margin     Homopolymer resolution: per-read log10 likelihood
+                           margin a frame-restoring length needs over every
+                           other length (default: ${params.resolve_margin}).
       --rrna_hmms          rRNA profile HMMs (nhmmer) for the rRNA ends, e.g.
                            assets/rrna/formicidae_rrna.hmm for ants
                            (default: none, MITOS2's ends are kept).
@@ -270,6 +273,10 @@ def validateParams() {
     // ASM-09 (GetOrganelle requires more than 10)
     if (!("${params.getorganelle_coverage}" ==~ /\d+/) || "${params.getorganelle_coverage}".toInteger() <= 10)
         errors << "  - 'getorganelle_coverage' must be an integer above 10 (got: '${params.getorganelle_coverage}')."
+
+    // CUR-06
+    if (!valid_identity(params.resolve_margin))
+        errors << "  - 'resolve_margin' must be a number in (0, 1] (got: '${params.resolve_margin}')."
 
     // ASM-10
     if (!("${params.clip_reads}" ==~ /\d+/) || "${params.clip_reads}".toBigInteger() < 1)
