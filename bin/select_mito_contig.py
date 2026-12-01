@@ -14,6 +14,10 @@ The chosen contig goes to stdout unchanged (sequence on 60-column lines);
 --report lists every contig. No candidate: exit 1, the sample fails. A
 linear choice is kept with a warning.
 
+With --clipping (the per-contig table of score_clipping.py, ASM-10), the
+report gains a clip_fraction column: a high value can mean a collapsed
+repeat (D33). It is a report; the choice does not change.
+
   select_mito_contig.py --fasta draft.fa --hits draft.diamond.tsv \\
       --report s.contigs.tsv > s.mito.fa
 
@@ -82,13 +86,28 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     parser.add_argument("--min-length", type=int, default=14000)
     parser.add_argument("--max-length", type=int, default=25000)
     parser.add_argument("--min-pcgs", type=int, default=10)
+    parser.add_argument("--clipping")
     return parser.parse_args(argv)
+
+
+def clip_fractions(path: Optional[str]) -> dict[str, str]:
+    """Contig -> clip_fraction (as written) from a score_clipping table."""
+    fractions: dict[str, str] = {}
+    if not path:
+        return fractions
+    with open(path) as handle:
+        header = handle.readline().rstrip("\n").split("\t")
+        for line in handle:
+            row = dict(zip(header, line.rstrip("\n").split("\t")))
+            fractions[row["contig"]] = row["clip_fraction"]
+    return fractions
 
 
 def main(argv: Optional[list[str]] = None) -> int:
     args = parse_args(argv)
     contigs = read_fasta(args.fasta)
     genes = pcgs_per_contig(args.hits)
+    fractions = clip_fractions(args.clipping)
 
     def eligible(c: Contig) -> bool:
         return (args.min_length <= len(c.sequence) <= args.max_length
@@ -107,12 +126,15 @@ def main(argv: Optional[list[str]] = None) -> int:
         chosen = next(c for c in candidates if rank(c) == best)
 
     with open(args.report, "w") as report:
-        report.write("contig\tlength\tcircular\tpcgs\tselected\n")
+        clip_header = "\tclip_fraction" if args.clipping else ""
+        report.write(f"contig\tlength\tcircular\tpcgs\tselected"
+                     f"{clip_header}\n")
         for c in contigs:
+            clip = f"\t{fractions.get(c.name, '')}" if args.clipping else ""
             report.write(f"{c.name}\t{len(c.sequence)}\t"
                          f"{'yes' if is_circular(c.header) else 'no'}\t"
                          f"{len(genes.get(c.name, set()))}\t"
-                         f"{'yes' if c is chosen else 'no'}\n")
+                         f"{'yes' if c is chosen else 'no'}{clip}\n")
 
     if chosen is None:
         print(f"ERROR: no contig of {args.min_length}-{args.max_length} bp "

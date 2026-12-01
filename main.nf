@@ -22,6 +22,7 @@ include { preprocess_errors      } from './modules/local/functions'
 include { reads_from_errors      } from './modules/local/functions'
 include { no_value               } from './modules/local/functions'
 include { curation_errors        } from './modules/local/functions'
+include { clip_check_errors      } from './modules/local/functions'
 
 
 // Hand-written help (WF-01). Kept in sync with the params block in
@@ -91,6 +92,12 @@ def helpMessage() {
       --getorganelle_coverage
                            Mito coverage GetOrganelle aims at: it reads only
                            as many reads as needed (default: ${params.getorganelle_coverage}).
+
+    Read-clipping check (on per platform, conf/platforms.config `clip_check`):
+      --clip_reads         Reads per file mapped back to the draft's contigs
+                           (seeded subsample; default: ${params.clip_reads});
+                           the contig report gains the clipped fraction of
+                           each contig's worst window.
 
     Curation (on per platform, conf/platforms.config `curation`):
       --homopolymer_min_run
@@ -264,6 +271,10 @@ def validateParams() {
     if (!("${params.getorganelle_coverage}" ==~ /\d+/) || "${params.getorganelle_coverage}".toInteger() <= 10)
         errors << "  - 'getorganelle_coverage' must be an integer above 10 (got: '${params.getorganelle_coverage}')."
 
+    // ASM-10
+    if (!("${params.clip_reads}" ==~ /\d+/) || "${params.clip_reads}".toBigInteger() < 1)
+        errors << "  - 'clip_reads' must be a positive integer (got: '${params.clip_reads}')."
+
     // CUR-03 / CUR-04: optional rRNA profiles
     if (params.rrna_hmms != null && no_value(params.rrna_hmms))
         errors << "  - 'rrna_hmms' needs a file (nhmmer profiles, e.g. assets/rrna/formicidae_rrna.hmm)."
@@ -329,6 +340,7 @@ def validateParams() {
             errors += preprocess_errors("${name}".toString(), entry)
             errors += reads_from_errors("${name}".toString(), entry)
             errors += curation_errors("${name}".toString(), entry)
+            errors += clip_check_errors("${name}".toString(), entry)
         }
     }
     if (params.mapping_preset != null && !("${params.mapping_preset}".toString() in mapping_presets()))

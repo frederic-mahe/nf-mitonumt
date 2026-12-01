@@ -742,3 +742,90 @@ the 83-bp-collapsed candidate end clipped (≥ 20 bp) in 41% of the cases
 within 400 bp of the collapse, against 4% on the correct candidate. It
 adds steps to every run (reviewed test PLT-03).
 
+
+## D32 — Frame-aware homopolymer check (curation module 4)
+
+**Affects:** `CUR-05`
+**Status:** `proposed` (choices made by the developer on 2026-11-30,
+evening; built the night after, off by default)
+
+A homopolymer one base too short or too long in a protein-coding gene
+shifts its frame: MITOS2 then splits the gene (`cox3-a`/`cox3-b`) or
+leaves stops inside it. Cases: F193 *cox3* T11 at 3,578 (reads 10:39,
+11:30, 12:4; only T12 restores the frame); orientalis CLR *nad1* (two
+shifts: A6 → A7 at 11,010 and A9 → A10 at 11,174, the site 67% of the
+short reads support, decision log item 17).
+
+Developer's choices: a **report, no edit** (no second MITOS2 run); a
+frame-restoring length is reported when **at least 2 reads** carry it,
+with the read counts alongside so a person judges reads against frame;
+**short reads** are used as evidence when the sample has them; the
+**genetic code** is the one MITOS2 gets.
+
+Choices made while building (to confirm): sets of up to 3 changes (the
+smallest size that works; orientalis *nad1* needs 2); the pieces of a gene
+are merged by name, so a homopolymer between two pieces (F193 *cox3*: the
+T11 lies in the 32 bp gap between `cox3-a` and `cox3-b`) is inside the
+span; stop codons per NCBI table, the last codon excepted (MITOS2 ends
+genes on incomplete stops). Not covered: a frameshift MITOS2 hides by
+ending the gene early (no internal stop left in the span), and shifts
+outside homopolymers. Switching it on for ONT adds a step to an ONT run
+(reviewed test PLT-03): patch to be prepared when asked.
+
+Developer, 2026-12-01, after the night's runs (at high depth "≥ 2 reads"
+reports noise: orientalis cox3 T6 > 7 with 2 of 690 short reads): keep the
+floor at 2 reads and add a `weakest` column, the set's lowest supporting
+fraction, sets sorted by it (orientalis: the real T10 > 11 at 0.810, the
+noise at 0.003 and 0.010; F193 cox3: T11 > 12 at 0.042, T7 > 8 at 0.021).
+
+## D33 — Read-clipping check in the mito-contig selection
+
+**Affects:** `ASM-10`, `ASM-02`, `PLT-03`, `RPR-02`
+**Status:** `resolved` (developer, 2026-12-01): **a report column only**
+(no veto), scored on alignments at or above the platform's
+`polish_min_identity`, **off by default** until more collapse cases are
+seen; rasusa's subsampling to be compared with vsearch's. PLT-03 and
+RPR-02 extended (patch 9, approved)
+
+Follow-up of D31: on full *D. kohli*, GetOrganelle's circular candidate
+had collapsed an 83 bp AT-rich repeat and "circular first" picked it.
+Reads mapped back end clipped there.
+
+Developer's choices: a flagged candidate is **vetoed** (ranked below
+every clean one, then the usual order); the check runs on the platforms
+whose consensus is `select` (Illumina, PacBio CLR), switched in
+`conf/platforms.config`; the reads are a **seeded subsample** of the
+reads the assemblers saw (new seeded step: RPR-02 grows); the threshold
+is **measured** on the 13 small *Dorylus* runs, the kohli scan, F192 and
+F193 before it is fixed.
+
+Built off by default, so that no reviewed test changes before the
+threshold is confirmed. Switching it on for Illumina and PacBio CLR
+needs two reviewed-test patches (prepared in `~/nf-mitonumt-review/`):
+PLT-03 (four more steps for those platforms) and RPR-02 (the subsample
+step is seeded; RPR-02c fails on the branch until that patch is applied).
+
+Measurements: see the night file (`night_decisions_20261201.md`).
+Calibration on kohli, 1 M pairs: collapsed circular candidate 31% in its
+worst window (at 8,300; the collapse is at 8,495), correct candidate 9%.
+
+Measured the same night (12 complete small *Dorylus* runs, every
+eligible candidate, 2 M reads per file): correct mitogenomes reach 0.35–0.38
+(*D. fulvus*, *Dorylus* sp. SRR31760450), as high as the kohli collapse
+(0.35–0.37): **the absolute threshold (0.2) does not separate them**. The
+clipped tails there are not adapters; most likely nuclear reads carrying
+NUMT segments. A relative rule (flagged when ≥ 3× the lowest fraction
+among the sample's eligible candidates, and ≥ 0.2) separates every case
+seen, with a single positive case (kohli). To decide: the relative rule,
+or the score as a report column only.
+
+Resolution (developer, 2026-12-01, after the measurements above): the
+score is published as `clip_fraction` in the contig report and changes no
+choice; alignments below the platform's identity cut-off are left out
+(this removed most of the NUMT-read clipping on conradti, laevigatus,
+rubellus, spininodis); `clip_check` stays off on every platform.
+
+Subsampling tool (developer asked to compare rasusa with vsearch,
+2026-12-01): both keep mates paired; vsearch is faster (3.4 s vs 29 s per
+small run) but holds the whole input in memory (81–93 GB per file on full
+kohli, 176 M pairs) where rasusa stays at 186 MB (338 s). rasusa is kept.

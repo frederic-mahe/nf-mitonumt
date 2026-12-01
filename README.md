@@ -94,6 +94,7 @@ them (`--polisher racon` turns two Racon rounds on).
 | `--min_read_quality`, `--min_read_length` | 10, 300 | Nanopore read filter (chopper); PacBio CLR reads are filtered on length only; no maximum length |
 | `--bait_proteins` | Hymenoptera set | mitochondrial proteins used to recruit candidate reads and to find *cox1*; give your own for other taxa (`assets/baits/build_baits.py` builds one from RefSeq) |
 | `--getorganelle_coverage` | 300 | mito coverage GetOrganelle aims at: it reads only as many reads as needed (deeper data split its assembly) |
+| `--clip_reads` | 2,000,000 | read-clipping check, on platforms whose entry has `clip_check: true` (off by default): a seeded subsample of this many reads per file is mapped back to the draft's contigs, and the contig report gains each contig's worst fraction of clipped read ends in a 400 bp window (high: possibly a collapsed repeat); the choice is unchanged |
 | `--getorganelle_db` | GetOrganelle's own | GetOrganelle database directory for Illumina samples (build it with the pipeline's GetOrganelle environment: `get_organelle_config.py -a animal_mt`; a database built with a newer BLAST cannot be read) |
 | `--bait_nucleotides` | none | optional related mitogenomes (FASTA), a second recruitment bait: it catches the rRNA and control-region reads the protein bait misses; a hit counts only when ≥ 80% of the read aligns at ≥ 80% identity (`--bait_nucleotides_min_aligned_fraction`, `--bait_nucleotides_min_identity`) |
 | `--polish_min_aligned_fraction` | 0.8 | a read polishes only if it aligns over this fraction of its length (and above the platform's identity cut-off) |
@@ -109,12 +110,12 @@ give it more in a config file passed with `-c`:
 
 ### Curation modules (optional)
 
-Three report-only modules, learned on the first mitogenome. The
-homopolymer table is on by default for Nanopore samples; the other two are
+Four report-only modules, learned on the first mitogenome. The
+homopolymer table is on by default for Nanopore samples; the others are
 opt-in. Switch them per platform with a config file passed with `-c`:
 
 ```groovy
-params.platforms.ont.curation = [homopolymers: true, trna_rescue: true, rrna_ends: true]
+params.platforms.ont.curation = [homopolymers: true, trna_rescue: true, rrna_ends: true, frame: true]
 ```
 
 - `homopolymers`: per homopolymer, the run lengths the polishing reads
@@ -128,6 +129,11 @@ params.platforms.ont.curation = [homopolymers: true, trna_rescue: true, rrna_end
   `--rrna_hmms assets/rrna/formicidae_rrna.hmm`, built from the RefSeq ant
   mitogenomes by `assets/rrna/build_rrna_hmms.py`; another taxon can be
   built the same way).
+- `frame`: protein-coding genes with stop codons in frame (MITOS2 often
+  splits them, `cox3-a` / `cox3-b`) are listed with the homopolymers whose
+  length, one base longer or shorter, would restore the frame, and how many
+  reads support that length (the polishing reads and, for a long+short
+  sample, the short reads).
 
 The mitogenome itself is never edited; the outputs go to
 `<sample>/curation/`.
@@ -161,12 +167,16 @@ results/
 │   ├── annotation/
 │   │   ├── mitos2/                MITOS2 output
 │   │   └── trnascan/              tRNAscan-SE (organellar mode)
+│   ├── partial/                   only when no contig passed the selection (the
+│   │                              sample fails): the contigs carrying PCGs, their
+│   │                              end depths, read links between piece ends
 │   └── curation/                  when on for the platform (conf/platforms.config
 │                                  `curation`): homopolymer table (read run
 │                                  lengths per homopolymer, sites to check
 │                                  flagged); curated BED with the tRNAs MITOS2
 │                                  dropped and the trimmed genes; rRNA pieces
-│                                  merged, ends at tRNA boundaries
+│                                  merged, ends at tRNA boundaries; frame
+│                                  check of the protein-coding genes
 └── pipeline_info/
     ├── params.json                parameters used, per-platform values included
     ├── summary.tsv                the samples' summary rows, together

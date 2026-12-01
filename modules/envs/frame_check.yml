@@ -1,0 +1,6 @@
+name: frame_check
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12.12

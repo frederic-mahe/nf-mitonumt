@@ -12,6 +12,12 @@ include { POLISH                            } from '../subworkflows/polish'
 include { DIAMOND_MAKEDB                    } from '../modules/diamond_makedb'
 include { DIAMOND_BLASTX as DIAMOND_DRAFT   } from '../modules/diamond_blastx'
 include { SELECT_MITO_CONTIG                } from '../modules/select_mito_contig'
+include { RASUSA_SUBSAMPLE                  } from '../modules/rasusa_subsample'
+include { DOUBLE_SEQUENCE as DOUBLE_DRAFT   } from '../modules/double_sequence'
+include { MINIMAP2_ALIGN as MINIMAP2_CLIP   } from '../modules/minimap2_align'
+include { SCORE_CLIPPING                    } from '../modules/score_clipping'
+include { MINIMAP2_ALIGN as MINIMAP2_PARTIAL } from '../modules/minimap2_align'
+include { PARTIAL_PIECES                    } from '../modules/partial_pieces'
 include { DIAMOND_BLASTX as DIAMOND_MITO    } from '../modules/diamond_blastx'
 include { ROTATE_MITOGENOME                 } from '../modules/rotate_mitogenome'
 include { FINALIZE_MITOGENOME               } from '../modules/finalize_mitogenome'
@@ -21,6 +27,9 @@ include { MITOS2_ANNOTATE                   } from '../modules/mitos2_annotate'
 include { TRNASCAN_SE                       } from '../modules/trnascan_se'
 include { MINIMAP2_CS                       } from '../modules/minimap2_cs'
 include { HOMOPOLYMER_TABLE                 } from '../modules/homopolymer_table'
+include { MINIMAP2_CS as MINIMAP2_CS_SR    } from '../modules/minimap2_cs'
+include { HOMOPOLYMER_TABLE as HOMOPOLYMER_TABLE_SR } from '../modules/homopolymer_table'
+include { FRAME_CHECK                       } from '../modules/frame_check'
 include { TRNA_RESCUE                       } from '../modules/trna_rescue'
 include { RRNA_ENDS                         } from '../modules/rrna_ends'
 include { NHMMER_RRNA                       } from '../modules/nhmmer_rrna'
@@ -41,7 +50,43 @@ workflow MITONUMT {
 
     // The mitogenome among the draft's contigs (ASM-02).
     DIAMOND_DRAFT(ASSEMBLE.out.draft, DIAMOND_MAKEDB.out.db, 'draft')
-    SELECT_MITO_CONTIG(ASSEMBLE.out.draft.join(DIAMOND_DRAFT.out.hits))
+
+    // Read-clipping check (ASM-10), where the platform entry asks for it:
+    // a seeded subsample of the reads the assemblers saw, mapped to the
+    // doubled draft; the selection ranks flagged contigs last.
+    def clip_drafts = ASSEMBLE.out.draft.filter { meta, draft -> meta.clip_check == true }
+    RASUSA_SUBSAMPLE(RECRUIT.out.candidates.filter { meta, reads -> meta.clip_check == true })
+    DOUBLE_DRAFT(clip_drafts)
+    MINIMAP2_CLIP(DOUBLE_DRAFT.out.doubled
+        .map { meta, doubled -> [meta.id, meta, doubled] }
+        .join(RASUSA_SUBSAMPLE.out.reads.map { meta, reads -> [meta.id, reads] })
+        .map { id, meta, doubled, reads -> [meta, doubled, reads] }, 'clip')
+    SCORE_CLIPPING(clip_drafts
+        .map { meta, draft -> [meta.id, meta, draft] }
+        .join(MINIMAP2_CLIP.out.paf.map { meta, paf -> [meta.id, paf] })
+        .map { id, meta, draft, paf -> [meta, draft, paf] })
+
+    SELECT_MITO_CONTIG(ASSEMBLE.out.draft.join(DIAMOND_DRAFT.out.hits)
+        .map { meta, draft, hits -> [meta.id, meta, draft, hits] }
+        .join(SCORE_CLIPPING.out.table.map { meta, table -> [meta.id, table] }, remainder: true)
+        .filter { row -> row[1] != null }
+        .map { id, meta, draft, hits, table -> [meta, draft, hits, table ?: []] })
+
+    // Partial result (ASM-12): a sample whose selection found no candidate
+    // emits no draft (its task failed; the sample still fails). Its draft's
+    // contigs with PCGs, with the reads the assemblers saw mapped to them.
+    def unselected = ASSEMBLE.out.draft.join(DIAMOND_DRAFT.out.hits)
+        .map { meta, draft, hits -> [meta.id, meta, draft, hits] }
+        .join(SELECT_MITO_CONTIG.out.draft.map { meta, chosen -> [meta.id, chosen] }, remainder: true)
+        .filter { row -> row[1] != null && row[4] == null }
+        .map { id, meta, draft, hits, chosen -> [id, meta, draft, hits] }
+    MINIMAP2_PARTIAL(unselected
+        .map { id, meta, draft, hits -> [id, meta, draft] }
+        .join(RECRUIT.out.candidates.map { meta, reads -> [meta.id, reads] })
+        .map { id, meta, draft, reads -> [meta, draft, reads] }, 'partial')
+    PARTIAL_PIECES(unselected
+        .join(MINIMAP2_PARTIAL.out.paf.map { meta, paf -> [meta.id, paf] })
+        .map { id, meta, draft, hits, paf -> [meta, draft, hits, paf] })
 
     // Back to the full tuple, keyed by sample id: the drafts come out of a
     // groupTuple, so their order is not the samples' order. Polishing gets
@@ -79,6 +124,12 @@ workflow MITONUMT {
         .mix(RECRUIT.out.versions)
         .mix(ASSEMBLE.out.versions)
         .mix(DIAMOND_DRAFT.out.versions)
+        .mix(RASUSA_SUBSAMPLE.out.versions)
+        .mix(DOUBLE_DRAFT.out.versions)
+        .mix(MINIMAP2_CLIP.out.versions)
+        .mix(SCORE_CLIPPING.out.versions)
+        .mix(MINIMAP2_PARTIAL.out.versions)
+        .mix(PARTIAL_PIECES.out.versions)
         .mix(SELECT_MITO_CONTIG.out.versions)
         .mix(POLISH.out.versions)
         .mix(DIAMOND_MITO.out.versions)
@@ -152,6 +203,39 @@ workflow MITONUMT {
         .mix(MINIMAP2_CS.out.versions)
         .mix(HOMOPOLYMER_TABLE.out.versions)
 
+    // Frame check (CUR-05), per platform entry, with annotation: the
+    // homopolymer table when built and, for a long+short sample, a second
+    // table from its selected short polishing reads (their meta map carries
+    // the short-read preset, POL-09).
+    if (annotate) {
+        def wants_frame = { meta -> meta.curation instanceof Map && meta.curation.frame == true }
+        def sr_curated = FINALIZE_MITOGENOME.out.mitogenome
+            .filter { meta, fasta -> wants_frame.call(meta) && meta.srp }
+            .map { meta, fasta -> [meta.id, fasta] }
+            .join(POLISH.out.sr_polish_reads.map { meta, reads -> [meta.id, meta, reads] })
+            .map { id, fasta, meta, reads -> [meta + [hp_label: 'homopolymers_sr'], fasta, reads] }
+        MINIMAP2_CS_SR(sr_curated)
+        HOMOPOLYMER_TABLE_SR(MINIMAP2_CS_SR.out.paf
+            .map { meta, paf -> [meta.id, meta, paf] }
+            .join(sr_curated.map { meta, fasta, reads -> [meta.id, fasta] })
+            .join(ch_annotation.map { meta, dir -> [meta.id, dir] })
+            .map { id, meta, paf, fasta, dir -> [meta, fasta, paf, dir] })
+        def frame_in = FINALIZE_MITOGENOME.out.mitogenome
+            .filter { meta, fasta -> wants_frame.call(meta) }
+            .map { meta, fasta -> [meta.id, meta, fasta] }
+            .join(ch_annotation.map { meta, dir -> [meta.id, dir] })
+            .join(HOMOPOLYMER_TABLE.out.table.map { meta, f -> [meta.id, f] }, remainder: true)
+            .join(HOMOPOLYMER_TABLE_SR.out.table.map { meta, f -> [meta.id, f] }, remainder: true)
+            .filter { row -> row[1] != null }
+            .map { id, meta, fasta, dir, long_table, short_table ->
+                [meta, fasta, dir, long_table ?: [], short_table ?: []] }
+        FRAME_CHECK(frame_in)
+        ch_versions = ch_versions
+            .mix(MINIMAP2_CS_SR.out.versions)
+            .mix(HOMOPOLYMER_TABLE_SR.out.versions)
+            .mix(FRAME_CHECK.out.versions)
+    }
+
     // One summary row per sample (RPT-01); an input a sample does not have
     // is passed as [] (column left empty). Keyed by sample id.
     def summary_in = FINALIZE_MITOGENOME.out.mitogenome
@@ -168,6 +252,7 @@ workflow MITONUMT {
             [meta, fasta, contigs, polish ?: [], dir ?: [], hp ?: [], rescue ?: [], paf ?: [], stats ?: []] }
     SAMPLE_SUMMARY(summary_in)
     SAMPLE_SUMMARY.out.summary
+        .mix(PARTIAL_PIECES.out.summary)
         .map { meta, f -> f }
         .collectFile(name: 'summary.tsv', keepHeader: true, skip: 1, sort: { it.name },
                      storeDir: "${params.outdir}/pipeline_info")

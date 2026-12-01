@@ -78,6 +78,10 @@ expected_for() {
     density="$(config_value "${platform}" preprocess.min_bait_density)"
     local homopolymers
     homopolymers="$(config_value "${platform}" curation.homopolymers)"
+    local frame
+    frame="$(config_value "${platform}" curation.frame)"
+    local clip_check
+    clip_check="$(config_value "${platform}" clip_check)"
     local per_assembler=1
     {
         if [[ "${filter}" == "chopper" ]] ; then
@@ -110,6 +114,9 @@ expected_for() {
         done
         echo "DIAMOND_MAKEDB 1"
         echo "DIAMOND_DRAFT 1"
+        if [[ "${clip_check}" == "true" ]] ; then
+            printf '%s\n' "RASUSA_SUBSAMPLE 1" "DOUBLE_DRAFT 1" "MINIMAP2_CLIP 1" "SCORE_CLIPPING 1"   # ASM-10
+        fi
         echo "SELECT_MITO_CONTIG 1"
         echo "DIAMOND_MITO 1"
         echo "ROTATE_MITOGENOME 1"
@@ -120,6 +127,9 @@ expected_for() {
         echo "TRNASCAN_SE 1"
         if [[ "${homopolymers}" == "true" ]] ; then
             printf '%s\n' "MINIMAP2_CS 1" "HOMOPOLYMER_TABLE 1"   # CUR-01
+        fi
+        if [[ "${frame}" == "true" ]] ; then
+            echo "FRAME_CHECK 1"   # CUR-05 (one-row sheet: no short-read table)
         fi
         echo "SAMPLE_SUMMARY 1"   # RPT-01
         echo "COLLECT_VERSIONS 1"

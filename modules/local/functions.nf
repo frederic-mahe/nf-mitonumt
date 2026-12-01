@@ -45,6 +45,7 @@ def known_params() {
         'mitos_refdata', 'skip_annotation', 'getorganelle_db',
         'homopolymer_min_run', 'bait_nucleotides_min_aligned_fraction',
         'bait_nucleotides_min_identity', 'rrna_hmms', 'getorganelle_coverage',
+        'clip_reads',
         // per-platform table (conf/platforms.config) and its overrides
         'platforms',
         'mapping_preset', 'polish_min_identity', 'assemblers', 'polisher',
@@ -196,7 +197,7 @@ def curation_errors(String name, entry) {
     if (!(cur instanceof Map))
         return ["  - ${where}: curation must map module names to true or false (got: '${cur}')."]
     def errors = []
-    def known = ['homopolymers', 'trna_rescue', 'rrna_ends']
+    def known = ['homopolymers', 'trna_rescue', 'rrna_ends', 'frame']
     def unknown = cur.keySet().collect { "${it}".toString() }.findAll { !(it in known) }
     if (unknown)
         errors << "  - ${where}: curation names ${unknown.join(', ')} (valid: ${known.join(', ')})."
@@ -205,6 +206,15 @@ def curation_errors(String name, entry) {
             errors << "  - ${where}: curation.${k} must be true or false (got: '${v}')."
     }
     errors
+}
+
+// The optional `clip_check` switch of a platform entry (ASM-10): true or
+// false.
+def clip_check_errors(String name, entry) {
+    def where = "platform '${name}' in conf/platforms.config"
+    if (!(entry instanceof Map) || !entry.containsKey('clip_check') || entry.clip_check instanceof Boolean)
+        return []
+    ["  - ${where}: clip_check must be true or false (got: '${entry.clip_check}')."]
 }
 
 // The `suitable` lists of a platform entry (D12): the values an override

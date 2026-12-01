@@ -9,8 +9,9 @@
 // under -stub-run DIAMOND finds no gene, so the real script would reject
 // every stub draft; the stub keeps the first contig.
 
-def select_mito_contig_command(meta, draft, hits) {
-    "select_mito_contig.py --fasta ${draft} --hits ${hits} --report ${meta.id}.contigs.tsv --min-length ${params.mito_min_length} --max-length ${params.mito_max_length} --min-pcgs ${params.mito_min_pcgs} > ${meta.id}.mito_draft.fasta"
+def select_mito_contig_command(meta, draft, hits, clipping) {
+    def clip = clipping ? " --clipping ${clipping}" : ''
+    "select_mito_contig.py --fasta ${draft} --hits ${hits} --report ${meta.id}.contigs.tsv --min-length ${params.mito_min_length} --max-length ${params.mito_max_length} --min-pcgs ${params.mito_min_pcgs}${clip} > ${meta.id}.mito_draft.fasta"
 }
 
 process SELECT_MITO_CONTIG {
@@ -19,13 +20,13 @@ process SELECT_MITO_CONTIG {
 
     conda "${moduleDir}/envs/select_mito_contig.yml"
     container 'quay.io/biocontainers/python:3.12.12'
-    ext command: { select_mito_contig_command(meta, draft, hits) }
+    ext command: { select_mito_contig_command(meta, draft, hits, clipping) }
 
     publishDir { "${params.outdir}/${meta.id}/assembly" }, mode: params.publish_mode,
                saveAs: { name -> name.endsWith('.contigs.tsv') ? name : null }
 
     input:
-    tuple val(meta), path(draft, stageAs: 'input/*'), path(hits)
+    tuple val(meta), path(draft, stageAs: 'input/*'), path(hits), path(clipping)
 
     output:
     tuple val(meta), path("${meta.id}.mito_draft.fasta"), emit: draft

@@ -129,6 +129,10 @@ workflow POLISH {
     // The selected polishing reads, [meta, reads] (none when the polisher
     // is 'none'): the curation modules count bases on them (CUR-01).
     polish_reads = SEQKIT_POLISH.out.reads
+    // The selected short polishing reads of a long+short sample (POL-09),
+    // [meta, reads], meta carrying the short-read preset: the frame check
+    // counts bases on them too (CUR-05).
+    sr_polish_reads = SEQKIT_SR.out.reads
     // The per-read table (POL-02), for the sample summary (RPT-01), and the
     // map it comes from (reads on the doubled draft, RPT-02).
     polish_table = SELECT_POLISH_READS.out.table

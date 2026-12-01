@@ -157,6 +157,9 @@ same commit. Test paths are relative to `tests/`.
 | `ASM-07` | Canu runs on any thread count, one included: every Canu step (`cor`, `obtovl`, `utgovl`,... | `config/canu_threads.bats` | done |
 | `ASM-08` | **Short reads** (D10 amended, accepted): Illumina uses consensus `select` (ASM-06): GetO... | `config/short_reads.bats` | done |
 | `ASM-09` | GetOrganelle runs with `--reduce-reads-for-coverage` set to `--getorganelle_coverage` (defa... | `config/short_reads.bats` | done |
+| `ASM-10` | **Read-clipping check** (D33). With `clip_check: true` in the sample's platform entry, b... | `python/test_score_clipping.py`, `python/test_select_mito_contig_clipping.py`, `config/clip_check.bats` | done |
+| `ASM-11` | **Unique names in the pool** (developer, 2026-12-01). When a contig name (the header's f... | `python/test_pool_assemblies_paths.py` | done |
+| `ASM-12` | **Partial result** (developer, 2026-12-01; *D. braunsi*, two AT-rich dropouts). When the ... | `python/test_partial_pieces.py`, `config/partial.bats` | done |
 | `POL-01` | Selection rule (D17). `bin/select_polish_reads.py` reads the PAF of all filtered reads ... | `python/test_select_polish_reads.py``, `config/polishing.bats` | done |
 | `POL-02` | Every read in the PAF gets one row of `<sample>.polish_reads.tsv` (read, length, aligne... | `python/test_select_polish_reads.py` | done |
 | `POL-03` | The selection is deterministic: the same PAF lines in any order give byte-identical out... | `python/test_select_polish_reads.py` | done |
@@ -176,6 +179,7 @@ same commit. Test paths are relative to `tests/`.
 | `CUR-02` | **tRNA rescue** (D28). With `curation.trna_rescue` true and annotation on, `bin... | `python/test_trna_rescue.py`, `config/curation.bats` | done |
 | `CUR-03` | **rRNA ends** (D30). With `curation.rrna_ends` true and annotation on, `bin/rr... | `python/test_rrna_ends.py`, `config/curation.bats` | done |
 | `CUR-04` | **rRNA profiles** (developer, 2026-11-30). `assets/rrna/build_rrna_hmms.py` builds nucleot... | `python/test_rrna_hmms.py` | done |
+| `CUR-05` | **Frame check** (D32). With `curation.frame` true for the sample's platform and an... | `python/test_frame_check.py`, `config/frame_check.bats` | done |
 | `RPT-01` | **Sample summary** (D29). Every sample gets `<outdir>/<sample>/<sample>.summary... | `python/test_sample_summary.py`, `config/report.bats` | done |
 | `RPT-02` | The sample summary also reports (developer, 2026-11-30), from the polishing reads mapped... | `python/test_sample_summary.py`, `config/report.bats` | done |
 | `OBS-01` | **MEGAHIT** (1.2.9) takes no seed and is non-deterministic on several threads: two runs... | — | n/a |
