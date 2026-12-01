@@ -158,6 +158,7 @@ same commit. Test paths are relative to `tests/`.
 | `ASM-08` | **Short reads** (D10 amended, accepted): Illumina uses consensus `select` (ASM-06): GetO... | `config/short_reads.bats` | done |
 | `ASM-09` | GetOrganelle runs with `--reduce-reads-for-coverage` set to `--getorganelle_coverage` (defa... | `config/short_reads.bats` | done |
 | `ASM-10` | **Read-clipping check** (D33). With `clip_check: true` in the sample's platform entry, b... | `python/test_score_clipping.py`, `python/test_select_mito_contig_clipping.py`, `config/clip_check.bats` | done |
+| `ASM-11` | **Unique names in the pool** (developer, 2026-12-01). When a contig name (the header's f... | `python/test_pool_assemblies_paths.py` | done |
 | `POL-01` | Selection rule (D17). `bin/select_polish_reads.py` reads the PAF of all filtered reads ... | `python/test_select_polish_reads.py``, `config/polishing.bats` | done |
 | `POL-02` | Every read in the PAF gets one row of `<sample>.polish_reads.tsv` (read, length, aligne... | `python/test_select_polish_reads.py` | done |
 | `POL-03` | The selection is deterministic: the same PAF lines in any order give byte-identical out... | `python/test_select_polish_reads.py` | done |
