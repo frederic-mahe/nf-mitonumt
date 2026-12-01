@@ -20,6 +20,7 @@ bats_require_minimum_version 1.5.0
 readonly -a SEEDED=(
     "AUTOCYCLER_SUBSAMPLE --seed"
     "GETORGANELLE_ASSEMBLE --random-seed"
+    "RASUSA_SUBSAMPLE --seed"
 )
 
 setup_file() {
@@ -27,9 +28,11 @@ setup_file() {
     load "${BATS_TEST_DIRNAME}/../lib/pipeline.bash"
     export SHARED="${BATS_FILE_TMPDIR}/seed42"
     mkdir -p "${SHARED}"
+    # ASM-10's subsample is seeded but off by default: on for Illumina here
+    printf '%s\n' "params.platforms.illumina.clip_check = true" > "${SHARED}/clip.config"
     if command -v nextflow > /dev/null 2>&1 ; then
         (cd "${SHARED}" && nextflow run "${REPO_ROOT}/main.nf" -ansi-log false \
-            -stub-run -work-dir "${SHARED}/work" \
+            -stub-run -work-dir "${SHARED}/work" -c "${SHARED}/clip.config" \
             --input "${SHEETS}/all_platforms.csv" --outdir "${SHARED}/out" \
             --mitos_refdata "${FIXTURES}/mitos_refdata" --seed 42 \
             > "${SHARED}/log" 2>&1 ; echo $? > "${SHARED}/status")
