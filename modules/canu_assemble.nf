@@ -22,7 +22,7 @@ def canu_command(meta, reads, cpus) {
                  'red', 'oea', 'bat', 'cns', 'meryl']
     def threads = steps.collect { "${it}Threads=${cpus}" }.join(' ')
     def min_read = "${params.min_read_length}".toInteger()
-    def min_overlap = Math.min(500, Math.max(min_read - 100, (int) Math.ceil(min_read / 2.0)))
+    def min_overlap = Math.min(500, Math.max(min_read - 100, (min_read + 1).intdiv(2)))
     "canu -p ${meta.id} -d canu_out genomeSize=18k corOutCoverage=999 maxThreads=${cpus} useGrid=false ${mode} ${reads} ${threads} minReadLength=${min_read} minOverlapLength=${min_overlap}"
 }
 
