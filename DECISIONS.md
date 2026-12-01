@@ -824,3 +824,8 @@ score is published as `clip_fraction` in the contig report and changes no
 choice; alignments below the platform's identity cut-off are left out
 (this removed most of the NUMT-read clipping on conradti, laevigatus,
 rubellus, spininodis); `clip_check` stays off on every platform.
+
+Subsampling tool (developer asked to compare rasusa with vsearch,
+2026-12-01): both keep mates paired; vsearch is faster (3.4 s vs 29 s per
+small run) but holds the whole input in memory (81–93 GB per file on full
+kohli, 176 M pairs) where rasusa stays at 186 MB (338 s). rasusa is kept.
