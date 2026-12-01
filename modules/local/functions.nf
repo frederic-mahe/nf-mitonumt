@@ -187,6 +187,16 @@ def reads_from_errors(String name, entry) {
     errors
 }
 
+// The curation switches of a sample (RPR-09): read from its platform entry,
+// not from the meta map (which leaves `curation` out); [:] when absent.
+// Command-line overrides never touch `curation`, so params.platforms is
+// the resolved value.
+def curation_of(meta) {
+    def entry = params.platforms instanceof Map ? params.platforms[meta.platform] : null
+    def cur = entry instanceof Map ? entry.curation : null
+    return cur instanceof Map ? cur : [:]
+}
+
 // The optional `curation` map of a platform entry (M3): which curation
 // modules run for its samples. Known keys, each true or false.
 def curation_errors(String name, entry) {

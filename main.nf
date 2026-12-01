@@ -445,7 +445,10 @@ workflow {
 
         // One tuple per sample: meta carries the sample's resolved platform
         // entry, so downstream steps read configuration, never a platform
-        // name (design rule "platform logic is configuration").
+        // name (design rule "platform logic is configuration"). Not its
+        // `curation` map: meta is an input of every task, and switching a
+        // report-only curation module would rerun the whole sample on
+        // -resume (RPR-09); the curation steps read it with curation_of().
         def samples = channel.fromList(sheet.rows).map { row ->
             def meta = [
                 id          : row.sample,
@@ -453,7 +456,7 @@ workflow {
                 platform    : row.platform,
                 genetic_code: row.genetic_code as int,
                 srp         : row.sr_reads_1 != '',
-            ] + platforms[row.platform] + (row.sr_platform ? [
+            ] + platforms[row.platform].findAll { k, v -> k != 'curation' } + (row.sr_platform ? [
                 // the short-read platform's settings, for selecting the
                 // short reads of a long+short pair (POL-09)
                 sr_mapping_preset     : platforms[row.sr_platform].mapping_preset,
