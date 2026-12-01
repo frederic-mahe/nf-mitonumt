@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import homopolymer_resolve as hr
+
 SCRIPT = Path(__file__).resolve().parents[2] / "bin" / "homopolymer_resolve.py"
 COLUMNS = ["gene", "changes", "position", "base", "consensus", "reads",
            "depth", "valid", "best_valid", "best_reads", "margin",
@@ -137,12 +139,49 @@ def test_cur06e_wide_histogram(tmp_path: Path) -> None:
 
 
 def test_cur06f_extrapolated(tmp_path: Path) -> None:
-    """CUR-06f a T11 with calibration only up to 9: the length-9 profile is
-    used and the row says extrapolated."""
+    """CUR-06f a T11 with calibration only up to 9: the trend is used, the
+    row says extrapolated, and wide is not judged (n/a)."""
     row = run(tmp_path, frame_table(f"{SITE}:T11>12"), calibration() + [
         site({11: 15, 12: 80, 13: 5}, length=11)])[0]
-    assert (row["calibration"], row["extrapolated"]) == ("9", "yes")
+    assert (row["calibration"], row["extrapolated"]) == ("trend", "yes")
+    assert row["wide"] == "n/a"
     assert (row["status"], row["resolved_length"]) == ("resolved", "12")
+
+
+def profile_rows(lengths: dict[int, tuple[int, dict[int, int]]]
+                 ) -> list[dict[str, str]]:
+    """Intact-gene rows: {length: (sites, {called: reads})}."""
+    rows = []
+    for length, (sites, counts) in lengths.items():
+        for k in range(sites):
+            rows.append({"position": str(100 * length + k), "base": "A",
+                         "length": str(length), "gene": "nad1",
+                         "counts": counts_text(counts)})
+    return rows
+
+
+def test_cur06n_trend_follows_long_single_sites() -> None:
+    """CUR-06n the trend is fitted on every intact-gene length, weighted by
+    reads: single long sites with heavy under-calls steepen it, so the
+    extrapolated length 12 gets fewer exact calls than length 9."""
+    steady = {L: (3, {L - 1: 10, L: 90}) for L in range(6, 10)}
+    flat = hr.Profiles(profile_rows(steady), set())
+    steep = hr.Profiles(profile_rows({
+        **steady, 10: (1, {9: 40, 10: 60}), 11: (1, {9: 30, 10: 40, 11: 30})}),
+        set())
+    assert flat.lengths == steep.lengths == [6, 7, 8, 9]
+    assert abs(flat.probability(12)[0] - flat.probability(9)[0]) < 0.05
+    assert steep.probability(12)[0] < steep.probability(9)[0] - 0.2
+    assert steep.source(12) == "trend" and steep.source(9) == "9"
+
+
+def test_cur06o_calibrated_lengths_use_their_own_profile() -> None:
+    """CUR-06o a length with >= 3 sites uses its own read calls, not the
+    trend."""
+    rows = profile_rows({L: (3, {L - 1: 10, L: 90}) for L in range(6, 9)}
+                        | {9: (3, {8: 50, 9: 50})})
+    p = hr.Profiles(rows, set()).probability(9)
+    assert 0.45 < p[0] < 0.55 and 0.45 < p[-1] < 0.55
 
 
 def test_cur06g_calibration_from_intact_pcgs_only(tmp_path: Path) -> None:

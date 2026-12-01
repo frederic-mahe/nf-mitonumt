@@ -869,3 +869,16 @@ Orientalis short reads (first 20 M BGISEQ pairs): cox3 T10 → T11
 short reads support, as GenBank), the noise changes (2–3 reads) `reads_disagree`
 (−1.1). Every measured margin is ≥ 0.54 or ≤ −0.54: the provisional 0.05
 lies well inside the gap. Not yet measured on F192.
+
+F192 and the calibration of long runs (developer, 2026-12-01). Nanopore
+under-calls more and more with run length, the same in F192 and F193
+(exact calls: L8 90%, L9 76%, L10 52–64%, L11 23–38%). Borrowing the
+nearest calibrated profile (length 8–9) left F192's *nad5* A11 at 6,093
+`ambiguous` (manual curation, §8c: A12). Developer's choices: lengths
+without 3 sites use a **trend** fitted on every intact-gene length (single
+long sites included, read-weighted), and `wide` is judged only at lengths
+with their own profile. Results: F192 *nad5* A12 `resolved` (+0.19); F193
+cox3 3,578 `reads_disagree` (−0.21; snapshot 1 −0.16); F193 T7 3,605
+`reads_disagree`, `wide` (10.9% vs 1.7% for 27 T7 sites); orientalis short
+reads cox3 T11 and nad1 A10 `resolved` (+0.45, +0.46), noise `reads_disagree`
+(−1.1). Resolved margins ≥ 0.19, disagreements ≤ −0.16: 0.05 lies in the gap.

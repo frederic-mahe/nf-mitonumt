@@ -10,10 +10,13 @@ against a read-error profile calibrated on the run itself:
   calibration  the homopolymers inside protein-coding genes the frame check
                finds intact (their consensus is trusted), pooled by run
                length: P(a read calls a run of true length L as L + d), d
-               clamped to -6..+4, pseudocount 0.5. A length with fewer than
-               3 sites takes the profile of the nearest length that has
-               them (the longest below it, else the shortest above):
-               `extrapolated`.
+               in classes <=-3, -2, -1, 0, +1, >=+2, pseudocount 0.5. A
+               length with at least 3 sites uses its own profile; any other
+               length the trend: per class, a read-weighted linear fit of
+               logit P on L over every intact-gene length (single long
+               sites included: Nanopore under-calls more and more with run
+               length), renormalised; such rows say `extrapolated` and
+               calibration `trend`.
   valid        a length that differs from the proposed one by a multiple of
                3 (the consensus excepted): it keeps the frame.
   margin       per read, log10 likelihood of the best valid length minus
@@ -26,9 +29,10 @@ length beats every valid one by at least --margin), ambiguous, few_reads
 (< --min-reads spanning reads), no_calibration (no length has 3 sites).
 wide: the share of reads more than one base from the reads' best length is
 at least 2x the calibration's and at least 0.1 (possible length
-heteroplasmy). site_status combines the tables: resolved when one table
-resolves and no table resolves another length or disagrees; conflict when
-they do; else the long-read status (the first table's).
+heteroplasmy); n/a when that length has no profile of its own.
+site_status combines the tables: resolved when one table resolves and no
+table resolves another length or disagrees; conflict when they do; else
+the long-read status (the first table's).
 
   homopolymer_resolve.py --frame s.frame.tsv --long-table s.homopolymers.tsv \\
       [--short-table s.homopolymers_sr.tsv] --out s.homopolymer_resolve.tsv
@@ -45,8 +49,7 @@ from typing import Optional
 
 PCGS = frozenset(["atp6", "atp8", "cob", "cox1", "cox2", "cox3", "nad1",
                   "nad2", "nad3", "nad4", "nad4l", "nad5", "nad6"])
-DMIN = -6
-DMAX = 4
+CLASSES = (-3, -2, -1, 0, 1, 2)
 PSEUDO = 0.5
 MIN_SITES = 3
 SPAN = 3
@@ -83,7 +86,7 @@ def gene_names(text: str) -> set[str]:
 
 
 class Profiles:
-    """Read-error profiles by run length, from the intact genes' runs."""
+    """Read-call profiles by run length, from the intact genes' runs."""
 
     def __init__(self, rows: list[dict[str, str]], broken: set[str]) -> None:
         self.counts: dict[int, collections.Counter] = {}
@@ -98,21 +101,48 @@ class Profiles:
                 counter[self.clamp(called - length)] += n
             sites[length] += 1
         self.lengths = sorted(L for L in sites if sites[L] >= MIN_SITES)
+        self.trend = self.fit()
 
     @staticmethod
     def clamp(d: int) -> int:
-        return max(DMIN, min(DMAX, d))
+        return max(CLASSES[0], min(CLASSES[-1], d))
 
-    def source(self, length: int) -> int:
-        """The calibrated length whose profile serves `length`."""
-        below = [L for L in self.lengths if L <= length]
-        return below[-1] if below else self.lengths[0]
+    def own(self, length: int) -> dict[int, float]:
+        counter = self.counts[length]
+        total = sum(counter.values()) + PSEUDO * len(CLASSES)
+        return {c: (counter[c] + PSEUDO) / total for c in CLASSES}
+
+    def fit(self) -> dict[int, tuple[float, float]]:
+        """Per class, (slope, intercept) of logit P on run length, weighted
+        by reads, over every calibrated length (single sites included)."""
+        points = [(L, self.own(L), sum(c.values()))
+                  for L, c in sorted(self.counts.items()) if c]
+        model: dict[int, tuple[float, float]] = {}
+        for c in CLASSES:
+            total = sum(w for _, _, w in points)
+            if not total:
+                model[c] = (0.0, 0.0)
+                continue
+            ys = [(L, math.log(p[c] / (1 - p[c])), w) for L, p, w in points]
+            mx = sum(w * x for x, _, w in ys) / total
+            my = sum(w * y for _, y, w in ys) / total
+            sxx = sum(w * (x - mx) ** 2 for x, _, w in ys)
+            sxy = sum(w * (x - mx) * (y - my) for x, y, w in ys)
+            slope = sxy / sxx if sxx else 0.0
+            model[c] = (slope, my - slope * mx)
+        return model
+
+    def source(self, length: int) -> str:
+        """The profile `length` uses: its own (the length) or 'trend'."""
+        return str(length) if length in self.lengths else "trend"
 
     def probability(self, length: int) -> dict[int, float]:
-        counter = self.counts[self.source(length)]
-        total = sum(counter.values()) + PSEUDO * (DMAX - DMIN + 1)
-        return {d: (counter[d] + PSEUDO) / total
-                for d in range(DMIN, DMAX + 1)}
+        if length in self.lengths:
+            return self.own(length)
+        raw = {c: 1 / (1 + math.exp(-(a * length + b)))
+               for c, (a, b) in self.trend.items()}
+        total = sum(raw.values())
+        return {c: v / total for c, v in raw.items()}
 
     def log10_likelihood(self, observed: Histogram, length: int) -> float:
         p = self.probability(length)
@@ -150,8 +180,13 @@ def score(observed: Histogram, consensus: int, proposed: int,
     p = profiles.probability(best_reads)
     expected = sum(v for d, v in p.items() if abs(d) > 1)
     observed_spread = spread(observed, best_reads)
-    wide = (observed_spread >= WIDE_FOLD * expected
-            and observed_spread >= WIDE_MIN)
+    if best_reads not in profiles.lengths:
+        wide = "n/a"
+    elif (observed_spread >= WIDE_FOLD * expected
+            and observed_spread >= WIDE_MIN):
+        wide = "yes"
+    else:
+        wide = "no"
     if margin >= margin_min:
         status = "resolved"
     elif best_reads not in valid and margin <= -margin_min:
@@ -159,11 +194,11 @@ def score(observed: Histogram, consensus: int, proposed: int,
     else:
         status = "ambiguous"
     row.update(best_valid=str(best_valid), best_reads=str(best_reads),
-               margin=f"{margin:.3f}", calibration=str(source),
-               extrapolated="no" if source == best_valid else "yes",
+               margin=f"{margin:.3f}", calibration=source,
+               extrapolated="no" if source == str(best_valid) else "yes",
                spread=f"{observed_spread:.3f}",
                spread_expected=f"{expected:.3f}",
-               wide="yes" if wide else "no", status=status)
+               wide=wide, status=status)
     return row
 
 
