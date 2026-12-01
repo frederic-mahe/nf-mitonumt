@@ -16,6 +16,8 @@ include { RASUSA_SUBSAMPLE                  } from '../modules/rasusa_subsample'
 include { DOUBLE_SEQUENCE as DOUBLE_DRAFT   } from '../modules/double_sequence'
 include { MINIMAP2_ALIGN as MINIMAP2_CLIP   } from '../modules/minimap2_align'
 include { SCORE_CLIPPING                    } from '../modules/score_clipping'
+include { MINIMAP2_ALIGN as MINIMAP2_PARTIAL } from '../modules/minimap2_align'
+include { PARTIAL_PIECES                    } from '../modules/partial_pieces'
 include { DIAMOND_BLASTX as DIAMOND_MITO    } from '../modules/diamond_blastx'
 include { ROTATE_MITOGENOME                 } from '../modules/rotate_mitogenome'
 include { FINALIZE_MITOGENOME               } from '../modules/finalize_mitogenome'
@@ -70,6 +72,22 @@ workflow MITONUMT {
         .filter { row -> row[1] != null }
         .map { id, meta, draft, hits, table -> [meta, draft, hits, table ?: []] })
 
+    // Partial result (ASM-12): a sample whose selection found no candidate
+    // emits no draft (its task failed; the sample still fails). Its draft's
+    // contigs with PCGs, with the reads the assemblers saw mapped to them.
+    def unselected = ASSEMBLE.out.draft.join(DIAMOND_DRAFT.out.hits)
+        .map { meta, draft, hits -> [meta.id, meta, draft, hits] }
+        .join(SELECT_MITO_CONTIG.out.draft.map { meta, chosen -> [meta.id, chosen] }, remainder: true)
+        .filter { row -> row[1] != null && row[4] == null }
+        .map { id, meta, draft, hits, chosen -> [id, meta, draft, hits] }
+    MINIMAP2_PARTIAL(unselected
+        .map { id, meta, draft, hits -> [id, meta, draft] }
+        .join(RECRUIT.out.candidates.map { meta, reads -> [meta.id, reads] })
+        .map { id, meta, draft, reads -> [meta, draft, reads] }, 'partial')
+    PARTIAL_PIECES(unselected
+        .join(MINIMAP2_PARTIAL.out.paf.map { meta, paf -> [meta.id, paf] })
+        .map { id, meta, draft, hits, paf -> [meta, draft, hits, paf] })
+
     // Back to the full tuple, keyed by sample id: the drafts come out of a
     // groupTuple, so their order is not the samples' order. Polishing gets
     // all the filtered reads, not only the candidates (RCR-04).
@@ -110,6 +128,8 @@ workflow MITONUMT {
         .mix(DOUBLE_DRAFT.out.versions)
         .mix(MINIMAP2_CLIP.out.versions)
         .mix(SCORE_CLIPPING.out.versions)
+        .mix(MINIMAP2_PARTIAL.out.versions)
+        .mix(PARTIAL_PIECES.out.versions)
         .mix(SELECT_MITO_CONTIG.out.versions)
         .mix(POLISH.out.versions)
         .mix(DIAMOND_MITO.out.versions)
@@ -232,6 +252,7 @@ workflow MITONUMT {
             [meta, fasta, contigs, polish ?: [], dir ?: [], hp ?: [], rescue ?: [], paf ?: [], stats ?: []] }
     SAMPLE_SUMMARY(summary_in)
     SAMPLE_SUMMARY.out.summary
+        .mix(PARTIAL_PIECES.out.summary)
         .map { meta, f -> f }
         .collectFile(name: 'summary.tsv', keepHeader: true, skip: 1, sort: { it.name },
                      storeDir: "${params.outdir}/pipeline_info")

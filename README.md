@@ -167,6 +167,9 @@ results/
 │   ├── annotation/
 │   │   ├── mitos2/                MITOS2 output
 │   │   └── trnascan/              tRNAscan-SE (organellar mode)
+│   ├── partial/                   only when no contig passed the selection (the
+│   │                              sample fails): the contigs carrying PCGs, their
+│   │                              end depths, read links between piece ends
 │   └── curation/                  when on for the platform (conf/platforms.config
 │                                  `curation`): homopolymer table (read run
 │                                  lengths per homopolymer, sites to check
