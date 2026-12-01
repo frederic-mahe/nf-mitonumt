@@ -45,7 +45,7 @@ def known_params() {
         'mitos_refdata', 'skip_annotation', 'getorganelle_db',
         'homopolymer_min_run', 'bait_nucleotides_min_aligned_fraction',
         'bait_nucleotides_min_identity', 'rrna_hmms', 'getorganelle_coverage',
-        'clip_reads',
+        'clip_reads', 'resolve_margin',
         // per-platform table (conf/platforms.config) and its overrides
         'platforms',
         'mapping_preset', 'polish_min_identity', 'assemblers', 'polisher',
@@ -187,6 +187,16 @@ def reads_from_errors(String name, entry) {
     errors
 }
 
+// The curation switches of a sample (RPR-09): read from its platform entry,
+// not from the meta map (which leaves `curation` out); [:] when absent.
+// Command-line overrides never touch `curation`, so params.platforms is
+// the resolved value.
+def curation_of(meta) {
+    def entry = params.platforms instanceof Map ? params.platforms[meta.platform] : null
+    def cur = entry instanceof Map ? entry.curation : null
+    return cur instanceof Map ? cur : [:]
+}
+
 // The optional `curation` map of a platform entry (M3): which curation
 // modules run for its samples. Known keys, each true or false.
 def curation_errors(String name, entry) {
@@ -197,7 +207,7 @@ def curation_errors(String name, entry) {
     if (!(cur instanceof Map))
         return ["  - ${where}: curation must map module names to true or false (got: '${cur}')."]
     def errors = []
-    def known = ['homopolymers', 'trna_rescue', 'rrna_ends', 'frame']
+    def known = ['homopolymers', 'trna_rescue', 'rrna_ends', 'frame', 'resolve']
     def unknown = cur.keySet().collect { "${it}".toString() }.findAll { !(it in known) }
     if (unknown)
         errors << "  - ${where}: curation names ${unknown.join(', ')} (valid: ${known.join(', ')})."
@@ -205,6 +215,9 @@ def curation_errors(String name, entry) {
         if (!(v instanceof Boolean))
             errors << "  - ${where}: curation.${k} must be true or false (got: '${v}')."
     }
+    // CUR-06 reads the frame check's table
+    if (cur.resolve == true && cur.frame != true)
+        errors << "  - ${where}: curation.resolve needs curation.frame (the frame check proposes the lengths it scores)."
     errors
 }
 

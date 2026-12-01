@@ -30,11 +30,13 @@ include { HOMOPOLYMER_TABLE                 } from '../modules/homopolymer_table
 include { MINIMAP2_CS as MINIMAP2_CS_SR    } from '../modules/minimap2_cs'
 include { HOMOPOLYMER_TABLE as HOMOPOLYMER_TABLE_SR } from '../modules/homopolymer_table'
 include { FRAME_CHECK                       } from '../modules/frame_check'
+include { HOMOPOLYMER_RESOLVE               } from '../modules/homopolymer_resolve'
 include { TRNA_RESCUE                       } from '../modules/trna_rescue'
 include { RRNA_ENDS                         } from '../modules/rrna_ends'
 include { NHMMER_RRNA                       } from '../modules/nhmmer_rrna'
 include { SAMPLE_SUMMARY                    } from '../modules/sample_summary'
 include { coerce_bool                       } from '../modules/local/functions'
+include { curation_of                       } from '../modules/local/functions'
 
 workflow MITONUMT {
     take:
@@ -149,7 +151,7 @@ workflow MITONUMT {
 
         // tRNA rescue (CUR-02): MITOS2's BED and tRNAscan-SE's hits.
         def rescue_in = FINALIZE_MITOGENOME.out.mitogenome
-            .filter { meta, fasta -> meta.curation instanceof Map && meta.curation.trna_rescue == true }
+            .filter { meta, fasta -> curation_of(meta).trna_rescue == true }
             .map { meta, fasta -> [meta.id, meta, fasta] }
             .join(MITOS2_ANNOTATE.out.annotation.map { meta, dir -> [meta.id, dir] })
             .join(TRNASCAN_SE.out.trnas.map { meta, txt, ss -> [meta.id, txt] })
@@ -160,11 +162,11 @@ workflow MITONUMT {
 
         // rRNA ends (CUR-03): on the tRNA-rescue BED when that runs for
         // the sample, else on MITOS2's.
-        def wants_rrna = { meta -> meta.curation instanceof Map && meta.curation.rrna_ends == true }
+        def wants_rrna = { meta -> curation_of(meta).rrna_ends == true }
         def rrna_in = TRNA_RESCUE.out.bed
             .filter { meta, bed -> wants_rrna.call(meta) }
             .mix(MITOS2_ANNOTATE.out.annotation
-                .filter { meta, dir -> wants_rrna.call(meta) && !(meta.curation.trna_rescue == true) }
+                .filter { meta, dir -> wants_rrna.call(meta) && !(curation_of(meta).trna_rescue == true) }
                 .map { meta, dir -> [meta, dir.resolve('result.bed')] })
         // with --rrna_hmms, the profiles set the ends no tRNA fixes
         def rrna_tables = channel.empty()
@@ -186,7 +188,7 @@ workflow MITONUMT {
     // Curation (M3), per platform entry: the homopolymer table (CUR-01) on
     // the polishing reads mapped to the final mitogenome.
     def curated = FINALIZE_MITOGENOME.out.mitogenome
-        .filter { meta, fasta -> meta.curation instanceof Map && meta.curation.homopolymers == true }
+        .filter { meta, fasta -> curation_of(meta).homopolymers == true }
         .map { meta, fasta -> [meta.id, meta, fasta] }
         .join(POLISH.out.polish_reads.map { meta, reads -> [meta.id, reads] })
         .map { id, meta, fasta, reads -> [meta, fasta, reads] }
@@ -208,7 +210,7 @@ workflow MITONUMT {
     // table from its selected short polishing reads (their meta map carries
     // the short-read preset, POL-09).
     if (annotate) {
-        def wants_frame = { meta -> meta.curation instanceof Map && meta.curation.frame == true }
+        def wants_frame = { meta -> curation_of(meta).frame == true }
         def sr_curated = FINALIZE_MITOGENOME.out.mitogenome
             .filter { meta, fasta -> wants_frame.call(meta) && meta.srp }
             .map { meta, fasta -> [meta.id, fasta] }
@@ -230,10 +232,24 @@ workflow MITONUMT {
             .map { id, meta, fasta, dir, long_table, short_table ->
                 [meta, fasta, dir, long_table ?: [], short_table ?: []] }
         FRAME_CHECK(frame_in)
+
+        // Homopolymer resolution (CUR-06): the frame check's proposals
+        // scored on the same read tables.
+        def wants_resolve = { meta -> curation_of(meta).resolve == true }
+        def resolve_in = FRAME_CHECK.out.report
+            .filter { meta, report -> wants_resolve.call(meta) }
+            .map { meta, report -> [meta.id, meta, report] }
+            .join(HOMOPOLYMER_TABLE.out.table.map { meta, f -> [meta.id, f] }, remainder: true)
+            .join(HOMOPOLYMER_TABLE_SR.out.table.map { meta, f -> [meta.id, f] }, remainder: true)
+            .filter { row -> row[1] != null }
+            .map { id, meta, report, long_table, short_table ->
+                [meta, report, long_table ?: [], short_table ?: []] }
+        HOMOPOLYMER_RESOLVE(resolve_in)
         ch_versions = ch_versions
             .mix(MINIMAP2_CS_SR.out.versions)
             .mix(HOMOPOLYMER_TABLE_SR.out.versions)
             .mix(FRAME_CHECK.out.versions)
+            .mix(HOMOPOLYMER_RESOLVE.out.versions)
     }
 
     // One summary row per sample (RPT-01); an input a sample does not have

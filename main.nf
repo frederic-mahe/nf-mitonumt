@@ -103,6 +103,9 @@ def helpMessage() {
       --homopolymer_min_run
                            Shortest homopolymer in the homopolymer table
                            (default: ${params.homopolymer_min_run}).
+      --resolve_margin     Homopolymer resolution: per-read log10 likelihood
+                           margin a frame-restoring length needs over every
+                           other length (default: ${params.resolve_margin}).
       --rrna_hmms          rRNA profile HMMs (nhmmer) for the rRNA ends, e.g.
                            assets/rrna/formicidae_rrna.hmm for ants
                            (default: none, MITOS2's ends are kept).
@@ -271,6 +274,10 @@ def validateParams() {
     if (!("${params.getorganelle_coverage}" ==~ /\d+/) || "${params.getorganelle_coverage}".toInteger() <= 10)
         errors << "  - 'getorganelle_coverage' must be an integer above 10 (got: '${params.getorganelle_coverage}')."
 
+    // CUR-06
+    if (!valid_identity(params.resolve_margin))
+        errors << "  - 'resolve_margin' must be a number in (0, 1] (got: '${params.resolve_margin}')."
+
     // ASM-10
     if (!("${params.clip_reads}" ==~ /\d+/) || "${params.clip_reads}".toBigInteger() < 1)
         errors << "  - 'clip_reads' must be a positive integer (got: '${params.clip_reads}')."
@@ -438,7 +445,10 @@ workflow {
 
         // One tuple per sample: meta carries the sample's resolved platform
         // entry, so downstream steps read configuration, never a platform
-        // name (design rule "platform logic is configuration").
+        // name (design rule "platform logic is configuration"). Not its
+        // `curation` map: meta is an input of every task, and switching a
+        // report-only curation module would rerun the whole sample on
+        // -resume (RPR-09); the curation steps read it with curation_of().
         def samples = channel.fromList(sheet.rows).map { row ->
             def meta = [
                 id          : row.sample,
@@ -446,7 +456,7 @@ workflow {
                 platform    : row.platform,
                 genetic_code: row.genetic_code as int,
                 srp         : row.sr_reads_1 != '',
-            ] + platforms[row.platform] + (row.sr_platform ? [
+            ] + platforms[row.platform].findAll { k, v -> k != 'curation' } + (row.sr_platform ? [
                 // the short-read platform's settings, for selecting the
                 // short reads of a long+short pair (POL-09)
                 sr_mapping_preset     : platforms[row.sr_platform].mapping_preset,
