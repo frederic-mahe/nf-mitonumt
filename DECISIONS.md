@@ -772,6 +772,12 @@ ending the gene early (no internal stop left in the span), and shifts
 outside homopolymers. Switching it on for ONT adds a step to an ONT run
 (reviewed test PLT-03): patch to be prepared when asked.
 
+Developer, 2026-12-01, after the night's runs (at high depth "≥ 2 reads"
+reports noise: orientalis cox3 T6 > 7 with 2 of 690 short reads): keep the
+floor at 2 reads and add a `weakest` column, the set's lowest supporting
+fraction, sets sorted by it (orientalis: the real T10 > 11 at 0.810, the
+noise at 0.003 and 0.010; F193 cox3: T11 > 12 at 0.042, T7 > 8 at 0.021).
+
 ## D33 — Read-clipping check in the mito-contig selection
 
 **Affects:** `ASM-10`, `ASM-02`, `PLT-03`, `RPR-02`

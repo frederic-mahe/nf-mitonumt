@@ -37,7 +37,7 @@ process FRAME_CHECK {
     stub:
     """
     # stub of: ${task.ext.command}
-    printf 'gene\\tstrand\\tstart\\tend\\tpieces\\tstops\\tstatus\\tsets\\tchanges\\tlong_counts\\tshort_counts\\n' > ${meta.id}.frame.tsv
+    printf 'gene\\tstrand\\tstart\\tend\\tpieces\\tstops\\tstatus\\tsets\\tchanges\\tweakest\\tlong_counts\\tshort_counts\\n' > ${meta.id}.frame.tsv
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'python' 'n/a' > versions.tsv
     """
 }
