@@ -126,3 +126,19 @@ def test_asm12f_no_piece(tmp_path: Path) -> None:
     names, report, links, row = run(tmp_path, FASTA, "", "")
     assert (names, report, links) == ([], [], [])
     assert row["pcgs"] == "0"
+
+
+def test_asm12g_links_within_one_assembler(tmp_path: Path) -> None:
+    """ASM-12g in a pool each assembler gives its own copy of the pieces:
+    reads land on either copy, so links are counted only between pieces of
+    the same assembler (the pool's ASSEMBLER: prefix)."""
+    fasta = (">go:s1\n" + "A" * 6000 + "\n>go:s2\n" + "C" * 9000 + "\n"
+             ">mh:k1\n" + "A" * 6000 + "\n")
+    hits = hit("go:s1", "cox1") + hit("go:s2", "nad5") + hit("mh:k1", "cox1")
+    alignments = (paf("p1/1", "go:s1", 6000, 5800, 5900)
+                  + paf("p1/2", "go:s2", 9000, 100, 200)
+                  + paf("p2/1", "mh:k1", 6000, 5800, 5900)    # other copy
+                  + paf("p2/2", "go:s1", 6000, 5850, 5950))
+    _, _, links, _ = run(tmp_path, fasta, hits, alignments)
+    assert [(r["contig_a"], r["end_a"], r["contig_b"], r["end_b"], r["reads"])
+            for r in links] == [("go:s1", "end", "go:s2", "start", "1")]

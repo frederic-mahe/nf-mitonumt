@@ -9,7 +9,10 @@ report gives its length, circular mark, PCG count and names, and the mean
 read depth over its first and last --end bp. The links table counts, per
 pair of piece ends, the reads aligned within --link-distance bp of both
 ends: the two mates of a pair (NAME/1, NAME/2) count once, and so does a
-long read split across two pieces. A pair of ends with reads says the
+long read split across two pieces. In a pool (ASM-06) each assembler gives
+its own copy of the pieces and a read lands on either copy, so links are
+counted only between pieces of the same assembler (the ASSEMBLER: prefix;
+a draft without prefixes is one assembler). A pair of ends with reads says the
 pieces meet there; the gap between them may hold sequence no read covers
 (D. braunsi: two AT-rich dropouts).
 
@@ -39,6 +42,11 @@ LINKS = ["contig_a", "end_a", "contig_b", "end_b", "reads"]
 MATE = re.compile(r"/[12]$")
 
 End = tuple[str, str]   # contig, 'start' or 'end'
+
+
+def assembler(contig: str) -> str:
+    """The pool's ASSEMBLER: prefix of a contig name ('' without one)."""
+    return contig.split(":", 1)[0] if ":" in contig else ""
 
 
 def near_end(tstart: int, tend: int, length: int,
@@ -95,7 +103,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             continue
         for a in ends:
             for b in ends:
-                if a < b and a[0] != b[0]:
+                if (a < b and a[0] != b[0]
+                        and assembler(a[0]) == assembler(b[0])):
                     links[(a, b)] += 1
 
     with open(args.out_fasta, "w") as out:
