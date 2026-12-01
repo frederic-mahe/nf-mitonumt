@@ -13,13 +13,17 @@
 // (D24).
 // Every step gets the task's CPUs (ASM-07): by default some steps (obtovl,
 // cor) want at least 2 threads, and Canu stops on a 1-CPU task. The output
-// does not depend on the thread count (D03).
+// does not depend on the thread count (D03). Canu keeps every read the QC
+// kept (ASM-13): its default 1 kb minimum read length failed on short ONT
+// reads (CH2061).
 def canu_command(meta, reads, cpus) {
     def mode = meta.read_type_args.canu ?: '-pacbio'
     def steps = ['cor', 'cormhap', 'corovl', 'obtovl', 'utgovl', 'ovb', 'ovs',
                  'red', 'oea', 'bat', 'cns', 'meryl']
     def threads = steps.collect { "${it}Threads=${cpus}" }.join(' ')
-    "canu -p ${meta.id} -d canu_out genomeSize=18k corOutCoverage=999 maxThreads=${cpus} useGrid=false ${mode} ${reads} ${threads}"
+    def min_read = "${params.min_read_length}".toInteger()
+    def min_overlap = Math.min(500, Math.max(min_read - 100, (min_read + 1).intdiv(2)))
+    "canu -p ${meta.id} -d canu_out genomeSize=18k corOutCoverage=999 maxThreads=${cpus} useGrid=false ${mode} ${reads} ${threads} minReadLength=${min_read} minOverlapLength=${min_overlap}"
 }
 
 process CANU_ASSEMBLE {

@@ -201,6 +201,10 @@ discarded), never assembled from fewer assemblies. Tests:
 `config/sample_isolation.bats` (`WF-05`), `config/exit_status.bats`
 (`WF-04`, unchanged).
 
+**Amended 2026-12-01 (developer, D35):** a failed assembler is left out
+whole and the sample goes on with the assemblers left (ASM-14), instead of
+the sample being dropped; WF-05a/c change accordingly (patch 10).
+
 Fixed 2026-11-29 (developer's choice; found on the *orientalis* CLR run):
 once the retries of an exit status in 137..140 were used up, the closure
 still answered `retry` and Nextflow terminated the run, killing the other
@@ -882,3 +886,30 @@ cox3 3,578 `reads_disagree` (−0.21; snapshot 1 −0.16); F193 T7 3,605
 `reads_disagree`, `wide` (10.9% vs 1.7% for 27 T7 sites); orientalis short
 reads cox3 T11 and nad1 A10 `resolved` (+0.45, +0.46), noise `reads_disagree`
 (−1.1). Resolved margins ≥ 0.19, disagreements ≤ −0.16: 0.05 lies in the gap.
+
+## D35 — Failed assemblers and samples without a draft
+
+**Affects:** `ASM-13`, `ASM-14`, `RPT-03`, `WF-05` (amends D08)
+**Status:** `resolved` (developer, 2026-12-01)
+
+Found by another session on CH2061 (fungal host, ONT, `--assemblers
+canu,flye,metamdbg,myloasm`): Canu failed (exit 1) on all 4 subsets; the
+12 other assemblies completed, but the gather (a `groupKey` expecting 16)
+never completed and `groupTuple` discarded the group: the sample was
+dropped (D08) with no message saying why, no summary row and no partial
+output. Canu discards reads under its default 1 kb (`minReadLength`); the
+candidates were 2,589 reads of mean 853 bp, 552 of them ≥ 1 kb; with
+`minReadLength=300 minOverlapLength=200` the same reads gave 17 contigs.
+
+Developer's choices: (1) **Canu follows `--min_read_length`** (ASM-13;
+`minOverlapLength` min(500, max(L − 100, ⌈L/2⌉)), the floor for L ≤ 200 is
+mine); (2) **a failed assembler is left out whole** and the sample goes on
+with ≥ 2 assemblers left (`autocycler`) or ≥ 1 (`select`, `first`), with a
+warning and `<sample>.assemblers.tsv`; otherwise an ERROR line (ASM-14);
+the run still exits non-zero (WF-04). An assembler is left out even when a
+single subset failed: the consensus never gets a smaller share of one
+assembler's subsets (D08's concern); (3) **every sample gets a summary
+row**: `failed_assembly` or `failed` when there is no mitogenome nor
+partial result (RPT-03). The summary columns are pinned (RPT-01), so the
+assemblers left out are listed in `<sample>.assemblers.tsv`, not in the
+summary row. Reviewed tests WF-05a and WF-05c change: patch 10.

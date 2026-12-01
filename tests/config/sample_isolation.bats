@@ -70,12 +70,13 @@ others_unaltered() {
 }
 
 @test "WF-05a a failed assembly leaves the other samples' outputs unaltered" {
-    # Canu runs for the PacBio CLR sample only.
+    # Canu runs for the PacBio CLR sample only. Since ASM-14 (2026-12-01)
+    # the failed assembler is left out and clr_s goes on with Flye + Raven.
     fail_when CANU_ASSEMBLE "true"
     run_all_platforms
     [ "${status}" -ne 0 ] || { echo "${output}"; return 1; }
     others_unaltered clr_s
-    [ ! -e "${BATS_TEST_TMPDIR}/out/clr_s/clr_s.mitogenome.fa" ]
+    [ -s "${BATS_TEST_TMPDIR}/out/clr_s/clr_s.mitogenome.fa" ]
 }
 
 @test "WF-05b the failed sample is named in the log" {
@@ -85,17 +86,18 @@ others_unaltered() {
     [[ "${output}" == *"CANU_ASSEMBLE"*"clr_s"* ]] || { echo "${output}"; return 1; }
 }
 
-@test "WF-05c one failed subset assembly drops that sample, not a smaller consensus" {
+@test "WF-05c one failed subset assembly leaves that assembler out, not a smaller share of it" {
     # ont_s and pair_s both go through Flye; only one of ont_s's four
-    # subset assemblies fails.
+    # subset assemblies fails. Since ASM-14 (2026-12-01) Flye is left out
+    # whole and ont_s's consensus is built from the three others.
     fail_when FLYE_ASSEMBLE "task.tag == 'ont_s:sample_02'"
     run_all_platforms
     [ "${status}" -ne 0 ] || { echo "${output}"; return 1; }
     others_unaltered ont_s
-    [ ! -e "${BATS_TEST_TMPDIR}/out/ont_s/ont_s.mitogenome.fa" ]
+    [ -s "${BATS_TEST_TMPDIR}/out/ont_s/ont_s.mitogenome.fa" ]
     run grep -c 'AUTOCYCLER_CONSENSUS (ont_s)' \
         "${BATS_TEST_TMPDIR}/out/pipeline_info/execution_trace.txt"
-    [ "${output}" = "0" ]
+    [ "${output}" = "1" ]
 }
 
 @test "WF-05d a failure in one sample's last step spares the others" {

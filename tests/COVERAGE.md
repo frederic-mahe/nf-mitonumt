@@ -161,6 +161,8 @@ same commit. Test paths are relative to `tests/`.
 | `ASM-10` | **Read-clipping check** (D33). With `clip_check: true` in the sample's platform entry, b... | `python/test_score_clipping.py`, `python/test_select_mito_contig_clipping.py`, `config/clip_check.bats` | done |
 | `ASM-11` | **Unique names in the pool** (developer, 2026-12-01). When a contig name (the header's f... | `python/test_pool_assemblies_paths.py` | done |
 | `ASM-12` | **Partial result** (developer, 2026-12-01; *D. braunsi*, two AT-rich dropouts). When the ... | `python/test_partial_pieces.py`, `config/partial.bats` | done |
+| `ASM-13` | Canu keeps every read the QC kept (developer, 2026-12-01; CH2061, short ONT reads, Canu f... | `config/canu_length.bats` | done |
+| `ASM-14` | **A failed assembler is left out** (developer, 2026-12-01, amends D08; CH2061: Canu fail... | `config/failed_assembler.bats` | done |
 | `POL-01` | Selection rule (D17). `bin/select_polish_reads.py` reads the PAF of all filtered reads ... | `python/test_select_polish_reads.py``, `config/polishing.bats` | done |
 | `POL-02` | Every read in the PAF gets one row of `<sample>.polish_reads.tsv` (read, length, aligne... | `python/test_select_polish_reads.py` | done |
 | `POL-03` | The selection is deterministic: the same PAF lines in any order give byte-identical out... | `python/test_select_polish_reads.py` | done |
@@ -184,4 +186,5 @@ same commit. Test paths are relative to `tests/`.
 | `CUR-06` | **Homopolymer resolution** (D34). With `curation.resolve` true (it needs `curation.frame`; e... | `python/test_homopolymer_resolve.py`, `config/homopolymer_resolve.bats` | done |
 | `RPT-01` | **Sample summary** (D29). Every sample gets `<outdir>/<sample>/<sample>.summary... | `python/test_sample_summary.py`, `config/report.bats` | done |
 | `RPT-02` | The sample summary also reports (developer, 2026-11-30), from the polishing reads mapped... | `python/test_sample_summary.py`, `config/report.bats` | done |
+| `RPT-03` | Every sample of the samplesheet gets a summary row (developer, 2026-12-01): a sample with... | `python/test_failed_summary.py`, `config/failed_assembler.bats` | done |
 | `OBS-01` | **MEGAHIT** (1.2.9) takes no seed and is non-deterministic on several threads: two runs... | — | n/a |

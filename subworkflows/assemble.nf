@@ -77,19 +77,44 @@ workflow ASSEMBLE {
         .mix(MYLOASM_ASSEMBLE.out.assembly.map { meta, f -> [meta, 'myloasm', f] })
         .mix(RAVEN_ASSEMBLE.out.assembly.map { meta, f -> [meta, 'raven', f] })
 
-    // Gather per sample, back on the sample's own meta map. Sorted by file
-    // name so the consensus input does not depend on which task finished
-    // first (RPR-05).
-    def gathered = assemblies
+    // Gather per sample, back on the sample's own meta map (ASM-14). Each
+    // read set adds a marker (name ''), so a sample whose assembly tasks
+    // failed still comes out, with what arrived, once every task has
+    // finished (remainder: true); an assembler missing any read set's
+    // assembly is left out whole. Sorted by file name so the consensus
+    // input does not depend on which task finished first (RPR-05).
+    def checked = readsets.map { meta, reads -> [meta, '', []] }
+        .mix(assemblies)
         .map { meta, name, f ->
             def key = meta.findAll { k, v -> !(k in ['subset', 'n_assemblies']) }
-            [groupKey(key, meta.n_assemblies), name, f]
+            def n_sets = meta.n_assemblies.intdiv(meta.assemblers.size())
+            [groupKey(key, meta.n_assemblies + n_sets), name, f]
         }
-        .groupTuple()
+        .groupTuple(remainder: true)
         .map { key, names, files ->
-            def pairs = [names, files].transpose().sort { it[1].name }
-            [key.getGroupTarget(), pairs.collect { it[0] }, pairs.collect { it[1] }]
+            def meta = key.getGroupTarget()
+            def n_sets = names.count('')
+            def pairs = [names, files].transpose().findAll { it[0] != '' }.sort { it[1].name }
+            def received = meta.assemblers.collectEntries { a -> [a, pairs.count { it[0] == a }] }
+            def failed = meta.assemblers.findAll { a -> received[a] < n_sets }
+            failed.each { a ->
+                log.warn "${meta.id}: ${a} failed on ${n_sets - received[a]} of ${n_sets} read sets, left out (ASM-14)"
+            }
+            def table = "assembler\tread_sets\tassemblies\tstatus\n" + meta.assemblers.collect { a ->
+                "${a}\t${n_sets}\t${received[a]}\t${a in failed ? 'failed' : 'used'}\n" }.join('')
+            def dir = file("${params.outdir}/${meta.id}/assembly")
+            dir.mkdirs()
+            file("${dir}/${meta.id}.assemblers.tsv").text = table
+            def kept = pairs.findAll { !(it[0] in failed) }
+            def needed = meta.consensus == 'autocycler' ? 2 : 1
+            def left = meta.assemblers.size() - failed.size()
+            if (left < needed)
+                log.error "ERROR: ${meta.id}: ${left} assembler(s) left (at least ${needed} needed); failed: ${failed.sort().join(', ')} (ASM-14)"
+            [meta, kept.collect { it[0] }, kept.collect { it[1] }, left >= needed]
         }
+    def gathered = checked
+        .filter { meta, names, files, ok -> ok }
+        .map { meta, names, files, ok -> [meta, names, files] }
 
     // An assembler that finds nothing leaves an empty FASTA, which stops
     // Autocycler: drop it, with a warning (ASM-04); the consensus step
@@ -107,9 +132,10 @@ workflow ASSEMBLE {
     // selection downstream picks among their contigs.
     POOL_ASSEMBLIES(gathered.filter { meta, names, files -> meta.consensus == 'select' })
 
+    // 'first': the first listed assembler left (ASM-14)
     def first = gathered
         .filter { meta, names, files -> meta.consensus == 'first' }
-        .map { meta, names, files -> [meta, files[names.indexOf(meta.assemblers[0])]] }
+        .map { meta, names, files -> [meta, files[names.indexOf(meta.assemblers.find { it in names })]] }
 
     def ch_versions = AUTOCYCLER_SUBSAMPLE.out.versions
         .mix(AUTOCYCLER_CONSENSUS.out.versions)
@@ -125,5 +151,7 @@ workflow ASSEMBLE {
 
     emit:
     draft    = AUTOCYCLER_CONSENSUS.out.draft.mix(first).mix(POOL_ASSEMBLIES.out.draft)
+    // samples dropped at the gather, too few assemblers left (ASM-14)
+    dropped  = checked.filter { meta, names, files, ok -> !ok }.map { meta, names, files, ok -> meta }
     versions = ch_versions
 }

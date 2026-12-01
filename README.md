@@ -173,6 +173,8 @@ results/
 │   ├── annotation/
 │   │   ├── mitos2/                MITOS2 output
 │   │   └── trnascan/              tRNAscan-SE (organellar mode)
+│   ├── assembly/                  contig report; assemblers.tsv: each assembler
+│   │                              used, or left out because it failed
 │   ├── partial/                   only when no contig passed the selection (the
 │   │                              sample fails): the contigs carrying PCGs, their
 │   │                              end depths, read links between piece ends
@@ -186,7 +188,9 @@ results/
 │                                  homopolymer resolution
 └── pipeline_info/
     ├── params.json                parameters used, per-platform values included
-    ├── summary.tsv                the samples' summary rows, together
+    ├── summary.tsv                the samples' summary rows, together; a sample
+    │                              without a mitogenome says why (source:
+    │                              partial, failed_assembly, failed)
     ├── software_versions.yml      every tool that ran, by step
     ├── execution_report.html
     ├── execution_timeline.html

@@ -35,6 +35,7 @@ include { TRNA_RESCUE                       } from '../modules/trna_rescue'
 include { RRNA_ENDS                         } from '../modules/rrna_ends'
 include { NHMMER_RRNA                       } from '../modules/nhmmer_rrna'
 include { SAMPLE_SUMMARY                    } from '../modules/sample_summary'
+include { FAILED_SUMMARY                    } from '../modules/failed_summary'
 include { coerce_bool                       } from '../modules/local/functions'
 include { curation_of                       } from '../modules/local/functions'
 
@@ -267,12 +268,29 @@ workflow MITONUMT {
         .map { id, meta, fasta, contigs, polish, dir, hp, rescue, paf, stats ->
             [meta, fasta, contigs, polish ?: [], dir ?: [], hp ?: [], rescue ?: [], paf ?: [], stats ?: []] }
     SAMPLE_SUMMARY(summary_in)
+    // Every sample gets a row (RPT-03): one with neither a mitogenome nor a
+    // partial result says why (failed_assembly: dropped at the gather,
+    // ASM-14; failed: any other step).
+    def summarised = SAMPLE_SUMMARY.out.summary
+        .mix(PARTIAL_PIECES.out.summary)
+        .map { meta, f -> [meta.id, f] }
+    def unsummarised = samples
+        .map { meta, reads, sr_reads -> [meta.id, meta] }
+        .join(summarised, remainder: true)
+        .filter { id, meta, f -> meta != null && f == null }
+        .map { id, meta, f -> [id, meta] }
+        .join(ASSEMBLE.out.dropped.map { meta -> [meta.id, true] }, remainder: true)
+        .filter { row -> row[1] != null }
+        .map { id, meta, dropped -> [meta, dropped ? 'failed_assembly' : 'failed'] }
+    FAILED_SUMMARY(unsummarised)
+
     SAMPLE_SUMMARY.out.summary
         .mix(PARTIAL_PIECES.out.summary)
+        .mix(FAILED_SUMMARY.out.summary)
         .map { meta, f -> f }
         .collectFile(name: 'summary.tsv', keepHeader: true, skip: 1, sort: { it.name },
                      storeDir: "${params.outdir}/pipeline_info")
-    ch_versions = ch_versions.mix(SAMPLE_SUMMARY.out.versions)
+    ch_versions = ch_versions.mix(SAMPLE_SUMMARY.out.versions).mix(FAILED_SUMMARY.out.versions)
 
     emit:
     mitogenome = FINALIZE_MITOGENOME.out.mitogenome
