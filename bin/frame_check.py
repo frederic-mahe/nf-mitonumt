@@ -13,6 +13,10 @@ reported (`restored`) when each change is supported by at least 2 reads in
 one read table (CUR-01 tables: the long polishing reads, and the short
 ones of a long+short sample); otherwise one `no_supported_set` row gives
 the number of sets the frame alone allows. Intact genes get no row.
+`weakest` is the set's lowest support: per change, the best fraction of
+spanning reads that carry the changed length in one table. A gene's sets
+are listed by weakest, highest first (at high depth a set reached by two
+noisy reads shows a low weakest).
 
   frame_check.py --fasta s.mitogenome.fa --bed result.bed --code 5 \\
       [--long-table s.homopolymers.tsv] \\
@@ -63,7 +67,7 @@ STOPS: dict[int, frozenset[str]] = {
 }
 COMPLEMENT = str.maketrans("ACGTacgt", "TGCAtgca")
 COLUMNS = ["gene", "strand", "start", "end", "pieces", "stops", "status",
-           "sets", "changes", "long_counts", "short_counts"]
+           "sets", "changes", "weakest", "long_counts", "short_counts"]
 
 # name, start, end (0-based, end exclusive), strand, pieces
 Gene = tuple[str, int, int, str, int]
@@ -169,6 +173,20 @@ def counts_text(counts: Optional[dict[int, int]]) -> str:
     return ",".join(f"{k}:{v}" for k, v in sorted(counts.items()))
 
 
+def support(change: Change,
+            tables: list[dict[tuple[int, int], dict[int, int]]]) -> float:
+    """Best fraction, over the tables, of spanning reads with the changed
+    length."""
+    start, length, _, delta = change
+    best = 0.0
+    for table in tables:
+        counts = table.get((start + 1, length), {})
+        total = sum(counts.values())
+        if total:
+            best = max(best, counts.get(length + delta, 0) / total)
+    return best
+
+
 def supported(change: Change,
               tables: list[dict[tuple[int, int], dict[int, int]]]) -> bool:
     start, length, _, delta = change
@@ -208,6 +226,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         base_row = [name, strand, str(start + 1), str(end), str(pieces),
                     str(n_stops)]
         kept = [s for s in sets if all(supported(c, tables) for c in s)]
+        weakest = {id(s): min(support(c, tables) for c in s) for s in kept}
+        kept.sort(key=lambda s: (-weakest[id(s)], sorted(s)))
         for changes in kept:
             ordered = sorted(changes)
             keys = [(c[0] + 1, c[1]) for c in ordered]
@@ -215,13 +235,14 @@ def main(argv: Optional[list[str]] = None) -> int:
                 "restored", str(len(sets)),
                 ";".join(f"{c[0] + 1}:{c[2]}{c[1]}>{c[1] + c[3]}"
                          for c in ordered),
+                f"{weakest[id(changes)]:.3f}",
                 ";".join(counts_text(long_table.get(k)) for k in keys)
                 if long_table else "",
                 ";".join(counts_text(short_table.get(k)) for k in keys)
                 if short_table else ""])
         if not kept:
             rows.append(base_row + ["no_supported_set", str(len(sets)),
-                                    "", "", ""])
+                                    "", "", "", ""])
 
     with open(args.out, "w") as out:
         out.write("\t".join(COLUMNS) + "\n")

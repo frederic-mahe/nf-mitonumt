@@ -57,8 +57,8 @@ def run(tmp_path: Path, sequence: str, bed: str, code: int = 5,
     lines = (tmp_path / "f.tsv").read_text().splitlines()
     header = lines[0].split("\t")
     assert header == ["gene", "strand", "start", "end", "pieces", "stops",
-                      "status", "sets", "changes", "long_counts",
-                      "short_counts"]
+                      "status", "sets", "changes", "weakest",
+                      "long_counts", "short_counts"]
     return [dict(zip(header, line.split("\t"))) for line in lines[1:]]
 
 
@@ -95,6 +95,7 @@ def test_cur05b_one_short_run_restored(tmp_path: Path) -> None:
     assert row["status"] == "restored"
     assert row["sets"] == "1"
     assert row["changes"] == f"{position}:T6>7"
+    assert row["weakest"] == "0.080"   # 2 of 25 spanning reads say T7
     assert row["long_counts"] == "5:3,6:20,7:2"
     assert row["short_counts"] == ""
 
@@ -197,6 +198,7 @@ def test_cur05h_two_shifts_need_a_pair(tmp_path: Path) -> None:
     assert len(rows) == 1
     assert rows[0]["status"] == "restored"
     assert rows[0]["changes"] == f"{p1}:T6>7;{p2}:A6>7"
+    assert rows[0]["weakest"] == "0.167"   # min(3/13, 2/12)
     assert rows[0]["long_counts"] == "6:10,7:3;6:10,7:2"
 
 
@@ -236,6 +238,8 @@ def test_cur05k_short_table(tmp_path: Path) -> None:
     assert rows[0]["status"] == "restored"
     assert rows[0]["long_counts"] == "6:20,7:1"
     assert rows[0]["short_counts"] == "6:17,7:35"
+    # each change's support is its best table: 35 of 52 short reads
+    assert rows[0]["weakest"] == "0.673"
 
 
 def test_cur05l_min_run(tmp_path: Path) -> None:
@@ -261,3 +265,23 @@ def test_cur05m_bad_code_rejected(tmp_path: Path) -> None:
          "--out", str(tmp_path / "f.tsv")], capture_output=True, text=True)
     assert result.returncode != 0
     assert "genetic code" in result.stderr
+
+
+def test_cur05n_rows_sorted_by_weakest(tmp_path: Path) -> None:
+    """CUR-05n the sets of a gene are sorted by their weakest support,
+    highest first; a no_supported_set row has an empty weakest."""
+    gene = ("ATG" + "GCC" * 3 + "T" * 6 + "GCGCC" + "A" * 7 + "GC" + BLOCK
+            + "TAA")
+    sequence = LEFT + gene + RIGHT
+    start = len(LEFT)
+    bed = bed_line(start, start + len(gene), "cox3")
+    p1 = start + gene.index("T" * 6) + 1
+    p2 = start + gene.index("A" * 7) + 1
+    rows = run(tmp_path, sequence, bed, long_table=table(
+        [(p1, "T", 6, "6:40,7:2"), (p2, "A", 7, "7:20,8:20")]))
+    restored = [r for r in rows if r["status"] == "restored"]
+    assert [r["changes"] for r in restored] == [f"{p2}:A7>8", f"{p1}:T6>7"]
+    assert [r["weakest"] for r in restored] == ["0.500", "0.048"]
+    rows = run(tmp_path, sequence, bed)
+    assert [(r["status"], r["weakest"]) for r in rows] == [
+        ("no_supported_set", "")]
