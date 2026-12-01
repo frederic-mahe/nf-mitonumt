@@ -1,9 +1,10 @@
 // Clipped read ends per contig of the draft (ASM-10, D33): the subsample
-// mapped to the doubled draft; the most clipped 400 bp window of each
-// contig. The selection (ASM-02) reads the table and flags contigs.
+// mapped to the doubled draft, alignments at or above the platform's
+// polish_min_identity; the most clipped 400 bp window of each contig. The
+// selection report (ASM-02) shows it; a report, the choice is unchanged.
 // Published in <outdir>/<sample>/assembly/.
 def score_clipping_command(meta, draft, paf) {
-    "score_clipping.py --fasta ${draft} --paf ${paf} --out ${meta.id}.clipping.tsv"
+    "score_clipping.py --fasta ${draft} --paf ${paf} --min-identity ${meta.polish_min_identity} --out ${meta.id}.clipping.tsv"
 }
 
 process SCORE_CLIPPING {

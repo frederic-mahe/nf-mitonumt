@@ -14,20 +14,23 @@ COLUMNS = ["contig", "length", "circular", "ends", "window_start",
 
 def paf(contig: str, tstart: int, tend: int, qstart: int = 0,
         qend: int = 150, qlen: int = 150, strand: str = "+",
-        tlen: int = 2 * L) -> str:
+        tlen: int = 2 * L, matches: int = -1) -> str:
+    block = tend - tstart
+    match = block if matches < 0 else matches
     return (f"r\t{qlen}\t{qstart}\t{qend}\t{strand}\t{contig}\t{tlen}\t"
-            f"{tstart}\t{tend}\t100\t{tend - tstart}\t60\n")
+            f"{tstart}\t{tend}\t{match}\t{block}\t60\n")
 
 
 def run(tmp_path: Path, lines: list[str],
-        headers: tuple[str, ...] = ("c1 circular=true",)
-        ) -> dict[str, dict[str, str]]:
+        headers: tuple[str, ...] = ("c1 circular=true",),
+        extra: tuple[str, ...] = ()) -> dict[str, dict[str, str]]:
     fasta = "".join(f">{h}\n{'ACGT' * (L // 4)}\n" for h in headers)
     (tmp_path / "d.fa").write_text(fasta)
     (tmp_path / "r.paf").write_text("".join(lines))
     result = subprocess.run(
         [sys.executable, str(SCRIPT), "--fasta", str(tmp_path / "d.fa"),
-         "--paf", str(tmp_path / "r.paf"), "--out", str(tmp_path / "c.tsv")],
+         "--paf", str(tmp_path / "r.paf"), "--out", str(tmp_path / "c.tsv"),
+         *extra],
         capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     lines_out = (tmp_path / "c.tsv").read_text().splitlines()
@@ -141,3 +144,15 @@ def test_asm10j_contig_without_reads(tmp_path: Path) -> None:
     assert set(rows) == {"c1", "c2"}
     assert rows["c2"]["ends"] == "0"
     assert float(rows["c2"]["clip_fraction"]) == 0.0
+
+
+def test_asm10n_min_identity(tmp_path: Path) -> None:
+    """ASM-10n with --min-identity, alignments below it (matches / block
+    length) are left out: NUMT-carrying nuclear reads, clipped at the
+    NUMT's edge, no longer count."""
+    lines = [paf("c1", 900, 1000, 0, 120, matches=90)] * 20   # 0.90, clipped
+    lines += [paf("c1", 900, 1000)] * 20                      # 1.00, clean
+    assert run(tmp_path, lines)["c1"]["clip_fraction"] == "0.500"
+    row = run(tmp_path, lines, extra=("--min-identity", "0.98"))["c1"]
+    assert row["ends"] == "40"
+    assert float(row["clip_fraction"]) == 0.0

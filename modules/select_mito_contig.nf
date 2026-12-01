@@ -10,7 +10,7 @@
 // every stub draft; the stub keeps the first contig.
 
 def select_mito_contig_command(meta, draft, hits, clipping) {
-    def clip = clipping ? " --clipping ${clipping} --max-clip-fraction ${params.clip_max_fraction}" : ''
+    def clip = clipping ? " --clipping ${clipping}" : ''
     "select_mito_contig.py --fasta ${draft} --hits ${hits} --report ${meta.id}.contigs.tsv --min-length ${params.mito_min_length} --max-length ${params.mito_max_length} --min-pcgs ${params.mito_min_pcgs}${clip} > ${meta.id}.mito_draft.fasta"
 }
 

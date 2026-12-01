@@ -775,8 +775,11 @@ outside homopolymers. Switching it on for ONT adds a step to an ONT run
 ## D33 — Read-clipping check in the mito-contig selection
 
 **Affects:** `ASM-10`, `ASM-02`, `PLT-03`, `RPR-02`
-**Status:** `proposed` (choices made by the developer on 2026-11-30,
-evening; built the night after; threshold and default to confirm)
+**Status:** `resolved` (developer, 2026-12-01): **a report column only**
+(no veto), scored on alignments at or above the platform's
+`polish_min_identity`, **off by default** until more collapse cases are
+seen; rasusa's subsampling to be compared with vsearch's. PLT-03 and
+RPR-02 extended (patch 9, approved)
 
 Follow-up of D31: on full *D. kohli*, GetOrganelle's circular candidate
 had collapsed an 83 bp AT-rich repeat and "circular first" picked it.
@@ -809,3 +812,9 @@ NUMT segments. A relative rule (flagged when ≥ 3× the lowest fraction
 among the sample's eligible candidates, and ≥ 0.2) separates every case
 seen, with a single positive case (kohli). To decide: the relative rule,
 or the score as a report column only.
+
+Resolution (developer, 2026-12-01, after the measurements above): the
+score is published as `clip_fraction` in the contig report and changes no
+choice; alignments below the platform's identity cut-off are left out
+(this removed most of the NUMT-read clipping on conradti, laevigatus,
+rubellus, spininodis); `clip_check` stays off on every platform.

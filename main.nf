@@ -95,10 +95,9 @@ def helpMessage() {
 
     Read-clipping check (on per platform, conf/platforms.config `clip_check`):
       --clip_reads         Reads per file mapped back to the draft's contigs
-                           (seeded subsample; default: ${params.clip_reads}).
-      --clip_max_fraction  A contig whose most clipped window reaches this
-                           fraction of clipped read ends ranks below the
-                           others in the selection (default: ${params.clip_max_fraction}).
+                           (seeded subsample; default: ${params.clip_reads});
+                           the contig report gains the clipped fraction of
+                           each contig's worst window.
 
     Curation (on per platform, conf/platforms.config `curation`):
       --homopolymer_min_run
@@ -275,8 +274,6 @@ def validateParams() {
     // ASM-10
     if (!("${params.clip_reads}" ==~ /\d+/) || "${params.clip_reads}".toBigInteger() < 1)
         errors << "  - 'clip_reads' must be a positive integer (got: '${params.clip_reads}')."
-    if (!valid_identity(params.clip_max_fraction))
-        errors << "  - 'clip_max_fraction' must be a number in (0, 1] (got: '${params.clip_max_fraction}')."
 
     // CUR-03 / CUR-04: optional rRNA profiles
     if (params.rrna_hmms != null && no_value(params.rrna_hmms))

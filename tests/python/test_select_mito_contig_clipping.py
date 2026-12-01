@@ -1,7 +1,6 @@
-"""Tests for the read-clipping veto of bin/select_mito_contig.py (ASM-10,
-D33): with --clipping, a candidate whose clipped fraction reaches
---max-clip-fraction ranks below every unflagged candidate, and the report
-gains clip_fraction and clip_flag columns."""
+"""Tests for the read-clipping column of bin/select_mito_contig.py
+(ASM-10, D33, developer 2026-12-01: report only): with --clipping the
+report gains a clip_fraction column; the choice does not change."""
 
 import subprocess
 import sys
@@ -17,8 +16,7 @@ def hits(contig: str, n: int = 13) -> str:
 
 
 def run(tmp_path: Path, contigs: list[tuple[str, int]],
-        fractions: dict[str, str], max_fraction: str = "0.2"
-        ) -> tuple[str, list[dict[str, str]]]:
+        fractions: dict[str, str]) -> tuple[str, list[dict[str, str]]]:
     (tmp_path / "d.fa").write_text("".join(
         f">{header}\n{'A' * length}\n" for header, length in contigs))
     (tmp_path / "h.tsv").write_text("".join(
@@ -32,8 +30,7 @@ def run(tmp_path: Path, contigs: list[tuple[str, int]],
         [sys.executable, str(SCRIPT), "--fasta", str(tmp_path / "d.fa"),
          "--hits", str(tmp_path / "h.tsv"),
          "--report", str(tmp_path / "r.tsv"),
-         "--clipping", str(tmp_path / "c.tsv"),
-         "--max-clip-fraction", max_fraction],
+         "--clipping", str(tmp_path / "c.tsv")],
         capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
     chosen = result.stdout.splitlines()[0][1:].split()[0]
@@ -42,51 +39,37 @@ def run(tmp_path: Path, contigs: list[tuple[str, int]],
     return chosen, [dict(zip(header, line.split("\t"))) for line in lines[1:]]
 
 
-def test_asm10k_flagged_circular_loses_to_clean_linear(tmp_path: Path) -> None:
-    """ASM-10k the kohli case: the circular candidate is flagged, the
-    linear clean one is chosen."""
+def test_asm10k_clip_fraction_reported_choice_unchanged(
+        tmp_path: Path) -> None:
+    """ASM-10k the kohli case: the circular candidate's high fraction is
+    reported, and circular first still chooses it (no veto)."""
     chosen, report = run(tmp_path,
                          [("circ circular=true", 15577), ("lin", 15658)],
                          {"circ": "0.313", "lin": "0.090"})
-    assert chosen == "lin"
+    assert chosen == "circ"
     assert list(report[0]) == ["contig", "length", "circular", "pcgs",
-                               "selected", "clip_fraction", "clip_flag"]
+                               "selected", "clip_fraction"]
     rows = {r["contig"]: r for r in report}
-    assert (rows["circ"]["clip_fraction"], rows["circ"]["clip_flag"]) == (
-        "0.313", "yes")
-    assert (rows["lin"]["clip_fraction"], rows["lin"]["clip_flag"]) == (
-        "0.090", "no")
+    assert rows["circ"]["clip_fraction"] == "0.313"
+    assert rows["lin"]["clip_fraction"] == "0.090"
 
 
-def test_asm10l_threshold_is_reached_inclusive(tmp_path: Path) -> None:
-    """ASM-10l a fraction equal to the threshold is flagged; just below
-    it is not."""
-    chosen, _ = run(tmp_path, [("circ circular=true", 15000), ("lin", 15000)],
-                    {"circ": "0.200", "lin": "0.0"})
-    assert chosen == "lin"
-    chosen, _ = run(tmp_path, [("circ circular=true", 15000), ("lin", 15000)],
-                    {"circ": "0.199", "lin": "0.0"})
-    assert chosen == "circ"
-
-
-def test_asm10m_all_flagged_usual_order(tmp_path: Path) -> None:
-    """ASM-10m when every candidate is flagged, the usual order applies
-    among them (circular first)."""
-    chosen, _ = run(tmp_path, [("circ circular=true", 15000), ("lin", 16000)],
-                    {"circ": "0.5", "lin": "0.4"})
-    assert chosen == "circ"
-
-
-def test_asm10n_threshold_option(tmp_path: Path) -> None:
-    """ASM-10n --max-clip-fraction sets the threshold."""
-    chosen, _ = run(tmp_path, [("circ circular=true", 15000), ("lin", 15000)],
-                    {"circ": "0.313", "lin": "0.09"}, max_fraction="0.35")
-    assert chosen == "circ"
-
-
-def test_asm10o_contig_missing_from_table(tmp_path: Path) -> None:
-    """ASM-10o a contig the clipping table does not list is not flagged
-    and its fraction is left empty."""
+def test_asm10l_contig_missing_from_table(tmp_path: Path) -> None:
+    """ASM-10l a contig the clipping table does not list gets an empty
+    fraction."""
     chosen, report = run(tmp_path, [("circ circular=true", 15000)], {})
     assert chosen == "circ"
-    assert (report[0]["clip_fraction"], report[0]["clip_flag"]) == ("", "no")
+    assert report[0]["clip_fraction"] == ""
+
+
+def test_asm10m_no_option_no_column(tmp_path: Path) -> None:
+    """ASM-10m without --clipping the report keeps its five columns."""
+    (tmp_path / "d.fa").write_text(">c circular=true\n" + "A" * 15000 + "\n")
+    (tmp_path / "h.tsv").write_text(hits("c"))
+    result = subprocess.run(
+        [sys.executable, str(SCRIPT), "--fasta", str(tmp_path / "d.fa"),
+         "--hits", str(tmp_path / "h.tsv"),
+         "--report", str(tmp_path / "r.tsv")], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    header = (tmp_path / "r.tsv").read_text().splitlines()[0].split("\t")
+    assert header == ["contig", "length", "circular", "pcgs", "selected"]

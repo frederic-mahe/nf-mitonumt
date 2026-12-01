@@ -4,9 +4,11 @@
 #        platform entry, the reads the assemblers saw are subsampled
 #        (rasusa, --clip_reads, --seed), mapped to the doubled draft with
 #        the platform's preset (PAF sorted), scored by
-#        bin/score_clipping.py, and the selection gets --clipping and
-#        --clip_max_fraction; <sample>.clipping.tsv is published in
-#        <sample>/assembly/. Off for every platform by default.
+#        bin/score_clipping.py on the alignments at or above the platform's
+#        polish_min_identity, and the selection report gets a clip_fraction
+#        column (--clipping; report only, developer 2026-12-01);
+#        <sample>.clipping.tsv is published in <sample>/assembly/. Off for
+#        every platform by default.
 #
 # The score and the veto are tested in tests/python/test_score_clipping.py
 # and tests/python/test_select_mito_contig_clipping.py.
@@ -23,7 +25,7 @@ on_config() {
     printf '%s\n' "params.platforms.${1}.clip_check = true" > "${BATS_TEST_TMPDIR}/c.config"
 }
 
-@test "ASM-10p Illumina with clip_check: subsample, map to the doubled draft, score, veto" {
+@test "ASM-10p Illumina with clip_check: subsample, map to the doubled draft, score, report" {
     on_config illumina
     nf_valid -stub-run --skip_annotation -c "${BATS_TEST_TMPDIR}/c.config" \
         --input "${SHEETS}/illumina.csv"
@@ -42,22 +44,22 @@ on_config() {
         || { cat "${script}"; return 1; }
     script="$(task_script SCORE_CLIPPING ill_s "${run}")"
     [ -f "${script}" ] || { echo "no SCORE_CLIPPING"; return 1; }
-    grep -q "score_clipping.py --fasta input/[^ ]* --paf ill_s.clip.paf --out ill_s.clipping.tsv" "${script}" \
+    grep -q "score_clipping.py --fasta input/[^ ]* --paf ill_s.clip.paf --min-identity 0.98 --out ill_s.clipping.tsv" "${script}" \
         || { cat "${script}"; return 1; }
     script="$(task_script SELECT_MITO_CONTIG ill_s "${run}")"
-    grep -q -- "--clipping ill_s.clipping.tsv --max-clip-fraction 0.2 " "${script}" \
+    grep -q -- "--clipping ill_s.clipping.tsv > " "${script}" \
         || { cat "${script}"; return 1; }
     [ -s "${run}/out/ill_s/assembly/ill_s.clipping.tsv" ]
 }
 
-@test "ASM-10q --clip_reads, --seed and --clip_max_fraction reach the tools" {
+@test "ASM-10q --clip_reads, --seed and the identity cut-off reach the tools" {
     on_config illumina
     nf_valid -stub-run --skip_annotation -c "${BATS_TEST_TMPDIR}/c.config" \
         --input "${SHEETS}/illumina.csv" --clip_reads 500000 --seed 42 \
-        --clip_max_fraction 0.35
+        --polish_min_identity 0.95
     [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
     grep -q -- "--num 500000 --seed 42 " "$(task_script RASUSA_SUBSAMPLE ill_s "${BATS_TEST_TMPDIR}")"
-    grep -q -- "--max-clip-fraction 0.35 " "$(task_script SELECT_MITO_CONTIG ill_s "${BATS_TEST_TMPDIR}")"
+    grep -q -- "--min-identity 0.95 " "$(task_script SCORE_CLIPPING ill_s "${BATS_TEST_TMPDIR}")"
 }
 
 @test "ASM-10r PacBio CLR: the recruited candidate reads are subsampled, single-end" {
@@ -72,6 +74,7 @@ on_config() {
         || { cat "${script}"; return 1; }
     run ! grep -q "clr.fastq" "${script}"
     grep -q "minimap2 -x map-pb " "$(task_script MINIMAP2_CLIP clr_s:clip "${BATS_TEST_TMPDIR}")"
+    grep -q -- "--min-identity 0.85 " "$(task_script SCORE_CLIPPING clr_s "${BATS_TEST_TMPDIR}")"
 }
 
 @test "ASM-10s off by default: no subsample and a plain selection" {
@@ -91,12 +94,6 @@ on_config() {
         nf_valid -stub-run --clip_reads "${bad}"
         [ "${status}" -ne 0 ]
         [[ "${output}" == *"'clip_reads'"* ]] || { echo "${output}"; return 1; }
-        no_process_ran
-    done
-    for bad in 0 1.5 abc ; do
-        nf_valid -stub-run --clip_max_fraction "${bad}"
-        [ "${status}" -ne 0 ]
-        [[ "${output}" == *"'clip_max_fraction'"* ]] || { echo "${output}"; return 1; }
         no_process_ran
     done
     printf '%s\n' "params.platforms.illumina.clip_check = 'yes'" > "${BATS_TEST_TMPDIR}/bad.config"

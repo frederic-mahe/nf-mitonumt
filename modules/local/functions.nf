@@ -45,7 +45,7 @@ def known_params() {
         'mitos_refdata', 'skip_annotation', 'getorganelle_db',
         'homopolymer_min_run', 'bait_nucleotides_min_aligned_fraction',
         'bait_nucleotides_min_identity', 'rrna_hmms', 'getorganelle_coverage',
-        'clip_reads', 'clip_max_fraction',
+        'clip_reads',
         // per-platform table (conf/platforms.config) and its overrides
         'platforms',
         'mapping_preset', 'polish_min_identity', 'assemblers', 'polisher',
