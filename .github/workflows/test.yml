@@ -98,6 +98,23 @@ jobs:
         with:
           version: ${{ matrix.nxf_ver }}
 
+      # Every `nextflow` call from here on goes through
+      # .github/ci/nextflow-timeout.sh: past NFM_NEXTFLOW_TIMEOUT the JVM
+      # prints a thread dump and is killed, so a hung run fails its own test
+      # (setup_file included) well before the job limit.
+      - name: Put a time limit on every Nextflow run
+        run: |
+          real="$(command -v nextflow)"
+          shim_dir="${RUNNER_TEMP}/nextflow-shim"
+          mkdir -p "${shim_dir}"
+          ln -s "${GITHUB_WORKSPACE}/.github/ci/nextflow-timeout.sh" "${shim_dir}/nextflow"
+          {
+            echo "NFM_REAL_NEXTFLOW=${real}"
+            echo "NFM_NEXTFLOW_TIMEOUT=420"
+            echo "NFM_HANG_DIR=${RUNNER_TEMP}/nextflow-hangs"
+          } >> "${GITHUB_ENV}"
+          echo "${shim_dir}" >> "${GITHUB_PATH}"
+
       - name: Install bats
         run: sudo apt-get update && sudo apt-get install -y bats
 
@@ -117,6 +134,14 @@ jobs:
             exit 1
           fi
           echo "OK: tests/fixtures/ untouched"
+
+      - name: Keep the logs of Nextflow runs killed by the time limit
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nextflow-hangs-${{ matrix.nxf_ver }}
+          path: ${{ runner.temp }}/nextflow-hangs/
+          if-no-files-found: ignore
 
   # DEM-02/DEM-03: the committed demo dataset, and its byte-identical rebuild
   # with the badread version make_demo.sh pins (numpy and scipy pinned too:
