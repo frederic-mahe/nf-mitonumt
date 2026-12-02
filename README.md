@@ -15,7 +15,10 @@ NUMT-like reads out of the consensus.
 
 ## Install
 
-- [Nextflow](https://www.nextflow.io/) 25.10 or later (Java 17+)
+- [Nextflow](https://www.nextflow.io/) 25.10 or later (Java 17+); 26.10 or
+  later recommended: with the local executor, 25.10 and 26.04 may
+  occasionally stop launching tasks and wait forever with nothing
+  running (a Nextflow bug); stop the run and restart it with `-resume`
 - `python3` 3.10 or later where Nextflow runs (the samplesheet is checked
   there, before the run starts)
 - one of Docker, Podman, Apptainer/Singularity (each step runs in its own

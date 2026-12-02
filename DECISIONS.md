@@ -913,3 +913,27 @@ row**: `failed_assembly` or `failed` when there is no mitogenome nor
 partial result (RPT-03). The summary columns are pinned (RPT-01), so the
 assemblers left out are listed in `<sample>.assemblers.tsv`, not in the
 summary row. Reviewed tests WF-05a and WF-05c change: patch 10.
+
+## D36 — Local-executor stall on Nextflow 25.10.x / 26.04.x
+
+**Affects:** `WF-02`, `CLU-02` (D05 unchanged)
+**Status:** `resolved` (developer, 2026-12-02)
+
+GitHub CI on Nextflow 25.10.2 hung at a random test (runs 46488566915,
+46526140263, 46757637477). With a time limit and a thread dump on every
+Nextflow run (`.github/ci/nextflow-timeout.sh`, run 46859334460), the
+cause showed: nothing runs (tasks submitted = completed), yet tasks stay
+in the local executor's submission queue and the run never ends. In
+25.10.2 and 26.04.x, `LocalPollingMonitor` keeps `availCpus` and
+`availMemory` as plain fields updated without a common lock by the
+submitter thread and the task-finalizer threads; a lost update leaks
+CPUs or memory, and once enough has leaked nothing fits. 26.10 replaced
+this accounting (`ResourceTracker`). Reproduced locally with a GitHub
+runner's resources (4 CPUs, 15.6 GB): 1 stub run in 40 stalled.
+
+Developer's choices: (1) **25.10 stays the oldest supported version**
+(D05); the README says that on 25.10/26.04 a local run may stall with
+nothing running, that `-resume` recovers, and recommends 26.10 or later;
+(2) **CI unchanged**: the 25.10.2 job keeps the time-limit wrapper, so a
+stall fails the job in minutes and names its test; failed jobs are
+rerun by hand.
