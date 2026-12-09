@@ -1,8 +1,8 @@
 # Testable specifications for nf-mitonumt
 
-> **Draft, 2026-11-28 — milestone M0 only.** Families for the later
-> milestones (M1 ONT path, M2 short reads / PacBio, M3 curation and
-> report, M4 COI/NUMT) are reserved below and get their IDs when their
+> Milestones M0–M3 (skeleton, ONT path, short reads / PacBio, curation
+> and report) are specified and reviewed (developer, 2026-12-09). The M4
+> families (`COI`, `NUM`) are reserved below and get their IDs when their
 > milestone starts.
 
 This document lists the observable behaviours of the pipeline that are
@@ -192,14 +192,11 @@ defaults to `--genetic_code`).
   run by hand, never in CI.
 
 
-## 12. M1 — ONT path (draft, 2026-11-29, awaiting review)
+## 12. M1 — ONT path
 
-> **Draft written overnight by Claude for the developer's review.**
-> Derived from the Magnan proposal §4.0–§4.4 and §11.2, and from the
-> F192 analysis (§8, §8b). Each choice the proposal leaves open is a
-> `Dxx` entry in [`DECISIONS.md`](DECISIONS.md) (D13–D20), marked
-> `proposed`. The IDs below are implemented on the M1 `tmp_*` branch,
-> which is pushed but **not merged into `dev`**.
+Derived from the Magnan proposal §4.0–§4.4 and §11.2, and from the F192
+analysis (§8, §8b); the choices the proposal left open are D13–D20 in
+[`DECISIONS.md`](DECISIONS.md).
 
 The ONT path, per sample: filter reads (QC) → recruit candidate mito
 reads (RCR) → assemble the candidates (ASM, the M0 subworkflow) → select
@@ -279,7 +276,7 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | ANN-01 | MITOS2 runs on the final mitogenome with the sample's genetic code (`-c`) and the `--mitos_refdata` directory as its reference set (`-R . -r <basename>`, so `--mitos_refdata /path/refseq89m` selects `refseq89m`); its outputs are published in `<outdir>/<sample>/annotation/mitos2/`. |
 | ANN-02 | tRNAscan-SE 2 runs in organellar mode (`-O`) on the final mitogenome, as the second opinion on tRNAs (§4.4); output in `<outdir>/<sample>/annotation/trnascan/`. It does not run with `--skip_annotation`. |
 
-## 14. M3 — curation modules (draft, night of 2026-11-29, awaiting review)
+## 14. M3 — curation modules
 
 Generic, optional modules learned on F192 (Magnan proposal §11.3). Each is
 switched on per platform in `conf/platforms.config` (`curation` map) and
@@ -294,7 +291,7 @@ reports; none edits the mitogenome.
 | CUR-05 | **Frame check** (D32). With `curation.frame` true for the sample's platform and annotation on, `bin/frame_check.py` merges MITOS2's pieces of each protein-coding gene (name up to the first `-` or `_`: `cox3-a` + `cox3-b`, `nad1_0-a` + `nad1_1`) into one span (lowest start to highest end) and counts its stop codons in frame from the gene's start, for the sample's genetic code (the one MITOS2 gets), the last codon excepted. For a gene with such stops it searches the smallest set (1, then 2, then 3) of homopolymers of at least `--homopolymer_min_run` bases inside the span whose lengths, each changed by one base (+1 or −1), leave none; a set is reported when each of its changes is supported by at least 2 reads in one read table. Read tables: the homopolymer table (CUR-01) when it is built, and, for a sample with short reads (SRP, SS-05), a second one from its selected short polishing reads (POL-09; `minimap2 -x sr`), published as `<sample>.homopolymers_sr.tsv`. One row per broken gene and reported set (`restored`), with `weakest`, the set's lowest support (per change, the best fraction of spanning reads carrying the changed length in one table; developer, 2026-12-01), a gene's sets listed by it, highest first; or one row `no_supported_set` with the number of sets the frame alone allows; intact genes get no row. Published as `<outdir>/<sample>/curation/<sample>.frame.tsv`. A report, not an edit; off by default on every platform. |
 | CUR-06 | **Homopolymer resolution** (D34). With `curation.resolve` true (it needs `curation.frame`; else startup fails) and annotation on, `bin/homopolymer_resolve.py` takes each change the frame check (CUR-05) proposes and, per read table (long polishing reads, CUR-01; short reads of a long+short sample), scores the run lengths from the consensus length − 3 to + 3. Calibration: the run's own homopolymers inside protein-coding genes the frame check finds intact, pooled by run length; the probability that a read calls a run of true length L as L + d (d in classes ≤ −3, −2, −1, 0, +1, ≥ +2; pseudocount 0.5); a length with at least 3 sites uses its own profile, any other length the trend (per class, a read-weighted linear fit of logit P on L over every intact-gene length, single sites included; developer, 2026-12-01), and the row says `extrapolated`, calibration `trend`. A length is frame-valid when it differs from the proposed length by a multiple of 3 (the consensus excepted). `margin`: the per-read log10 likelihood of the best frame-valid length minus that of the best other length. Status: `resolved` (margin ≥ `--resolve_margin`, default 0.05), `reads_disagree` (a frame-breaking length beats every valid one by at least that much), `ambiguous` (otherwise), `few_reads` (fewer than 10 spanning reads), `no_calibration` (no length has 3 sites). `wide`: the share of reads more than one base from the reads' best length is at least twice the calibration's and at least 0.1 (a possible length heteroplasmy); `n/a` when that length has no profile of its own (developer, 2026-12-01). Per site, `site_status` is `resolved` (with `resolved_length`) when one table resolves it and none resolves another length or disagrees, `conflict` when tables resolve different lengths, else the long-read status. Published as `<outdir>/<sample>/curation/<sample>.homopolymer_resolve.tsv`. A report, not an edit; off by default on every platform. |
 
-## 15. M3 — report (draft, night of 2026-11-29, awaiting review)
+## 15. M3 — report
 
 | ID     | Specification |
 | ------ | ------------- |

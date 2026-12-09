@@ -74,8 +74,10 @@ jobs:
     runs-on: ubuntu-latest
     # A hang fails fast and names its test (2026-12-01: Nextflow 25.10.2
     # stalled at a different test in two runs, killed at GitHub's 6 h job
-    # limit). A full run takes ~55 min; the slowest test ~2 min. A hang in
-    # a setup_file is caught by the job limit only.
+    # limit). A full run takes ~55 min; the slowest test ~2 min. A hung
+    # Nextflow run, in a setup_file too, is killed with a thread dump by
+    # .github/ci/nextflow-timeout.sh (step below); this job limit is the
+    # backstop for anything else.
     timeout-minutes: 120
     env:
       BATS_TEST_TIMEOUT: 600

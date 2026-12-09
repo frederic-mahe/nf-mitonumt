@@ -750,8 +750,9 @@ adds steps to every run (reviewed test PLT-03).
 ## D32 — Frame-aware homopolymer check (curation module 4)
 
 **Affects:** `CUR-05`
-**Status:** `proposed` (choices made by the developer on 2026-11-30,
-evening; built the night after, off by default)
+**Status:** `resolved` (developer, 2026-12-09: resolved as built; the
+choices made while building, below, are confirmed). Choices made by the
+developer on 2026-11-30, evening; built the night after, off by default.
 
 A homopolymer one base too short or too long in a protein-coding gene
 shifts its frame: MITOS2 then splits the gene (`cox3-a`/`cox3-b`) or
@@ -837,8 +838,9 @@ kohli, 176 M pairs) where rasusa stays at 186 MB (338 s). rasusa is kept.
 ## D34 — Homopolymer resolution (curation module 5)
 
 **Affects:** `CUR-06`
-**Status:** `proposed` (developer, 2026-12-01: approach approved; per-read
-evidence; extrapolated calibration, marked; thresholds to be measured)
+**Status:** `resolved` (developer, 2026-12-09: resolved as built, with
+the thresholds below). Developer, 2026-12-01: approach approved; per-read
+evidence; extrapolated calibration, marked; thresholds to be measured.
 
 Nanopore reads mis-call long homopolymers, and the polished consensus
 keeps the error: F193 *cox3* T10/T11 at 3,578 splits the gene. The frame
