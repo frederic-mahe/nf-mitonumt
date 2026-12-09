@@ -976,8 +976,10 @@ and listed in the specification (classes: the platform's
 `polish_min_identity`, 500 bp for mt, 300 bp for NUMT-like; flanks ≥ 300
 bp; MAPQ ≥ 20; junction tolerance 100 bp on both axes; sites merged
 within 20 kb; duplex pairs ≤ 10 s apart, lengths within 10%; depth on
-100 kb windows of contigs ≥ 1 Mb; mito copy ≥ 95% identity over ≥ 50% of
-the mitogenome; dc-megablast `-evalue 1e-5`). The control region of the
+100 kb windows of contigs ≥ 1 Mb; mito copy: the region covering ≥ 50% of the
+mitogenome with the most matched bases, whatever its identity (the
+≥ 95% cut found nothing on M25 vs *orientalis*, 85%; developer,
+2026-12-09); dc-megablast `-evalue 1e-5`). The control region of the
 landscape is the longest stretch the annotation leaves empty (M25:
 hard-coded).
 

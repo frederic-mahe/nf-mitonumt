@@ -1,7 +1,9 @@
 """Tests for bin/mito_copy_mask.py (NUM-04, D37): the mito copy of the
-congener genome (the final mitogenome mapped onto it: alignments at
-identity >= 0.95 that, per contig, cover together >= 50% of the
-mitogenome) is masked, and the BLAST hits of the mitogenome against the
+congener genome is masked: of the regions (alignments of the final
+mitogenome on one contig, less than a mitogenome length apart) that
+cover >= 50% of the mitogenome, the one with the most matched bases,
+whatever its identity (a congener's own mitogenome: M25 vs D. orientalis
+85%; developer, 2026-12-09). The BLAST hits of the mitogenome against the
 reference lose those that overlap it."""
 
 import subprocess
@@ -67,14 +69,24 @@ def test_num04b_copy_split_by_rotation(tmp_path: Path) -> None:
     assert [r[1] for r in mask] == ["3701", "5001"]
 
 
-def test_num04c_numt_not_masked(tmp_path: Path) -> None:
-    """NUM-04c an old NUMT (85%) or a recent short one (99% over 30%) is
-    not the mito copy."""
+def test_num04c_congener_copy_masked_whatever_its_identity(
+        tmp_path: Path) -> None:
+    """NUM-04c a congener's mitogenome (85% over the whole length) is the
+    copy; a short 99% hit (30%) is not."""
     mask, numts = run(tmp_path, [paf("chr1", 0, 2000, 1000, 1700),
                                  paf("chr2", 0, 600, 1000, 600)],
-                      [blast("chr2", 1000, 1600)])
-    assert mask == []
-    assert len(numts) == 1
+                      [blast("chr1", 1500, 1900), blast("chr2", 1000, 1600)])
+    assert mask == [["chr1", "1001", "3000", "0.850"]]
+    assert [r[1] for r in numts] == ["chr2"]
+
+
+def test_num04e_one_copy_the_most_matches(tmp_path: Path) -> None:
+    """NUM-04e two full-length candidates: only the one with more matched
+    bases is masked; pieces a mitogenome length apart are other regions."""
+    mask, _ = run(tmp_path, [paf("chr1", 0, 2000, 1000, 1640),
+                             paf("chr3", 0, 2000, 9000, 1720),
+                             paf("chr3", 0, 1500, 20000, 1500)], [])
+    assert mask == [["chr3", "9001", "11000", "0.860"]]
 
 
 def test_num04d_empty(tmp_path: Path) -> None:

@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """The mito copy of the congener genome, and its NUMTs (NUM-04, D37).
 
-The final mitogenome is mapped onto --nuclear_reference (PAF): on each
-contig, its alignments at identity >= 0.95 (matches / block length) are
-the mito copy when together they cover at least 50% of the mitogenome
-(a copy whose start differs aligns in two pieces). Each such alignment
-is a masked interval, left out of the junctions (NUM-06) and of the
-nuclear depth (NUM-08).
+The final mitogenome is mapped onto --nuclear_reference (PAF). A region
+is a run of alignments on one contig less than a mitogenome length apart
+(a copy whose start differs aligns in two pieces). Of the regions whose
+alignments cover at least 50% of the mitogenome, the one with the most
+matched bases is the mito copy, whatever its identity: a congener's own
+mitogenome differs from the sample's (M25 vs D. orientalis: 85%;
+developer, 2026-12-09). Its alignments are the masked intervals, left
+out of the junctions (NUM-06) and of the nuclear depth (NUM-08).
 
 The BLAST dc-megablast hits of the mitogenome against the reference
 (tabular, the 12 standard columns) lose those overlapping a masked
@@ -24,7 +26,6 @@ import argparse
 
 from numt_classes import mito_length, read_paf
 
-MIN_IDENTITY = 0.95
 MIN_FRACTION = 0.5
 MASK_COLUMNS = ["contig", "start", "end", "identity"]
 BLAST_COLUMNS = ["qseqid", "sseqid", "pident", "length", "mismatch",
@@ -47,17 +48,31 @@ def covered(spans: list[tuple[int, int]]) -> int:
 
 def mito_copies(paf: str, length: int
                 ) -> list[tuple[str, int, int, float]]:
-    """(contig, 0-based start, end, identity) of the masked alignments."""
+    """(contig, 0-based start, end, identity) of the masked alignments:
+    those of the region chosen as the mito copy (none when no region
+    covers MIN_FRACTION of the mitogenome)."""
     by_contig: dict[str, list] = {}
     for aln in read_paf(paf):
-        if aln.identity >= MIN_IDENTITY:
-            by_contig.setdefault(aln.target, []).append(aln)
-    masked = []
-    for contig, alns in by_contig.items():
-        spans = [(a.qstart, a.qend) for a in alns]
-        if covered(spans) >= MIN_FRACTION * length:
-            masked += [(contig, a.tstart, a.tend, a.identity) for a in alns]
-    return sorted(masked)
+        by_contig.setdefault(aln.target, []).append(aln)
+    best = None
+    for contig in sorted(by_contig):
+        alns = sorted(by_contig[contig], key=lambda a: (a.tstart, a.tend))
+        regions = [[alns[0]]]
+        for aln in alns[1:]:
+            if aln.tstart - max(a.tend for a in regions[-1]) <= length:
+                regions[-1].append(aln)
+            else:
+                regions.append([aln])
+        for region in regions:
+            spans = [(a.qstart, a.qend) for a in region]
+            if covered(spans) < MIN_FRACTION * length:
+                continue
+            matched = sum(a.matches for a in region)
+            if best is None or matched > best[0]:
+                best = (matched, contig, region)
+    if best is None:
+        return []
+    return sorted((best[1], a.tstart, a.tend, a.identity) for a in best[2])
 
 
 def overlaps(contig: str, start: int, end: int,
