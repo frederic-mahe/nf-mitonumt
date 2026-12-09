@@ -116,4 +116,31 @@ printf '%s\n' \
     "PRM-05 checks that --mitos_refdata exists; -stub-run never reads it." \
     > "${FIXTURES}/mitos_refdata/README"
 
+# ---- M4: a toy congener genome and COI references ---------------------------
+# NUM-01 and COI-01 check that --nuclear_reference and --coi_references
+# exist; under -stub-run the tools never read them. Own random stream, so
+# the reads above stay as they were.
+mkdir -p "${FIXTURES}/reference"
+python3 - "${FIXTURES}/reference" "${SEED}" <<'PYTHON'
+import random
+import sys
+from pathlib import Path
+
+out = Path(sys.argv[1])
+rng = random.Random(int(sys.argv[2]) + 4)
+
+
+def seq(n: int) -> str:
+    return "".join("ACGT"[int(rng.random() * 4)] for _ in range(n))
+
+
+def wrap(s: str) -> str:
+    return "\n".join(s[i:i + 70] for i in range(0, len(s), 70)) + "\n"
+
+
+(out / "nuclear.fasta").write_text(">chr1\n" + wrap(seq(20000)))
+(out / "coi_refs.fasta").write_text(
+    ">OTU1\n" + wrap(seq(313)) + ">OTU2\n" + wrap(seq(313)))
+PYTHON
+
 echo "fixtures rebuilt under ${FIXTURES}"
