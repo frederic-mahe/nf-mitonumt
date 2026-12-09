@@ -133,7 +133,7 @@ same commit. Test paths are relative to `tests/`.
 | Spec | Behaviour | Test(s) | Status |
 |------|-----------|---------|--------|
 
-## 12. M1 — ONT path (draft, awaiting review)
+## 12. M1 — ONT path (and M2, M3)
 
 | Spec | Behaviour | Test(s) | Status |
 |------|-----------|---------|--------|
@@ -188,3 +188,22 @@ same commit. Test paths are relative to `tests/`.
 | `RPT-02` | The sample summary also reports (developer, 2026-11-30), from the polishing reads mapped... | `python/test_sample_summary.py`, `config/report.bats` | done |
 | `RPT-03` | Every sample of the samplesheet gets a summary row (developer, 2026-12-01): a sample with... | `python/test_failed_summary.py`, `config/failed_assembler.bats` | done |
 | `OBS-01` | **MEGAHIT** (1.2.9) takes no seed and is non-deterministic on several threads: two runs... | — | n/a |
+
+## 16. M4 — NUMT and COI modules (draft)
+
+| Spec | Behaviour | Test(s) | Status |
+|------|-----------|---------|--------|
+| `NUM-01` | **Switches** (D37). A `numt` map names only `landscape`, `sites`, `coi` (COI-01), eac... | — | TODO |
+| `NUM-02` | **Read classes.** With any `numt` module on, the sample's filtered reads (QC; for a l... | — | TODO |
+| `NUM-03` | **NUMT landscape.** With `numt.landscape`, `bin/numt_landscape.py` folds onto the cir... | — | TODO |
+| `NUM-04` | **The reference.** With `numt.sites`, the final mitogenome is mapped to `--nuclear_re... | — | TODO |
+| `NUM-05` | **Flanks.** `bin/numt_flanks.py` reads the NUM-02 alignments: a read whose alignments... | — | TODO |
+| `NUM-06` | **Junctions and sites.** The flanks are mapped to the reference (platform preset, as... | — | TODO |
+| `NUM-07` | **Molecule controls** (D37). Two reads are one molecule when they share a `pi` tag (p... | — | TODO |
+| `NUM-08` | **Nuclear depth.** With `numt.sites`, the filtered reads with no NUM-02 alignment are... | — | TODO |
+| `COI-01` | **Parameters.** `--coi_primers`: FASTA of two primers, forward then reverse, 5'→3', I... | — | TODO |
+| `COI-02` | **Region.** `bin/coi_region.py` finds each primer on the final mitogenome (forward pr... | — | TODO |
+| `COI-03` | **Spanning reads.** Reads with a NUM-02 alignment covering both primer sites are extr... | — | TODO |
+| `COI-04` | **Assignment.** `vsearch --usearch_global` of the amplicons against the sample's ampl... | — | TODO |
+| `COI-05` | **Copies.** `bin/coi_table.py`, one row per group (`mito`, reference, cluster): reads... | — | TODO |
+| `COI-06` | **Primer bias.** The group table also gives, per primer, the median mismatches of its... | — | TODO |

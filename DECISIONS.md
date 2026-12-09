@@ -939,3 +939,75 @@ nothing running, that `-resume` recovers, and recommends 26.10 or later;
 (2) **CI unchanged**: the 25.10.2 job keeps the time-limit wrapper, so a
 stall fails the job in minutes and names its test; failed jobs are
 rerun by hand.
+
+## D37 — M4: the NUMT module
+
+**Affects:** `NUM-01` … `NUM-08`
+**Status:** `resolved` for the choices below (developer, 2026-12-09);
+the details marked *(to confirm)* were set while specifying.
+
+Generic version of the NUMT analyses of the Magnan project (F192 §8d,
+F193 §8e, M25 `results/minion_M25_20261208/numt/`). The project-specific
+parts stay there: the *orientalis* coordinates of its mito copy, the
+comparison of sites between samples, the copy numbers of metabarcoding
+OTUs.
+
+Developer's choices (2026-12-09):
+
+1. **M4 = NUM + COI** for v1.0.0; RNA-seq gene ends (proposal §11.3
+   module 4) is a later `CUR` module.
+2. **Opt-in per platform**: an optional `numt` map in each entry of
+   `conf/platforms.config`, off everywhere by default, kept out of the
+   sample's `meta` like `curation` (RPR-09). Insertion sites only for the
+   long-read platforms (a `suitable.numt` list).
+3. **The mito copy in the congener genome** is found by mapping the final
+   mitogenome onto `--nuclear_reference` and masked; no coordinates from
+   the user.
+4. **Molecule controls from the read headers** (Dorado/MinKNOW tags
+   `ch`, `st`, `du`, `pi`, kept by chopper); without them the controls are
+   skipped and the site table says so.
+5. **Each site says whether the congener genome has a NUMT there**, from
+   BLAST dc-megablast of the mitogenome against the reference (a new
+   pinned BLAST environment): minimap2 misses the old NUMTs (M25 median
+   site identity 0.79).
+
+Details *(to confirm)*: the M25 constants are kept, fixed in the scripts
+and listed in the specification (classes: the platform's
+`polish_min_identity`, 500 bp for mt, 300 bp for NUMT-like; flanks ≥ 300
+bp; MAPQ ≥ 20; junction tolerance 100 bp on both axes; sites merged
+within 20 kb; duplex pairs ≤ 10 s apart, lengths within 10%; depth on
+100 kb windows of contigs ≥ 1 Mb; mito copy ≥ 95% identity over ≥ 50% of
+the mitogenome; dc-megablast `-evalue 1e-5`). The control region of the
+landscape is the longest stretch the annotation leaves empty (M25:
+hard-coded).
+
+## D38 — M4: the COI module
+
+**Affects:** `COI-01` … `COI-06`
+**Status:** `resolved` for the choices below (developer, 2026-12-09);
+the details marked *(to confirm)* were set while specifying.
+
+Generic version of the M25 Leray analysis (`numt/coi/`): the reads that
+span a marker region, the mito haplotype against the NUMT copies, their
+copies per diploid genome, and the primer-site mismatches that bias a
+PCR (the OTU5 family: 3 mismatches in mlCOIintF, ~10× under-counted).
+
+Developer's choices (2026-12-09):
+
+1. **The region is set by a primer pair** (`--coi_primers`, FASTA, IUPAC
+   codes), located on the final mitogenome; Leray's mlCOIintF /
+   jgHCO2198 shipped as the default.
+2. **Optional reference sequences** (`--coi_references`, e.g. a
+   metabarcoding OTU set): best hit by vsearch; without them the reads
+   are clustered by vsearch and reported as groups.
+3. **Primer-site mismatches** reported per group.
+
+Details *(to confirm)*: a read is `mito` when its best hit is the
+sample's own amplicon at ≥ `--coi_mito_identity` (0.95; M25 listed the
+mito OTUs by hand); assigned to a reference at ≥ `--coi_min_identity`
+(0.93); every other read is clustered at `--coi_cluster_identity`
+(0.95), with references too (M25's "divergent" row becomes groups).
+Primers located with at most 3 mismatches (inosine written `N`).
+Copies per diploid genome = 2 × (reads / f) / d, f = mito spanning reads
+/ mito depth over the amplicon, d from NUM-08: empty without insertion
+sites.
