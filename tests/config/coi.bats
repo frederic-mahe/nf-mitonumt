@@ -26,7 +26,8 @@ setup() {
     grep -qx 'GGWACWGGWTGAACWGTWTAYCCYCC' "${primers}"
     grep -qx '>jgHCO2198' "${primers}"
     grep -qx 'TANACYTCNGGRTGNCCRAARAAYCA' "${primers}"
-    nf_flat
+    run nf_flat
+    [ "${status}" -eq 0 ]
     grep -q "^params.coi_primers = .*assets/coi/leray_primers.fa'$" <<< "${output}" \
         || { grep coi_ <<< "${output}"; return 1; }
     grep -qx "params.coi_mito_identity = 0.95" <<< "${output}"

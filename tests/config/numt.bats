@@ -112,7 +112,7 @@ config() {
     [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
     local script
     script="$(task_script NUMT_LANDSCAPE ont_s "${BATS_TEST_TMPDIR}")"
-    grep -q "numt_landscape.py --fasta ont_s.mitogenome.fa --paf ont_s.cs.paf --classes ont_s.read_classes.tsv --min-identity 0.95 --bed annotation/result.bed --out ont_s.numt_landscape.tsv" "${script}" \
+    grep -q "numt_landscape.py --fasta ont_s.mitogenome.fa --paf ont_s.cs.paf --classes ont_s.read_classes.tsv --min-identity 0.95 --bed result.bed --out ont_s.numt_landscape.tsv" "${script}" \
         || { cat "${script}"; return 1; }
     [ -s "${BATS_TEST_TMPDIR}/out/ont_s/numt/ont_s.numt_landscape.tsv" ]
     rm -rf "${BATS_TEST_TMPDIR}/out" "${BATS_TEST_TMPDIR}/work"
