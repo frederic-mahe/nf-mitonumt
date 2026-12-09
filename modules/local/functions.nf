@@ -46,6 +46,9 @@ def known_params() {
         'homopolymer_min_run', 'bait_nucleotides_min_aligned_fraction',
         'bait_nucleotides_min_identity', 'rrna_hmms', 'getorganelle_coverage',
         'clip_reads', 'resolve_margin',
+        // NUMT and COI modules (M4)
+        'nuclear_reference', 'coi_primers', 'coi_references',
+        'coi_mito_identity', 'coi_min_identity', 'coi_cluster_identity',
         // per-platform table (conf/platforms.config) and its overrides
         'platforms',
         'mapping_preset', 'polish_min_identity', 'assemblers', 'polisher',
@@ -218,6 +221,40 @@ def curation_errors(String name, entry) {
     // CUR-06 reads the frame check's table
     if (cur.resolve == true && cur.frame != true)
         errors << "  - ${where}: curation.resolve needs curation.frame (the frame check proposes the lengths it scores)."
+    errors
+}
+
+// The optional `numt` map of the sample's platform entry (M4): which NUMT
+// and COI modules run. Kept out of meta like `curation` (RPR-09).
+def numt_of(meta) {
+    def entry = params.platforms instanceof Map ? params.platforms[meta.platform] : null
+    def numt = entry instanceof Map ? entry.numt : null
+    return numt instanceof Map ? numt : [:]
+}
+
+// The optional `numt` map of a platform entry (NUM-01, D37): known keys,
+// each true or false, and only modules its optional suitable.numt lists.
+def numt_errors(String name, entry) {
+    def where = "platform '${name}' in conf/platforms.config"
+    def numt = entry instanceof Map ? entry.numt : null
+    if (numt == null)
+        return []
+    if (!(numt instanceof Map))
+        return ["  - ${where}: numt must map module names to true or false (got: '${numt}')."]
+    def errors = []
+    def known = ['landscape', 'sites', 'coi']
+    def unknown = numt.keySet().collect { "${it}".toString() }.findAll { !(it in known) }
+    if (unknown)
+        errors << "  - ${where}: numt names ${unknown.join(', ')} (valid: ${known.join(', ')})."
+    numt.each { k, v ->
+        if (!(v instanceof Boolean))
+            errors << "  - ${where}: numt.${k} must be true or false (got: '${v}')."
+    }
+    def suitable = entry.suitable instanceof Map && entry.suitable.numt instanceof List
+        ? entry.suitable.numt.collect { "${it}".toString() } : []
+    numt.findAll { k, v -> v == true && "${k}".toString() in known && !("${k}".toString() in suitable) }.each { k, v ->
+        errors << "  - ${where}: numt.${k} does not suit it (suitable.numt: ${suitable ? suitable.join(', ') : 'none'})."
+    }
     errors
 }
 

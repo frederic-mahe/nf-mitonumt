@@ -22,6 +22,7 @@ include { preprocess_errors      } from './modules/local/functions'
 include { reads_from_errors      } from './modules/local/functions'
 include { no_value               } from './modules/local/functions'
 include { curation_errors        } from './modules/local/functions'
+include { numt_errors            } from './modules/local/functions'
 include { clip_check_errors      } from './modules/local/functions'
 
 
@@ -109,6 +110,25 @@ def helpMessage() {
       --rrna_hmms          rRNA profile HMMs (nhmmer) for the rRNA ends, e.g.
                            assets/rrna/formicidae_rrna.hmm for ants
                            (default: none, MITOS2's ends are kept).
+
+    NUMT and COI modules (on per platform, conf/platforms.config `numt`):
+      --nuclear_reference  Congener genome (FASTA) for the NUMT insertion
+                           sites and the nuclear depth (numt.sites;
+                           default: none).
+      --coi_primers        Primer pair setting the marker region, forward
+                           then reverse, IUPAC (default: Leray's
+                           mlCOIintF / jgHCO2198, assets/coi/).
+      --coi_references     Reference sequences for the marker reads, e.g.
+                           metabarcoding OTUs (default: none; the reads
+                           are clustered).
+      --coi_mito_identity  A read is the sample's mito haplotype at this
+                           identity to its own amplicon
+                           (default: ${params.coi_mito_identity}).
+      --coi_min_identity   ... else a reference's at this identity
+                           (default: ${params.coi_min_identity}).
+      --coi_cluster_identity
+                           Clustering identity of the other reads
+                           (default: ${params.coi_cluster_identity}).
 
     Mitogenome contig (among the draft's contigs):
       --mito_min_length    Minimum length (default: ${params.mito_min_length}).
@@ -288,6 +308,32 @@ def validateParams() {
     else if (params.rrna_hmms && !file("${params.rrna_hmms}").exists())
         errors << "  - 'rrna_hmms' (${params.rrna_hmms}) does not exist."
 
+    // NUM-01: the congener genome (needed by numt.sites, checked against
+    // the samplesheet's platforms in the workflow block).
+    if (params.nuclear_reference != null && no_value(params.nuclear_reference))
+        errors << "  - 'nuclear_reference' needs a file (the congener genome, FASTA)."
+    else if (params.nuclear_reference && !file("${params.nuclear_reference}").exists())
+        errors << "  - 'nuclear_reference' (${params.nuclear_reference}) does not exist."
+
+    // COI-01
+    if (!params.coi_primers || no_value(params.coi_primers))
+        errors << "  - 'coi_primers' must be a file path (two primers, FASTA)."
+    else if (!file("${params.coi_primers}").exists())
+        errors << "  - 'coi_primers' (${params.coi_primers}) does not exist."
+    else {
+        def n = file("${params.coi_primers}").readLines().count { it.startsWith('>') }
+        if (n != 2)
+            errors << "  - 'coi_primers' (${params.coi_primers}) must hold two primers, forward then reverse (got ${n})."
+    }
+    if (params.coi_references != null && no_value(params.coi_references))
+        errors << "  - 'coi_references' needs a file (reference sequences, FASTA)."
+    else if (params.coi_references && !file("${params.coi_references}").exists())
+        errors << "  - 'coi_references' (${params.coi_references}) does not exist."
+    ['coi_mito_identity', 'coi_min_identity', 'coi_cluster_identity'].each { name ->
+        if (!valid_identity(params[name]))
+            errors << "  - '${name}' must be a number in (0, 1] (got: '${params[name]}')."
+    }
+
     // PRM-07: optional; GetOrganelle's own default location otherwise.
     if (params.getorganelle_db != null && no_value(params.getorganelle_db))
         errors << "  - 'getorganelle_db' needs a directory (GetOrganelle's database: SeedDatabase, LabelDatabase)."
@@ -347,6 +393,7 @@ def validateParams() {
             errors += preprocess_errors("${name}".toString(), entry)
             errors += reads_from_errors("${name}".toString(), entry)
             errors += curation_errors("${name}".toString(), entry)
+            errors += numt_errors("${name}".toString(), entry)
             errors += clip_check_errors("${name}".toString(), entry)
         }
     }
@@ -423,6 +470,16 @@ workflow {
             ], sheet.rows)
         }
 
+        // NUM-01: numt.sites for a platform of the samplesheet needs the
+        // congener genome.
+        if (params.platforms instanceof Map && !params.nuclear_reference) {
+            sheet.rows.collect { it.platform }.unique().each { platform ->
+                def entry = params.platforms[platform]
+                if (entry instanceof Map && entry.numt instanceof Map && entry.numt.sites == true)
+                    errors << "  - numt.sites (platform ${platform}) needs --nuclear_reference (the congener genome, FASTA)."
+            }
+        }
+
         if (errors)
             error "Parameter validation failed:\n${errors.join('\n')}\nRun with --help for the full parameter list."
 
@@ -449,6 +506,7 @@ workflow {
         // `curation` map: meta is an input of every task, and switching a
         // report-only curation module would rerun the whole sample on
         // -resume (RPR-09); the curation steps read it with curation_of().
+        // The same for the `numt` map (M4), read with numt_of().
         def samples = channel.fromList(sheet.rows).map { row ->
             def meta = [
                 id          : row.sample,
@@ -456,7 +514,7 @@ workflow {
                 platform    : row.platform,
                 genetic_code: row.genetic_code as int,
                 srp         : row.sr_reads_1 != '',
-            ] + platforms[row.platform].findAll { k, v -> k != 'curation' } + (row.sr_platform ? [
+            ] + platforms[row.platform].findAll { k, v -> !(k in ['curation', 'numt']) } + (row.sr_platform ? [
                 // the short-read platform's settings, for selecting the
                 // short reads of a long+short pair (POL-09)
                 sr_mapping_preset     : platforms[row.sr_platform].mapping_preset,

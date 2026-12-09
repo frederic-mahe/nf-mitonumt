@@ -1,0 +1,6 @@
+name: coi_assign
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12.12

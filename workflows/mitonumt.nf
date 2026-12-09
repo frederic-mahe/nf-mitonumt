@@ -36,6 +36,7 @@ include { RRNA_ENDS                         } from '../modules/rrna_ends'
 include { NHMMER_RRNA                       } from '../modules/nhmmer_rrna'
 include { SAMPLE_SUMMARY                    } from '../modules/sample_summary'
 include { FAILED_SUMMARY                    } from '../modules/failed_summary'
+include { NUMT                              } from '../subworkflows/numt'
 include { coerce_bool                       } from '../modules/local/functions'
 include { curation_of                       } from '../modules/local/functions'
 
@@ -142,6 +143,7 @@ workflow MITONUMT {
 
     def ch_annotation = channel.empty()
     def ch_rescue = channel.empty()
+    def ch_beds = channel.empty()
     if (annotate) {
         MITOS2_ANNOTATE(FINALIZE_MITOGENOME.out.mitogenome, refdata)
         TRNASCAN_SE(FINALIZE_MITOGENOME.out.mitogenome)
@@ -184,6 +186,15 @@ workflow MITONUMT {
             : rrna_in.map { meta, bed -> [meta, bed, []] }
         RRNA_ENDS(rrna_with_tables)
         ch_versions = ch_versions.mix(RRNA_ENDS.out.versions)
+
+        // The final annotation's BED, per sample (NUM-03): the rRNA-ends
+        // BED when that runs, else the tRNA-rescue BED, else MITOS2's.
+        ch_beds = MITOS2_ANNOTATE.out.annotation
+            .map { meta, dir -> [meta.id, meta, dir.resolve('result.bed')] }
+            .join(TRNA_RESCUE.out.bed.map { meta, bed -> [meta.id, bed] }, remainder: true)
+            .join(RRNA_ENDS.out.bed.map { meta, bed -> [meta.id, bed] }, remainder: true)
+            .filter { row -> row[1] != null }
+            .map { id, meta, mitos, rescued, rrna -> [meta, rrna ?: rescued ?: mitos] }
     }
 
     // Curation (M3), per platform entry: the homopolymer table (CUR-01) on
@@ -252,6 +263,12 @@ workflow MITONUMT {
             .mix(FRAME_CHECK.out.versions)
             .mix(HOMOPOLYMER_RESOLVE.out.versions)
     }
+
+    // NUMT and COI modules (M4), per platform entry.
+    NUMT(FINALIZE_MITOGENOME.out.mitogenome,
+         QC.out.reads.map { meta, reads, sr_reads -> [meta, reads] },
+         ch_beds)
+    ch_versions = ch_versions.mix(NUMT.out.versions)
 
     // One summary row per sample (RPT-01); an input a sample does not have
     // is passed as [] (column left empty). Keyed by sample id.

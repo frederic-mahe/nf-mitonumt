@@ -1,9 +1,8 @@
 # Testable specifications for nf-mitonumt
 
-> **Draft, 2026-11-28 — milestone M0 only.** Families for the later
-> milestones (M1 ONT path, M2 short reads / PacBio, M3 curation and
-> report, M4 COI/NUMT) are reserved below and get their IDs when their
-> milestone starts.
+> Milestones M0–M3 (skeleton, ONT path, short reads / PacBio, curation
+> and report) are specified and reviewed (developer, 2026-12-09). M4
+> (`NUM`, `COI`; sections 16-17) is a draft (D37, D38).
 
 This document lists the observable behaviours of the pipeline that are
 worth pinning down with automated tests. It is **authoritative**: a
@@ -192,14 +191,11 @@ defaults to `--genetic_code`).
   run by hand, never in CI.
 
 
-## 12. M1 — ONT path (draft, 2026-11-29, awaiting review)
+## 12. M1 — ONT path
 
-> **Draft written overnight by Claude for the developer's review.**
-> Derived from the Magnan proposal §4.0–§4.4 and §11.2, and from the
-> F192 analysis (§8, §8b). Each choice the proposal leaves open is a
-> `Dxx` entry in [`DECISIONS.md`](DECISIONS.md) (D13–D20), marked
-> `proposed`. The IDs below are implemented on the M1 `tmp_*` branch,
-> which is pushed but **not merged into `dev`**.
+Derived from the Magnan proposal §4.0–§4.4 and §11.2, and from the F192
+analysis (§8, §8b); the choices the proposal left open are D13–D20 in
+[`DECISIONS.md`](DECISIONS.md).
 
 The ONT path, per sample: filter reads (QC) → recruit candidate mito
 reads (RCR) → assemble the candidates (ASM, the M0 subworkflow) → select
@@ -279,7 +275,7 @@ entry of `conf/platforms.config` gains a `preprocess` map (`filter`:
 | ANN-01 | MITOS2 runs on the final mitogenome with the sample's genetic code (`-c`) and the `--mitos_refdata` directory as its reference set (`-R . -r <basename>`, so `--mitos_refdata /path/refseq89m` selects `refseq89m`); its outputs are published in `<outdir>/<sample>/annotation/mitos2/`. |
 | ANN-02 | tRNAscan-SE 2 runs in organellar mode (`-O`) on the final mitogenome, as the second opinion on tRNAs (§4.4); output in `<outdir>/<sample>/annotation/trnascan/`. It does not run with `--skip_annotation`. |
 
-## 14. M3 — curation modules (draft, night of 2026-11-29, awaiting review)
+## 14. M3 — curation modules
 
 Generic, optional modules learned on F192 (Magnan proposal §11.3). Each is
 switched on per platform in `conf/platforms.config` (`curation` map) and
@@ -294,13 +290,46 @@ reports; none edits the mitogenome.
 | CUR-05 | **Frame check** (D32). With `curation.frame` true for the sample's platform and annotation on, `bin/frame_check.py` merges MITOS2's pieces of each protein-coding gene (name up to the first `-` or `_`: `cox3-a` + `cox3-b`, `nad1_0-a` + `nad1_1`) into one span (lowest start to highest end) and counts its stop codons in frame from the gene's start, for the sample's genetic code (the one MITOS2 gets), the last codon excepted. For a gene with such stops it searches the smallest set (1, then 2, then 3) of homopolymers of at least `--homopolymer_min_run` bases inside the span whose lengths, each changed by one base (+1 or −1), leave none; a set is reported when each of its changes is supported by at least 2 reads in one read table. Read tables: the homopolymer table (CUR-01) when it is built, and, for a sample with short reads (SRP, SS-05), a second one from its selected short polishing reads (POL-09; `minimap2 -x sr`), published as `<sample>.homopolymers_sr.tsv`. One row per broken gene and reported set (`restored`), with `weakest`, the set's lowest support (per change, the best fraction of spanning reads carrying the changed length in one table; developer, 2026-12-01), a gene's sets listed by it, highest first; or one row `no_supported_set` with the number of sets the frame alone allows; intact genes get no row. Published as `<outdir>/<sample>/curation/<sample>.frame.tsv`. A report, not an edit; off by default on every platform. |
 | CUR-06 | **Homopolymer resolution** (D34). With `curation.resolve` true (it needs `curation.frame`; else startup fails) and annotation on, `bin/homopolymer_resolve.py` takes each change the frame check (CUR-05) proposes and, per read table (long polishing reads, CUR-01; short reads of a long+short sample), scores the run lengths from the consensus length − 3 to + 3. Calibration: the run's own homopolymers inside protein-coding genes the frame check finds intact, pooled by run length; the probability that a read calls a run of true length L as L + d (d in classes ≤ −3, −2, −1, 0, +1, ≥ +2; pseudocount 0.5); a length with at least 3 sites uses its own profile, any other length the trend (per class, a read-weighted linear fit of logit P on L over every intact-gene length, single sites included; developer, 2026-12-01), and the row says `extrapolated`, calibration `trend`. A length is frame-valid when it differs from the proposed length by a multiple of 3 (the consensus excepted). `margin`: the per-read log10 likelihood of the best frame-valid length minus that of the best other length. Status: `resolved` (margin ≥ `--resolve_margin`, default 0.05), `reads_disagree` (a frame-breaking length beats every valid one by at least that much), `ambiguous` (otherwise), `few_reads` (fewer than 10 spanning reads), `no_calibration` (no length has 3 sites). `wide`: the share of reads more than one base from the reads' best length is at least twice the calibration's and at least 0.1 (a possible length heteroplasmy); `n/a` when that length has no profile of its own (developer, 2026-12-01). Per site, `site_status` is `resolved` (with `resolved_length`) when one table resolves it and none resolves another length or disagrees, `conflict` when tables resolve different lengths, else the long-read status. Published as `<outdir>/<sample>/curation/<sample>.homopolymer_resolve.tsv`. A report, not an edit; off by default on every platform. |
 
-## 15. M3 — report (draft, night of 2026-11-29, awaiting review)
+## 15. M3 — report
 
 | ID     | Specification |
 | ------ | ------------- |
 | RPT-01 | **Sample summary** (D29). Every sample gets `<outdir>/<sample>/<sample>.summary.tsv`, one row built by `bin/sample_summary.py` from published files: length, circular (selected contig), source contig, rotation (`rotated`, `refined`), distinct PCGs / split PCGs / tRNAs / rRNAs in MITOS2's BED, polishing read classes (polish, NUMT-like = low_identity, partial) and mean depth (aligned bases of the polishing reads / length), homopolymer flags and rescued tRNAs; an input the sample lacks leaves its columns empty. The rows are gathered, sorted by sample, into `<outdir>/pipeline_info/summary.tsv`. |
 | RPT-02 | The sample summary also reports (developer, 2026-11-30), from the polishing reads mapped to the doubled draft (POL-04) and the filtered-read statistics (nanoq): `min_depth` (lowest depth of the polishing reads, folded onto the circle), `junction_reads` (polishing reads crossing the draft's end-to-start point by at least min(100, length / 4) bp on each side) and `mito_read_share` (polishing reads / filtered reads). Columns stay empty when the sample has no such input (no read-selecting polisher, no read filter). |
 | RPT-03 | Every sample of the samplesheet gets a summary row (developer, 2026-12-01): a sample with neither a mitogenome nor a partial result (ASM-12) gets a row (RPT-01 columns) with `source` `failed_assembly` (dropped at the assembly gather, ASM-14) or `failed` (any other failure), the other fields empty, published as `<outdir>/<sample>/<sample>.summary.tsv` and gathered in `pipeline_info/summary.tsv`. |
+
+## 16. M4 — NUMT module (draft, 2026-12-09)
+
+Generic version of the Magnan NUMT analyses (F192 §8d, F193, M25; D37).
+Reports only: nothing here changes the mitogenome. Switched on per
+platform by the optional `numt` map of its entry in
+`conf/platforms.config` (`landscape`, `sites`, each true or false; absent:
+none), kept out of the sample's `meta` like `curation` (RPR-09).
+
+| ID     | Specification |
+| ------ | ------------- |
+| NUM-01 | **Switches** (D37). A `numt` map names only `landscape`, `sites`, `coi` (COI-01), each true or false; a module switched on must be in the entry's optional `suitable.numt` list (absent: none suits); else startup fails, naming the platform. Shipped: off for every platform; `suitable.numt` is `landscape`, `sites`, `coi` for ONT, PacBio CLR and HiFi, `landscape` for Illumina. `sites` needs `--nuclear_reference` (FASTA, gzipped or not, default none): a samplesheet platform with `numt.sites` true and no such file, or a missing file, fails at startup. |
+| NUM-02 | **Read classes.** With any `numt` module on, the sample's filtered reads (QC; for a long+short sample, the long reads) are mapped to the final mitogenome doubled end to end (POL-04) with the platform's preset (`minimap2 -c --cs --secondary=no`, PAF sorted, RPR-04; the cs tag serves COI-03). `bin/numt_classes.py` keeps, per read, the alignment with the longest block (ties: more matches, then the first); identity = matches / block length. `mt`: identity ≥ the platform's `polish_min_identity` and block ≥ 500; `numt_like`: identity below it and block ≥ 300; else `other`. Published as `<outdir>/<sample>/numt/<sample>.read_classes.tsv` (read, read length, aligned query span, identity, block length, target start and end folded onto the circle, class), sorted by read. |
+| NUM-03 | **NUMT landscape.** With `numt.landscape`, `bin/numt_landscape.py` folds onto the circle the depth of the `mt` reads (all their alignments) and of the `numt_like` reads (their alignments below the identity cut, block ≥ 100), and reports per region: name, 1-based start and end, mean mt depth, mean NUMT depth, their ratio, median identity of the NUMT alignments centred in it. Regions: the genes of the final annotation (rRNA-ends BED when CUR-03 runs, else tRNA-rescue BED when CUR-02 runs, else MITOS2's), pieces merged by name (up to the first `(`, `-` or `_`), tRNAs and origins without a row, plus `noncoding`, the longest stretch no gene or tRNA covers (origins ignored; it may wrap around position 1); rows sorted by start, after a first row `all` (the whole mitogenome); with `--skip_annotation`, `all` only. Published as `<sample>.numt_landscape.tsv` in `numt/`. |
+| NUM-04 | **The reference.** With `numt.sites`, the final mitogenome is mapped to `--nuclear_reference` (platform preset, as NUM-02); `bin/mito_copy_mask.py` groups the alignments into regions (on one contig, less than a mitogenome length apart: a copy with another start aligns in two pieces); of the regions covering ≥ 50% of the mitogenome, the one with the most matched bases is the mito copy, whatever its identity (a congener's own mitogenome: M25 vs *D. orientalis*, 85%; developer, 2026-12-09), masked for NUM-06 and NUM-08 and listed in `<sample>.reference_mito_copy.tsv` (contig, start, end, identity; empty file when none). `makeblastdb` indexes the reference once per run; `blastn -task dc-megablast -evalue 1e-5` of the final mitogenome against it, tabular, sorted, minus the masked copy, is `<sample>.reference_numts.tsv`. |
+| NUM-05 | **Flanks.** `bin/numt_flanks.py` reads the NUM-02 alignments: a read whose alignments to the mitogenome cover ≥ 300 bp in all, and which is not an `mt` read shorter than 500 aligned bases, gives a left flank (read start to its first aligned base) and a right flank (last aligned base to read end) when that flank is ≥ 300 bp. Per flank: read length, side, length, the edge alignment's strand, mito junction position (folded, 1-based), the read's identity over all its alignments, aligned length, and the read's `ch`, `st`, `du`, `pi` header tags (empty when absent). Outputs `<sample>.flanks.tsv` (sorted by flank id); the flank sequences stay in the work directory. Flanks with a dc-megablast hit ≥ 80 bp to the final mitogenome (still mito-like) are left out of NUM-06. |
+| NUM-06 | **Junctions and sites.** The flanks are mapped to the reference (platform preset, as NUM-02). `bin/numt_sites.py`: per flank, among its alignments with MAPQ ≥ 20, outside the masked copy, reaching within 50 bp of the junction end, the one with the most matches gives the genome junction position. Junctions are clustered per (contig, relative strand) by single linkage (≤ 100 bp on the genome, ≤ 100 bp on the circular mito); a cluster needs ≥ 2 molecules (NUM-07); clusters on one contig within 20 kb make a site. Per site: id (`S001` by contig and position), contig, start, end, junctions, reads, molecules, channels, mito junction positions, median identity, longest mito segment, `both_ends` (≥ 2 junctions), `in_reference` (a NUM-04 hit within 500 bp) and that hit's identity. Published: `<sample>.numt_sites.tsv` and `<sample>.numt_site_reads.tsv` (site, read, side, contig, genome position, mito position, identity). |
+| NUM-07 | **Molecule controls** (D37). Two reads are one molecule when they share a `pi` tag (pieces of a split read), or are on the same channel with the second starting ≤ 10 s after the first ends (`st` + `du`) and lengths within 10% (a duplex pair). A site is kept when its reads come from ≥ 2 channels. Reads without `ch`/`st`: every read is a molecule, no channel filter, and the site table's `molecule_control` column says `none` (else `channels`). |
+| NUM-08 | **Nuclear depth.** With `numt.sites`, the filtered reads are mapped to the reference (`--secondary=no`, platform preset); `bin/nuclear_depth.py` leaves out the reads with a NUM-02 alignment and sums the aligned bases of the others' primary and supplementary alignments with MAPQ ≥ 20, outside the masked copy, over the full 100 kb windows of the contigs ≥ 1 Mb (of all contigs when none is), windows overlapping the masked copy left out: `<sample>.nuclear_depth.tsv` with the windows, median and quartiles. The median is *d*, the haploid nuclear depth (COI-05). |
+
+## 17. M4 — COI module (draft, 2026-12-09)
+
+The reads that span a marker region: mito haplotype against NUMT copies
+(D38). Switched on by `numt.coi` (NUM-01); it uses the NUM-02 classes.
+
+| ID     | Specification |
+| ------ | ------------- |
+| COI-01 | **Parameters.** `--coi_primers`: FASTA of two primers, forward then reverse, 5'→3', IUPAC codes (inosine as `N`); default `assets/coi/leray_primers.fa` (mlCOIintF, jgHCO2198). `--coi_references`: optional FASTA (default none). `--coi_mito_identity` (0.95), `--coi_min_identity` (0.93), `--coi_cluster_identity` (0.95): numbers in (0, 1]. A primer file without exactly two sequences, a missing file or a value out of range fails at startup. |
+| COI-02 | **Region.** `bin/coi_region.py` finds each primer on the final mitogenome (forward primer on +, reverse primer's reverse complement, circular), the best match with at most 3 mismatches (IUPAC-aware); the amplicon is the sequence between them, primers excluded. `<outdir>/<sample>/coi/<sample>.coi_region.tsv`: primer, start, end, strand, mismatches, and the amplicon's span; the amplicon FASTA beside it. A primer not found: the table says `not_found` and COI stops for that sample (the sample does not fail). |
+| COI-03 | **Spanning reads.** `bin/coi_extract.py` takes each read's first NUM-02 alignment (cs tag) covering both primer sites, on either copy of the doubled mitogenome, and cuts from it the amplicon (read bases between the primer sites; an insertion goes with the position before it) and the two primer sites, on the mitogenome's strand, and counts each primer's mismatches against the primer itself (IUPAC-aware; a substituted or deleted position, and each inserted base, count one) and the distance of the mismatch closest to the primer's 3' end. Outputs `<sample>.coi_reads.fa` and `<sample>.coi_reads.tsv`, sorted by read. |
+| COI-04 | **Assignment.** `vsearch --usearch_global` of the amplicons against the sample's amplicon (`<sample>_mito`) and the `--coi_references` (`--id` the lower of the two cuts, `--maxaccepts 0 --maxrejects 0 --qmask none --dbmask none`, sorted); `bin/coi_assign.py`: `mito` when the best hit (ties: the sample's amplicon, then by name) is the sample's amplicon at ≥ `--coi_mito_identity`; else the best reference at ≥ `--coi_min_identity`; every other read goes to `vsearch --cluster_size --id <coi_cluster_identity> --qmask none --threads 1`, its clusters named `C01`, `C02`, … by size then name. |
+| COI-05 | **Copies.** `bin/coi_table.py`, one row per group (`mito`, reference, cluster): reads, median identity to the group's sequence, and, when NUM-08 ran, copies per diploid genome = 2 × (reads / f) / d, with f = `mito` reads / mean mt depth over the amplicon (NUM-03's folding); the `mito` row gives f, d and the mtDNA copies per diploid genome (2 × depth / d). Columns empty without d. `<sample>.coi_groups.tsv`, `mito` first, then by reads, then by name. |
+| COI-06 | **Primer bias.** The group table also gives, per primer, the median mismatches of its reads at the primer site and the share of reads with a mismatch within 5 bases of the primer's 3' end. |
 
 ## 13. Observations (`OBS`)
 
