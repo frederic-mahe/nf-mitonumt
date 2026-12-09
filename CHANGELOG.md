@@ -1,0 +1,91 @@
+# Changelog
+
+All notable changes to nf-mitonumt are listed here. Versions follow
+[semantic versioning](https://semver.org/); the format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+
+## [1.0.0] - unreleased
+
+First release. The identifiers in brackets are those of
+[`SPECIFICATIONS.md`](SPECIFICATIONS.md); [`tests/COVERAGE.md`](tests/COVERAGE.md)
+maps each to its tests.
+
+### Workflow
+
+- One samplesheet for Nanopore, PacBio CLR, PacBio HiFi and Illumina
+  samples; a long-read sample may also give short reads of the same
+  biosample (`SS`).
+- Per-platform settings (mapping preset, polishing identity cut-off,
+  assemblers, polisher, curation and NUMT modules) in
+  `conf/platforms.config`; `--assemblers`, `--polisher`,
+  `--mapping_preset` and `--polish_min_identity` override them for a run,
+  and a value that does not suit a platform stops the run at startup
+  (`PLT`).
+- Strict parameters: an unknown option stops the run and suggests the
+  nearest valid name (`PRM`).
+- A failing sample does not stop the others; each sample gets a summary
+  row saying why it has no mitogenome (`ASM-12`, `RPT-03`).
+
+### Assembly and polishing
+
+- Read QC and filtering: chopper for Nanopore, length only for PacBio CLR
+  (`QC`).
+- Recruitment of candidate mito reads with protein baits (DIAMOND;
+  Hymenoptera set shipped, `assets/baits/build_baits.py` builds others),
+  optional nucleotide baits, bait-density filter for CLR reads (`RCR`).
+- Long-read assemblers: Flye, Raven, metaMDBG, myloasm, Canu, hifiasm,
+  combined by Autocycler for Nanopore; Illumina: GetOrganelle and MEGAHIT.
+  A failed assembler is left out and reported; the mito contig is chosen
+  by its genes and circularity (`ASM`).
+- NUMT-aware polishing: only reads aligned at or above the platform's
+  identity cut-off over most of their length polish the consensus
+  (Medaka for Nanopore; Racon optional); NUMT-like reads are counted, not
+  used (`POL`).
+- Optional short-read polishing (Polypolish, pypolca) for a long+short
+  sample (`POL-08`, `POL-09`).
+- Circularisation and rotation to start at *cox1*, refined on the MITOS2
+  annotation (`FIN`).
+- Annotation with MITOS2 and tRNAscan-SE (organellar mode); can be
+  skipped (`ANN`).
+
+### Curation and reports
+
+- Report-only curation modules, switched per platform: homopolymer run
+  lengths (on for Nanopore), tRNA rescue, rRNA ends (with ant rRNA HMMs
+  shipped, `--rrna_hmms`), frame check of the protein-coding genes, and
+  homopolymer resolution (`CUR`).
+- Per-sample summary: length, circularity, genes found and split, read
+  classes, mean and minimum depth, reads across the circle's junction,
+  mito share of the reads (`RPT`).
+- NUMT module, off by default (`NUM`): read classes, NUMT depth per gene
+  (`landscape`); with a nuclear genome (`--nuclear_reference`), the
+  genome's own mito copy and NUMTs, NUMT insertion sites from read flanks
+  with molecule and Nanopore-channel controls, and the nuclear depth
+  (`sites`).
+- COI module, off by default (`COI`): reads spanning a primer-pair region
+  (Leray's *cox1* primers shipped), assigned to the sample's haplotype or
+  to references, or clustered; primer-site mismatches and copies per
+  diploid genome per group.
+
+### Reproducibility and provenance
+
+- Every tool that takes a seed gets `--seed`; Flye runs with
+  `--deterministic`; thread-dependent outputs are sorted; MEGAHIT runs on
+  one thread. Reruns give byte-identical results (`RPR`).
+- One pinned environment per module, for conda and for containers
+  (BioContainers) (`ENV`).
+- `pipeline_info/`: parameters (per-platform values included), software
+  versions by step, the samples' summary, Nextflow reports (`PRV`).
+
+### Running
+
+- Profiles `docker`, `podman`, `apptainer`, `singularity`, `conda`;
+  `slurm` and the site profiles `abims`, `genotoul`, `ifb_core`, `meso`,
+  `saga` (`CLU`).
+- A `demo` profile with synthetic reads from a public mitogenome
+  (`DEM`), and a tool-free `-stub-run` of the whole pipeline (`STB`).
+- Nextflow ≥ 25.10 (tested on 25.10.2 and the latest stable); 26.10 or
+  later recommended: with the local executor, 25.10 and 26.04 may stop
+  launching tasks (a Nextflow bug, D36); restart such a run with
+  `-resume`.

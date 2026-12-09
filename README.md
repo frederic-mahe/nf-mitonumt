@@ -4,13 +4,11 @@ Extract, assemble, polish and annotate animal mitogenomes from
 whole-genome reads (Nanopore, PacBio CLR/HiFi, Illumina), keeping
 NUMT-like reads out of the consensus.
 
-> **Status: milestone M1 (Nanopore path) in progress.** Read filtering,
-> recruitment of candidate mito reads, assembly, NUMT-aware polishing,
-> rotation and annotation are wired and tested under `-stub-run`; the
-> polishing-read selection is also checked on the demo reads with a real
-> aligner. The full chain has not been validated on real data yet, and
-> PacBio, Illumina and short-read polishing come with M2. Do not use for
-> analyses yet.
+> **Status: 1.0.0.** Nanopore, PacBio CLR/HiFi and Illumina samples,
+> optional short-read polishing, curation modules, a QC report, and NUMT
+> and COI reports. Checked against three real datasets (Nanopore, PacBio
+> CLR, Illumina: `tests/acceptance/`). Changes are listed in
+> [`CHANGELOG.md`](CHANGELOG.md).
 
 
 ## Install
@@ -147,6 +145,48 @@ params.platforms.ont.curation = [homopolymers: true, trna_rescue: true, rrna_end
 The mitogenome itself is never edited; the outputs go to
 `<sample>/curation/`.
 
+### NUMT and COI modules (optional)
+
+Three report-only modules on the final mitogenome, off by default, switched
+per platform (long-read platforms; `landscape` only for Illumina):
+
+```groovy
+params.platforms.ont.numt = [landscape: true, sites: true, coi: true]
+```
+
+Each maps the sample's filtered reads to the mitogenome and sorts them
+into `mt` reads, `numt_like` reads (below the platform's polishing
+identity cut-off) and `other`.
+
+- `landscape`: per gene of the final annotation (and the longest
+  non-coding stretch), the depth of the mt reads, the depth of the
+  NUMT-like reads, their ratio and the NUMTs' median identity.
+- `sites` (needs `--nuclear_reference`, a nuclear genome of the species
+  or a close relative, FASTA, gzipped or not): NUMT insertion sites in that
+  genome. The read ends that run out of the mitogenome are mapped to it;
+  ends landing at the same place (≥ 2 molecules, from ≥ 2 Nanopore
+  channels when the read headers carry `ch` and `st`) make a site, marked
+  when the reference already holds a NUMT there (BLAST). The reference's
+  own mito copy is found and left out. Also the nuclear depth (median over
+  100 kb windows), used by `coi`.
+- `coi`: the reads spanning a marker region set by a primer pair
+  (`--coi_primers`, default Leray's mlCOIintF / jgHCO2198 for the *cox1*
+  barcode): each read's amplicon is assigned to the sample's own
+  haplotype, to a reference (`--coi_references`, optional FASTA), or
+  clustered (vsearch). Per group: reads, identity, the primers'
+  mismatches near their 3' ends and, with `sites`, copies per diploid
+  genome: how many NUMT copies a metabarcoding PCR could amplify along
+  with the mitochondrial one.
+
+| Option | Default | |
+|---|---|---|
+| `--nuclear_reference` | none | nuclear genome for `sites` (required when it is on) |
+| `--coi_primers` | `assets/coi/leray_primers.fa` | two primers, forward then reverse, 5'→3', IUPAC codes |
+| `--coi_references` | none | known marker sequences (OTUs) to assign the amplicons to |
+| `--coi_mito_identity`, `--coi_min_identity`, `--coi_cluster_identity` | 0.95, 0.93, 0.95 | identity to the sample's haplotype, to a reference, within a cluster |
+
+The outputs go to `<sample>/numt/` and `<sample>/coi/`.
+
 `nextflow run main.nf --help` lists everything. An unknown option stops the
 run, with the nearest valid name suggested.
 
@@ -181,14 +221,23 @@ results/
 │   ├── partial/                   only when no contig passed the selection (the
 │   │                              sample fails): the contigs carrying PCGs, their
 │   │                              end depths, read links between piece ends
-│   └── curation/                  when on for the platform (conf/platforms.config
-│                                  `curation`): homopolymer table (read run
-│                                  lengths per homopolymer, sites to check
-│                                  flagged); curated BED with the tRNAs MITOS2
-│                                  dropped and the trimmed genes; rRNA pieces
-│                                  merged, ends at tRNA boundaries; frame
-│                                  check of the protein-coding genes;
-│                                  homopolymer resolution
+│   ├── curation/                  when on for the platform (conf/platforms.config
+│   │                              `curation`): homopolymer table (read run
+│   │                              lengths per homopolymer, sites to check
+│   │                              flagged); curated BED with the tRNAs MITOS2
+│   │                              dropped and the trimmed genes; rRNA pieces
+│   │                              merged, ends at tRNA boundaries; frame
+│   │                              check of the protein-coding genes;
+│   │                              homopolymer resolution
+│   ├── numt/                      when on for the platform (`numt`): read
+│   │                              classes; NUMT landscape per gene; with
+│   │                              `sites`: the reference's mito copy and
+│   │                              NUMTs, read flanks, insertion sites and
+│   │                              their reads, nuclear depth
+│   └── coi/                       with `numt.coi`: marker region and
+│                                  amplicon, spanning reads and their primer
+│                                  mismatches, assignments, clusters, groups
+│                                  with copies per diploid genome
 └── pipeline_info/
     ├── params.json                parameters used, per-platform values included
     ├── summary.tsv                the samples' summary rows, together; a sample
