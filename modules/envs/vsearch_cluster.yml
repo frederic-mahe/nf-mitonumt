@@ -1,0 +1,6 @@
+name: vsearch_cluster
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - vsearch=2.32.0

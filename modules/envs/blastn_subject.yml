@@ -1,0 +1,6 @@
+name: blastn_subject
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - blast=2.17.0

@@ -1,0 +1,6 @@
+name: raven_assemble
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - raven-assembler=1.8.3

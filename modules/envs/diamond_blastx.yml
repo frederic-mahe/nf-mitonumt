@@ -1,0 +1,6 @@
+name: diamond_blastx
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - diamond=2.2.9

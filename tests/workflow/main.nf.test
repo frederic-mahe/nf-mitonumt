@@ -1,0 +1,46 @@
+// The whole workflow under -stub-run: STB-05 (four platforms plus a
+// long+short pair) and OUT-02 (one mitogenome per sample), from nf-test.
+
+nextflow_pipeline {
+
+    name "main.nf under -stub-run"
+    script "main.nf"
+    options "-stub-run"
+
+    test("STB-05b every platform branch and short-read polishing complete") {
+        when {
+            params {
+                input         = "${projectDir}/tests/fixtures/samplesheets/all_platforms.csv"
+                outdir        = "${outputDir}/results"
+                mitos_refdata = "${projectDir}/tests/fixtures/mitos_refdata"
+            }
+        }
+        then {
+            assert workflow.success
+            ['ont_s', 'clr_s', 'hifi_s', 'ill_s', 'pair_s'].each { sample ->
+                assert path("${outputDir}/results/${sample}/${sample}.mitogenome.fa").exists()
+                assert path("${outputDir}/results/${sample}/annotation").exists()
+            }
+            def names = workflow.trace.tasks()*.name.collect { it.replaceAll(/ \(.*/, '').tokenize(':')[-1] }
+            assert names.count('FINALIZE_MITOGENOME') == 5
+            // short-read polishing: the illumina sample and the pair
+            assert names.count('PYPOLCA_POLISH') == 2
+        }
+    }
+
+    test("WF-03f a validation failure stops the run before any task") {
+        when {
+            params {
+                input  = "${projectDir}/tests/fixtures/samplesheets/invalid.csv"
+                outdir = "${outputDir}/results"
+                skip_annotation = true
+            }
+        }
+        then {
+            assert workflow.failed
+            assert workflow.trace.tasks().size() == 0
+            assert workflow.stdout.any { it.contains('Parameter validation failed') } ||
+                   workflow.stderr.any { it.contains('Parameter validation failed') }
+        }
+    }
+}

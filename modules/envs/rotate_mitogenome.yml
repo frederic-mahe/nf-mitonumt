@@ -1,0 +1,6 @@
+name: rotate_mitogenome
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - python=3.12.12
