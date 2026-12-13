@@ -1,8 +1,8 @@
 # Testable specifications for nf-mitonumt
 
 > Milestones M0–M3 (skeleton, ONT path, short reads / PacBio, curation
-> and report) are specified and reviewed (developer, 2026-12-09). M4
-> (`NUM`, `COI`; sections 16-17) is a draft (D37, D38).
+> and report) are specified and reviewed (developer, 2026-12-09); M4
+> (`NUM`, `COI`; sections 16-17; D37, D38) too (developer, 2026-12-13).
 
 This document lists the observable behaviours of the pipeline that are
 worth pinning down with automated tests. It is **authoritative**: a
@@ -298,7 +298,7 @@ reports; none edits the mitogenome.
 | RPT-02 | The sample summary also reports (developer, 2026-11-30), from the polishing reads mapped to the doubled draft (POL-04) and the filtered-read statistics (nanoq): `min_depth` (lowest depth of the polishing reads, folded onto the circle), `junction_reads` (polishing reads crossing the draft's end-to-start point by at least min(100, length / 4) bp on each side) and `mito_read_share` (polishing reads / filtered reads). Columns stay empty when the sample has no such input (no read-selecting polisher, no read filter). |
 | RPT-03 | Every sample of the samplesheet gets a summary row (developer, 2026-12-01): a sample with neither a mitogenome nor a partial result (ASM-12) gets a row (RPT-01 columns) with `source` `failed_assembly` (dropped at the assembly gather, ASM-14) or `failed` (any other failure), the other fields empty, published as `<outdir>/<sample>/<sample>.summary.tsv` and gathered in `pipeline_info/summary.tsv`. |
 
-## 16. M4 — NUMT module (draft, 2026-12-09)
+## 16. M4 — NUMT module
 
 Generic version of the Magnan NUMT analyses (F192 §8d, F193, M25; D37).
 Reports only: nothing here changes the mitogenome. Switched on per
@@ -317,7 +317,7 @@ none), kept out of the sample's `meta` like `curation` (RPR-09).
 | NUM-07 | **Molecule controls** (D37). Two reads are one molecule when they share a `pi` tag (pieces of a split read), or are on the same channel with the second starting ≤ 10 s after the first ends (`st` + `du`) and lengths within 10% (a duplex pair). A site is kept when its reads come from ≥ 2 channels. Reads without `ch`/`st`: every read is a molecule, no channel filter, and the site table's `molecule_control` column says `none` (else `channels`). |
 | NUM-08 | **Nuclear depth.** With `numt.sites`, the filtered reads are mapped to the reference (`--secondary=no`, platform preset); `bin/nuclear_depth.py` leaves out the reads with a NUM-02 alignment and sums the aligned bases of the others' primary and supplementary alignments with MAPQ ≥ 20, outside the masked copy, over the full 100 kb windows of the contigs ≥ 1 Mb (of all contigs when none is), windows overlapping the masked copy left out: `<sample>.nuclear_depth.tsv` with the windows, median and quartiles. The median is *d*, the haploid nuclear depth (COI-05). |
 
-## 17. M4 — COI module (draft, 2026-12-09)
+## 17. M4 — COI module
 
 The reads that span a marker region: mito haplotype against NUMT copies
 (D38). Switched on by `numt.coi` (NUM-01); it uses the NUM-02 classes.

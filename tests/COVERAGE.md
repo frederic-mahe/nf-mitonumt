@@ -189,7 +189,7 @@ same commit. Test paths are relative to `tests/`.
 | `RPT-03` | Every sample of the samplesheet gets a summary row (developer, 2026-12-01): a sample with... | `python/test_failed_summary.py`, `config/failed_assembler.bats` | done |
 | `OBS-01` | **MEGAHIT** (1.2.9) takes no seed and is non-deterministic on several threads: two runs... | — | n/a |
 
-## 16. M4 — NUMT and COI modules (draft)
+## 16. M4 — NUMT and COI modules
 
 | Spec | Behaviour | Test(s) | Status |
 |------|-----------|---------|--------|

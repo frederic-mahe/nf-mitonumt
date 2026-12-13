@@ -943,8 +943,8 @@ rerun by hand.
 ## D37 — M4: the NUMT module
 
 **Affects:** `NUM-01` … `NUM-08`
-**Status:** `resolved` for the choices below (developer, 2026-12-09);
-the details marked *(to confirm)* were set while specifying.
+**Status:** `resolved` (developer, 2026-12-09); the details set while
+specifying were confirmed as written (developer, 2026-12-13).
 
 Generic version of the NUMT analyses of the Magnan project (F192 §8d,
 F193 §8e, M25 `results/minion_M25_20261208/numt/`). The project-specific
@@ -971,7 +971,7 @@ Developer's choices (2026-12-09):
    pinned BLAST environment): minimap2 misses the old NUMTs (M25 median
    site identity 0.79).
 
-Details *(to confirm)*: the M25 constants are kept, fixed in the scripts
+Details (confirmed 2026-12-13): the M25 constants are kept, fixed in the scripts
 and listed in the specification (classes: the platform's
 `polish_min_identity`, 500 bp for mt, 300 bp for NUMT-like; flanks ≥ 300
 bp; MAPQ ≥ 20; junction tolerance 100 bp on both axes; sites merged
@@ -986,8 +986,8 @@ hard-coded).
 ## D38 — M4: the COI module
 
 **Affects:** `COI-01` … `COI-06`
-**Status:** `resolved` for the choices below (developer, 2026-12-09);
-the details marked *(to confirm)* were set while specifying.
+**Status:** `resolved` (developer, 2026-12-09); the details set while
+specifying were confirmed as written (developer, 2026-12-13).
 
 Generic version of the M25 Leray analysis (`numt/coi/`): the reads that
 span a marker region, the mito haplotype against the NUMT copies, their
@@ -1004,7 +1004,7 @@ Developer's choices (2026-12-09):
    are clustered by vsearch and reported as groups.
 3. **Primer-site mismatches** reported per group.
 
-Details *(to confirm)*: a read is `mito` when its best hit is the
+Details (confirmed 2026-12-13): a read is `mito` when its best hit is the
 sample's own amplicon at ≥ `--coi_mito_identity` (0.95; M25 listed the
 mito OTUs by hand); assigned to a reference at ≥ `--coi_min_identity`
 (0.93); every other read is clustered at `--coi_cluster_identity`
