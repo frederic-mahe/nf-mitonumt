@@ -38,6 +38,7 @@ include { RRNA_ENDS                         } from '../modules/rrna_ends'
 include { NHMMER_RRNA                       } from '../modules/nhmmer_rrna'
 include { MINIPROT_ALIGN                    } from '../modules/miniprot_align'
 include { GENE_ENDS                         } from '../modules/gene_ends'
+include { FINAL_ANNOTATION                  } from '../modules/final_annotation'
 include { SAMPLE_SUMMARY                    } from '../modules/sample_summary'
 include { FAILED_SUMMARY                    } from '../modules/failed_summary'
 include { NUMT                              } from '../subworkflows/numt'
@@ -233,6 +234,13 @@ workflow MITONUMT {
         ch_versions = ch_versions
             .mix(MINIPROT_ALIGN.out.versions)
             .mix(GENE_ENDS.out.versions)
+
+        // Final annotation (CUR-09): the last BED of the chain, for every
+        // annotated sample.
+        FINAL_ANNOTATION(rrna_bed
+            .filter { meta, bed -> !wants_genes.call(meta) }
+            .mix(GENE_ENDS.out.bed))
+        ch_versions = ch_versions.mix(FINAL_ANNOTATION.out.versions)
 
         // The final annotation's BED, per sample (NUM-03): the rRNA-ends
         // BED when that runs, else the tRNA-rescue BED, else MITOS2's.

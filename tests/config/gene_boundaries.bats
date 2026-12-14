@@ -129,3 +129,42 @@ curation_config() {
     [[ "${output}" != *"MINIPROT_ALIGN"* ]]
     [[ "${output}" != *"GENE_ENDS"* ]]
 }
+
+# ------------------------------------------------------------------ CUR-09
+
+@test "CUR-09e an annotated run publishes <sample>.mitogenome.bed from MITOS2's BED by default" {
+    nf_valid -stub-run
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    local script
+    script="$(task_script FINAL_ANNOTATION ont_s "${BATS_TEST_TMPDIR}")"
+    [ -f "${script}" ] || { echo "no FINAL_ANNOTATION"; return 1; }
+    grep -q "final_annotation.py --bed result.bed --out-bed ont_s.mitogenome.bed" "${script}" \
+        || { cat "${script}"; return 1; }
+    [ -f "${BATS_TEST_TMPDIR}/out/ont_s/ont_s.mitogenome.bed" ]
+    [ -f "${BATS_TEST_TMPDIR}/out/ont_s/ont_s.mitogenome.fa" ]
+}
+
+@test "CUR-09f the final BED is the last of the chain: gene ends, rRNA ends, short tRNAs, tRNA rescue" {
+    local -a cases=(
+        "trna_rescue: true|ont_s.curated.bed"
+        "trna_rescue: true, trna_realign: true|ont_s.trna_realign.bed"
+        "trna_realign: true, rrna_ends: true|ont_s.rrna_ends.bed"
+        "rrna_ends: true, gene_ends: true|ont_s.gene_ends.bed"
+    )
+    local c
+    for c in "${cases[@]}" ; do
+        curation_config "${c%%|*}"
+        nf_valid -stub-run -c "${BATS_TEST_TMPDIR}/c.config"
+        [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+        grep -q "final_annotation.py --bed ${c##*|} " \
+            "$(task_script FINAL_ANNOTATION ont_s "${BATS_TEST_TMPDIR}")" \
+            || { echo "${c}"; return 1; }
+    done
+}
+
+@test "CUR-09g no final BED without annotation" {
+    nf_valid -stub-run --skip_annotation
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    [[ "${output}" != *"FINAL_ANNOTATION"* ]]
+    [ ! -e "${BATS_TEST_TMPDIR}/out/ont_s/ont_s.mitogenome.bed" ]
+}
