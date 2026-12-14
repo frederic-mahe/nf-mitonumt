@@ -1063,17 +1063,36 @@ Developer's choices (2026-12-14):
    2's span, E 1.5e-05) and leaves trnD at 2415–2469 (the model skips 11
    bases of the T-arm; version 2: 2416–2484).
 7. **Acceptance** against version 2: sequence identical; features equal
-   on columns 2–4 and 6, with 1 bp of tolerance on tRNA ends; F193 trnD
-   and the F193 *cox3* split (homopolymer, CUR-05/06) are known
-   differences.
+   on columns 2–4 and 6, with 1 bp of tolerance on tRNA ends. Known
+   differences, named in the acceptance test with their reason: F193
+   trnD (above), the F193 *cox3* split (homopolymer, CUR-05/06), and the
+   gene ends version 2 took from the three-genome alignment (developer,
+   2026-12-14): the *nad6* start of M25 and F193 (the baits point at
+   ATG ACA AA…, 8,507 and 8,493; version 2: an ATA 15 bp upstream of
+   MITOS2's start), the F193 *nad1* end (10,247 vs 10,256), and the F193
+   *nad4* end (6,706 vs 6,705, next to trnH, whose end differs by 1 bp).
+
+Prototype (2026-12-14, outside the repository: miniprot 0.18 `-T 5
+--gff`, the shipped Hymenoptera baits, on the version 2 records of M25
+and F193; under 1 s per sample): M25 matches version 2 on 12 of 13
+genes, F193 on 9 of 13, the differences being the known ones above. It
+needed three rules the handout's wording did not settle (developer,
+2026-12-14): (a) MITOS2's start stays when it is a valid start codon,
+in frame, within 6 bp of the *chosen* codon (M25/F193 *nad2*); (b) a
+start codon with an in-frame stop between it and the bait alignment is
+not a candidate (M25 *nad6*: the baits align across a TAA); (c) when the
+best bait aligns over its full length, the first in-frame stop lies more
+than 30 bp past its C-terminus and no tRNA on the same strand ends the
+gene, the gene ends just after the C-terminus on T or TA (M25 *nad1*,
+stop 69 bp further; the complete stops 6–12 bp past it, *cob*, *cox2*,
+*nad4*, *nad5*, are kept).
 
 Details *(to confirm)*: CUR-07 projects each gene's N-terminus from the
 best-scoring bait of that gene (miniprot score) that overlaps the MITOS2
-gene on its strand; MITOS2's start stays when it is a valid start codon
-within 6 bp of the projection; a gene ends on a partial stop (T or TA)
-when its first in-frame stop lies more than 3 bp inside the next tRNA on
-the same strand (the 10 bp of CUR-02 was set on F192 *cob*/trnS2, a 1 bp
-overlap on a complete TAA, which this rule leaves alone too). CUR-08
-keeps a realigned call only with E ≤ 1e-3 and overlapping the MITOS2
-call. CUR-09 order: MITOS2 → CUR-02 → CUR-08 → CUR-03 → CUR-07 (gene ends
-see the corrected tRNAs).
+gene on its strand; a gene ends on a partial stop (T or TA) when its
+first in-frame stop lies more than 3 bp inside the next tRNA on the same
+strand (the 10 bp of CUR-02 was set on F192 *cob*/trnS2, a 1 bp overlap
+on a complete TAA, which this rule leaves alone too). CUR-08 keeps a
+realigned call only with E ≤ 1e-3 and overlapping the MITOS2 call.
+CUR-09 order: MITOS2 → CUR-02 → CUR-08 → CUR-03 → CUR-07 (gene ends see
+the corrected tRNAs).
