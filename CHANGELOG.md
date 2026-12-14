@@ -5,7 +5,7 @@ All notable changes to nf-mitonumt are listed here. Versions follow
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 
-## [Unreleased]
+## [1.1.0] - 2026-12-14
 
 ### Added
 
