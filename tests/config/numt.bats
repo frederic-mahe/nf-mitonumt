@@ -106,13 +106,13 @@ config() {
     grep -q -- "--min-identity 0.85 " "${script}" || { cat "${script}"; return 1; }
 }
 
-@test "NUM-03a the landscape reads MITOS2's BED, or the rRNA-ends BED when that runs" {
+@test "NUM-03a the landscape reads the final annotation, also when the rRNA ends run" {
     config "params.platforms.ont.numt = [landscape: true]"
     nf_valid -stub-run -c "${BATS_TEST_TMPDIR}/n.config"
     [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
     local script
     script="$(task_script NUMT_LANDSCAPE ont_s "${BATS_TEST_TMPDIR}")"
-    grep -q "numt_landscape.py --fasta ont_s.mitogenome.fa --paf ont_s.cs.paf --classes ont_s.read_classes.tsv --min-identity 0.95 --bed result.bed --out ont_s.numt_landscape.tsv" "${script}" \
+    grep -q "numt_landscape.py --fasta ont_s.mitogenome.fa --paf ont_s.cs.paf --classes ont_s.read_classes.tsv --min-identity 0.95 --bed ont_s.mitogenome.bed --out ont_s.numt_landscape.tsv" "${script}" \
         || { cat "${script}"; return 1; }
     [ -s "${BATS_TEST_TMPDIR}/out/ont_s/numt/ont_s.numt_landscape.tsv" ]
     rm -rf "${BATS_TEST_TMPDIR}/out" "${BATS_TEST_TMPDIR}/work"
@@ -121,7 +121,7 @@ config() {
     nf_valid -stub-run -c "${BATS_TEST_TMPDIR}/n.config"
     [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
     script="$(task_script NUMT_LANDSCAPE ont_s "${BATS_TEST_TMPDIR}")"
-    grep -q -- "--bed ont_s.rrna_ends.bed " "${script}" || { cat "${script}"; return 1; }
+    grep -q -- "--bed ont_s.mitogenome.bed " "${script}" || { cat "${script}"; return 1; }
 }
 
 @test "NUM-03b with --skip_annotation the landscape has no BED" {

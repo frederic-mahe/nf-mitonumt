@@ -246,9 +246,7 @@ workflow MITONUMT {
             .map { id, meta, fasta, bed -> [meta, fasta, bed] })
         ch_versions = ch_versions.mix(FINAL_ANNOTATION.out.versions)
 
-        // The final annotation's BED, per sample (NUM-03): the rRNA-ends
-        // BED when that runs, else the tRNA-rescue BED, else MITOS2's.
-        // Since 1.1.0 (developer, 2026-12-14): <sample>.mitogenome.bed (CUR-09).
+        // The final annotation's BED, per sample (NUM-03): <sample>.mitogenome.bed (CUR-09).
         ch_beds = FINAL_ANNOTATION.out.bed
     }
 
