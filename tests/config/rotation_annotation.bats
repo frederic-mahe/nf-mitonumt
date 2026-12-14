@@ -69,7 +69,7 @@ setup() {
             "$(task_script MITOS2_LOCATE "${sample}" "${RUN}")" || {
             echo "${sample}: no MITOS2_LOCATE"; return 1
         }
-        grep -q "refine_rotation.py --fasta input/${sample}.rotated.fasta --bed annotation/result.bed --max-shift 300 > ${sample}.refined.fasta" \
+        grep -q "refine_rotation.py --fasta input/${sample}.rotated.fasta --bed annotation/result.bed --max-shift 300 --code [0-9]* > ${sample}.refined.fasta" \
             "$(task_script REFINE_ROTATION "${sample}" "${RUN}")"
         grep -q "${sample}.refined.fasta" \
             "$(task_script FINALIZE_MITOGENOME "${sample}" "${RUN}")"
@@ -103,6 +103,14 @@ setup() {
     [ -z "$(task_scripts REFINE_ROTATION "${BATS_TEST_TMPDIR}")" ]
     grep -q "ont_s.rotated.fasta" \
         "$(task_script FINALIZE_MITOGENOME ont_s "${BATS_TEST_TMPDIR}")"
+}
+
+@test "FIN-04e the start is refined with the sample's genetic code" {
+    grep -q -- "--max-shift 300 --code 5 > ont_s.refined.fasta" \
+        "$(task_script REFINE_ROTATION ont_s "${RUN}")"
+    # ill_s carries genetic_code 2 in the samplesheet
+    grep -q -- "--max-shift 300 --code 2 > ill_s.refined.fasta" \
+        "$(task_script REFINE_ROTATION ill_s "${RUN}")"
 }
 
 # ------------------------------------------------------------------ ANN-01

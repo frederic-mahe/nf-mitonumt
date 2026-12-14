@@ -21,7 +21,7 @@ process REFINE_ROTATION {
 
     script:
     """
-    refine_rotation.py --fasta ${fasta} --bed ${annotation}/result.bed --max-shift ${params.rotation_max_shift} > ${meta.id}.refined.fasta
+    refine_rotation.py --fasta ${fasta} --bed ${annotation}/result.bed --max-shift ${params.rotation_max_shift} --code ${meta.genetic_code} > ${meta.id}.refined.fasta
     printf '%s\\t%s\\t%s\\n' '${task.process}' 'python' "\$(python3 --version 2>&1 | head -n 1 || true)" > versions.tsv
     """
 }

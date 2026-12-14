@@ -414,6 +414,13 @@ forward-strand *cox1* start when it is at most `--rotation_max_shift`
 (300) bp away, and the final sequence is annotated again. Cost: two
 MITOS2 runs per sample. Without annotation the DIAMOND start stays.
 
+Addendum (2026-12-14, after v1.0.0). MITOS2 can also start *cox1* too
+late: on M25 (a *Dorylus* ant) it started 12 codons after the ATG where
+the bait proteins start, and the published record began 36 bp inside
+the gene. FIN-04 now refuses a downstream move when position 1 is a
+start codon, the MITOS2 start is in the same reading frame and no stop
+codon lies between them. Upstream moves are followed as before.
+
 ## D17 — Identity and aligned-fraction definitions
 
 **Affects:** `POL-01`
