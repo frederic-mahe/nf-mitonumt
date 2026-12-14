@@ -111,12 +111,12 @@ give it more in a config file passed with `-c`:
 
 ### Curation modules (optional)
 
-Five report-only modules, learned on the first mitogenome. The
+Seven report-only modules, learned on the first mitogenomes. The
 homopolymer table is on by default for Nanopore samples; the others are
 opt-in. Switch them per platform with a config file passed with `-c`:
 
 ```groovy
-params.platforms.ont.curation = [homopolymers: true, trna_rescue: true, rrna_ends: true, frame: true, resolve: true]
+params.platforms.ont.curation = [homopolymers: true, trna_rescue: true, trna_realign: true, rrna_ends: true, gene_ends: true, frame: true, resolve: true]
 ```
 
 - `homopolymers`: per homopolymer, the run lengths the polishing reads
@@ -124,6 +124,9 @@ params.platforms.ont.curation = [homopolymers: true, trna_rescue: true, rrna_end
 - `trna_rescue`: tRNAs found by tRNAscan-SE but dropped by MITOS2 are added
   to a curated BED, and genes running into them are trimmed to an
   incomplete T / TA stop.
+- `trna_realign`: a tRNA MITOS2 calls shorter than 60 bp takes tRNAscan-SE's
+  call of the same name, else the span its own MITOS2 covariance model
+  finds (Infernal `cmsearch`); one still short is flagged.
 - `rrna_ends`: MITOS2's rRNA pieces are merged and their ends set at the
   neighbouring tRNAs; an end with no tRNA next to it is marked approximate,
   or set from rRNA profile HMMs with `--rrna_hmms` (for ants:
@@ -141,9 +144,19 @@ params.platforms.ont.curation = [homopolymers: true, trna_rescue: true, rrna_end
   reads clearly agree (`--resolve_margin`), otherwise unresolved; a
   histogram of run lengths too wide for one true length is flagged (a
   possible length heteroplasmy).
+- `gene_ends`: each protein-coding gene's start and end from the bait
+  proteins aligned by miniprot: MITOS2 starts some genes late (by up to 12
+  codons on *cox1*) or runs them into the next tRNA; the gene then starts
+  on the start codon the proteins point to and ends on its stop codon, or
+  on an incomplete T / TA stop before the next tRNA or after the end of
+  the proteins. A frameshifted gene is left as it is.
 
 The mitogenome itself is never edited; the outputs go to
-`<sample>/curation/`.
+`<sample>/curation/`. Whenever annotation is on,
+`<sample>/<sample>.mitogenome.bed` gathers the corrections that ran (in
+the order tRNA rescue, short tRNAs, rRNA ends, gene ends), without
+MITOS2's `OH_*` origin calls; with no correction it is MITOS2's BED
+without them.
 
 ### NUMT and COI modules (optional)
 
@@ -204,6 +217,8 @@ provided. `slurm` and the site profiles `abims`, `genotoul`, `ifb_core`,
 results/
 ├── <sample>/
 │   ├── <sample>.mitogenome.fa     final mitogenome, rotated to start at cox1
+│   ├── <sample>.mitogenome.bed    its annotation: MITOS2's, with the curation
+│   │                              corrections that ran, without OH_* calls
 │   ├── <sample>.summary.tsv       one-row summary: length, circularity, genes
 │   │                              found / split, read classes, mean and
 │   │                              minimum depth, reads across the circle's
@@ -225,8 +240,10 @@ results/
 │   │                              `curation`): homopolymer table (read run
 │   │                              lengths per homopolymer, sites to check
 │   │                              flagged); curated BED with the tRNAs MITOS2
-│   │                              dropped and the trimmed genes; rRNA pieces
-│   │                              merged, ends at tRNA boundaries; frame
+│   │                              dropped and the trimmed genes; short tRNAs
+│   │                              realigned; rRNA pieces merged, ends at
+│   │                              tRNA boundaries; gene ends from the bait
+│   │                              proteins; frame
 │   │                              check of the protein-coding genes;
 │   │                              homopolymer resolution
 │   ├── numt/                      when on for the platform (`numt`): read
