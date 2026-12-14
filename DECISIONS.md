@@ -1095,4 +1095,11 @@ strand (the 10 bp of CUR-02 was set on F192 *cob*/trnS2, a 1 bp overlap
 on a complete TAA, which this rule leaves alone too). CUR-08 keeps a
 realigned call only with E ≤ 1e-3 and overlapping the MITOS2 call.
 CUR-09 order: MITOS2 → CUR-02 → CUR-08 → CUR-03 → CUR-07 (gene ends see
-the corrected tRNAs).
+the corrected tRNAs). Set while building (Claude, 2026-12-14): a gene
+whose first in-frame stop lies more than 30 bp before the end of its bait
+alignment is a frameshift (F193 *cox3*, split by MITOS2 at a homopolymer)
+and keeps its rows, flagged; start codons are searched over 60 codons on
+each side of the projection; a moved gene's pieces become one row named
+after the gene (the CUR-02 suffix `(T- stop)` is dropped, the report gives
+the stop). Checked on F193 with the real tools (CUR-02 → CUR-08 → CUR-07):
+the known differences only.
