@@ -1,0 +1,6 @@
+name: infernal_cmsearch
+channels:
+  - conda-forge
+  - bioconda
+dependencies:
+  - infernal=1.1.5

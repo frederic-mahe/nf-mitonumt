@@ -185,7 +185,7 @@ same commit. Test paths are relative to `tests/`.
 | `CUR-05` | **Frame check** (D32). With `curation.frame` true for the sample's platform and an... | `python/test_frame_check.py`, `config/frame_check.bats` | done |
 | `CUR-06` | **Homopolymer resolution** (D34). With `curation.resolve` true (it needs `curation.frame`; e... | `python/test_homopolymer_resolve.py`, `config/homopolymer_resolve.bats` | done |
 | `CUR-07` | **Gene boundaries** (D39). With `curation.gene_ends` true for the sample's platform a... | — | TODO |
-| `CUR-08` | **Short tRNAs** (D39). With `curation.trna_realign` true for the sample's platform an... | — | TODO |
+| `CUR-08` | **Short tRNAs** (D39). With `curation.trna_realign` true for the sample's platform an... | `python/test_trna_realign.py`, `config/gene_boundaries.bats` | done |
 | `CUR-09` | **Final annotation** (D39). Whenever annotation is on, `bin/final_annotation.py` writ... | — | TODO |
 | `RPT-01` | **Sample summary** (D29). Every sample gets `<outdir>/<sample>/<sample>.summary... | `python/test_sample_summary.py`, `config/report.bats` | done |
 | `RPT-02` | The sample summary also reports (developer, 2026-11-30), from the polishing reads mapped... | `python/test_sample_summary.py`, `config/report.bats` | done |
