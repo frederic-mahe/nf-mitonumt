@@ -15,7 +15,8 @@ All notable changes to nf-mitonumt are listed here. Versions follow
   gene). Such a move is now refused when position 1 is a start codon,
   MITOS2's start is in the same reading frame and no stop codon lies
   between them; the header then says `refined=no` and a warning names
-  the sample (`FIN-04`). MITOS2's own *cox1* feature is not corrected.
+  the sample; start and stop codons are those of the sample's genetic
+  code (`FIN-04`). MITOS2's own *cox1* feature is not corrected.
 
 
 ## [1.0.0] - 2026-12-13

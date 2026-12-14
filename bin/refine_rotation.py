@@ -13,7 +13,8 @@ again to start there.
 One move is refused: MITOS2 may also start cox1 too late (M25, a Dorylus
 ant: 12 codons after the ATG where the bait proteins start). When the
 MITOS2 start is a whole number of codons downstream of position 1,
-position 1 is a start codon of the genetic code (--code, default 5) and
+position 1 is a start codon of the genetic code (--code, default 5; the
+workflow passes the sample's) and
 no stop codon lies between the two, following MITOS2 would only cut the
 5' end of the gene off: the DIAMOND-based start is kept.
 
