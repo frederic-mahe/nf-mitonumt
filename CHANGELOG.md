@@ -5,6 +5,19 @@ All notable changes to nf-mitonumt are listed here. Versions follow
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 
+## [Unreleased]
+
+### Fixed
+
+- The mitogenome could start inside *cox1*. The rotation was moved onto
+  the *cox1* start of MITOS2 even when MITOS2 started the gene too late
+  (12 codons on a *Dorylus* sample: the record began 36 bp inside the
+  gene). Such a move is now refused when position 1 is a start codon,
+  MITOS2's start is in the same reading frame and no stop codon lies
+  between them; the header then says `refined=no` and a warning names
+  the sample (`FIN-04`). MITOS2's own *cox1* feature is not corrected.
+
+
 ## [1.0.0] - 2026-12-13
 
 First release. The identifiers in brackets are those of
