@@ -36,6 +36,8 @@ include { INFERNAL_CMSEARCH                 } from '../modules/infernal_cmsearch
 include { TRNA_REALIGN                      } from '../modules/trna_realign'
 include { RRNA_ENDS                         } from '../modules/rrna_ends'
 include { NHMMER_RRNA                       } from '../modules/nhmmer_rrna'
+include { MINIPROT_ALIGN                    } from '../modules/miniprot_align'
+include { GENE_ENDS                         } from '../modules/gene_ends'
 include { SAMPLE_SUMMARY                    } from '../modules/sample_summary'
 include { FAILED_SUMMARY                    } from '../modules/failed_summary'
 include { NUMT                              } from '../subworkflows/numt'
@@ -212,6 +214,25 @@ workflow MITONUMT {
             : rrna_in.map { meta, bed -> [meta, bed, []] }
         RRNA_ENDS(rrna_with_tables)
         ch_versions = ch_versions.mix(RRNA_ENDS.out.versions)
+
+        // Gene boundaries (CUR-07): on the last corrected BED, the rRNA-ends
+        // BED when that runs, else the tRNAs as corrected so far.
+        def wants_genes = { meta -> curation_of(meta).gene_ends == true }
+        def rrna_bed = trna_bed
+            .filter { meta, bed -> !wants_rrna.call(meta) }
+            .mix(RRNA_ENDS.out.bed)
+        MINIPROT_ALIGN(FINALIZE_MITOGENOME.out.mitogenome
+            .filter { meta, fasta -> wants_genes.call(meta) }, baits)
+        def genes_in = FINALIZE_MITOGENOME.out.mitogenome
+            .filter { meta, fasta -> wants_genes.call(meta) }
+            .map { meta, fasta -> [meta.id, meta, fasta] }
+            .join(rrna_bed.map { meta, bed -> [meta.id, bed] })
+            .join(MINIPROT_ALIGN.out.gff.map { meta, gff -> [meta.id, gff] })
+            .map { id, meta, fasta, bed, gff -> [meta, fasta, bed, gff] }
+        GENE_ENDS(genes_in, baits)
+        ch_versions = ch_versions
+            .mix(MINIPROT_ALIGN.out.versions)
+            .mix(GENE_ENDS.out.versions)
 
         // The final annotation's BED, per sample (NUM-03): the rRNA-ends
         // BED when that runs, else the tRNA-rescue BED, else MITOS2's.

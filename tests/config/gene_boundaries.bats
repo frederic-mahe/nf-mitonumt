@@ -76,3 +76,56 @@ curation_config() {
     [[ "${output}" != *"INFERNAL_CMSEARCH"* ]]
     [[ "${output}" != *"TRNA_REALIGN"* ]]
 }
+
+# ------------------------------------------------------------------ CUR-07
+
+@test "CUR-07l with curation.gene_ends, miniprot aligns the bait proteins with the sample's genetic code" {
+    printf '%s\n' "params.platforms.ont.curation = [gene_ends: true]" \
+        "params.platforms.illumina.curation = [gene_ends: true]" > "${BATS_TEST_TMPDIR}/c.config"
+    nf_valid -stub-run -c "${BATS_TEST_TMPDIR}/c.config" --input "${SHEETS}/all_platforms.csv"
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    local script
+    script="$(task_script MINIPROT_ALIGN ont_s "${BATS_TEST_TMPDIR}")"
+    [ -f "${script}" ] || { echo "no MINIPROT_ALIGN"; return 1; }
+    grep -q "miniprot -T 5 --gff -t [0-9]* ont_s.mitogenome.fa hymenoptera_mito_proteins.faa.gz | LC_ALL=C sort > ont_s.miniprot.gff" "${script}" \
+        || { cat "${script}"; return 1; }
+    # ill_s carries genetic_code 2 in the samplesheet
+    grep -q "miniprot -T 2 --gff " "$(task_script MINIPROT_ALIGN ill_s "${BATS_TEST_TMPDIR}")"
+    grep -q -- "--code 2 " "$(task_script GENE_ENDS ill_s "${BATS_TEST_TMPDIR}")"
+}
+
+@test "CUR-07m the gene ends are set on MITOS2's BED, published in curation/" {
+    curation_config "gene_ends: true"
+    nf_valid -stub-run -c "${BATS_TEST_TMPDIR}/c.config"
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    local script
+    script="$(task_script GENE_ENDS ont_s "${BATS_TEST_TMPDIR}")"
+    [ -f "${script}" ] || { echo "no GENE_ENDS"; return 1; }
+    grep -q "gene_ends.py --fasta ont_s.mitogenome.fa --bed result.bed --miniprot ont_s.miniprot.gff --baits hymenoptera_mito_proteins.faa.gz --code 5 --out-bed ont_s.gene_ends.bed --report ont_s.gene_ends.tsv" "${script}" \
+        || { cat "${script}"; return 1; }
+    [ -f "${BATS_TEST_TMPDIR}/out/ont_s/curation/ont_s.gene_ends.bed" ]
+    [ -s "${BATS_TEST_TMPDIR}/out/ont_s/curation/ont_s.gene_ends.tsv" ]
+}
+
+@test "CUR-07n the gene ends read the last corrected BED: rRNA ends, else short tRNAs" {
+    curation_config "gene_ends: true, trna_realign: true"
+    nf_valid -stub-run -c "${BATS_TEST_TMPDIR}/c.config"
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    grep -q -- "--bed ont_s.trna_realign.bed " "$(task_script GENE_ENDS ont_s "${BATS_TEST_TMPDIR}")"
+    curation_config "gene_ends: true, trna_realign: true, trna_rescue: true, rrna_ends: true"
+    nf_valid -stub-run -c "${BATS_TEST_TMPDIR}/c.config"
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    grep -q -- "--bed ont_s.rrna_ends.bed " "$(task_script GENE_ENDS ont_s "${BATS_TEST_TMPDIR}")"
+}
+
+@test "CUR-07o no gene ends without annotation, nor by default" {
+    curation_config "gene_ends: true"
+    nf_valid -stub-run --skip_annotation -c "${BATS_TEST_TMPDIR}/c.config"
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    [[ "${output}" != *"MINIPROT_ALIGN"* ]]
+    [[ "${output}" != *"GENE_ENDS"* ]]
+    nf_valid -stub-run --input "${SHEETS}/all_platforms.csv"
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    [[ "${output}" != *"MINIPROT_ALIGN"* ]]
+    [[ "${output}" != *"GENE_ENDS"* ]]
+}
