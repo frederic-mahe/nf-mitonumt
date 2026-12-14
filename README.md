@@ -4,7 +4,7 @@ Extract, assemble, polish and annotate animal mitogenomes from
 whole-genome reads (Nanopore, PacBio CLR/HiFi, Illumina), keeping
 NUMT-like reads out of the consensus.
 
-> **Status: 1.0.1.** Nanopore, PacBio CLR/HiFi and Illumina samples,
+> **Status: 1.1.0.** Nanopore, PacBio CLR/HiFi and Illumina samples,
 > optional short-read polishing, curation modules, a QC report, and NUMT
 > and COI reports. Checked against three real datasets (Nanopore, PacBio
 > CLR, Illumina: `tests/acceptance/`). Changes are listed in
