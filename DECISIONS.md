@@ -1102,4 +1102,14 @@ and keeps its rows, flagged; start codons are searched over 60 codons on
 each side of the projection; a moved gene's pieces become one row named
 after the gene (the CUR-02 suffix `(T- stop)` is dropped, the report gives
 the stop). Checked on F193 with the real tools (CUR-02 → CUR-08 → CUR-07):
-the known differences only.
+the known differences only. These choices were confirmed by the developer
+(2026-12-14).
+
+Later the same day (developer, 2026-12-14): the rrnS 5′ end, 1 bp (M25)
+and 3 bp (F193) from version 2's (CUR-03 with the ant rRNA profiles;
+version 2 took the end homologous to F192's), is accepted as it is.
+CUR-09 also writes version 2's `control_region` (its rule 4: between
+rrnS and trnM), found per sample as the longest stretch the annotation
+leaves empty, as the NUMT landscape already did (NUM-03, D37), so no gene
+order is assumed. The NUMT landscape (NUM-03) now reads the final
+annotation, and ignores its `control_region` row.

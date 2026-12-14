@@ -191,3 +191,13 @@ config() {
     [ "$(task_scripts BLAST_MAKEDB "${BATS_TEST_TMPDIR}" | wc -l)" -eq 1 ]
     [ "$(task_scripts BLASTN_DB "${BATS_TEST_TMPDIR}" | wc -l)" -eq 2 ]
 }
+
+@test "NUM-03h the landscape reads the final annotation, <sample>.mitogenome.bed (CUR-09)" {
+    config "params.platforms.ont.numt = [landscape: true]" \
+           "params.platforms.ont.curation = [rrna_ends: true, gene_ends: true]"
+    nf_valid -stub-run -c "${BATS_TEST_TMPDIR}/n.config"
+    [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
+    local script
+    script="$(task_script NUMT_LANDSCAPE ont_s "${BATS_TEST_TMPDIR}")"
+    grep -q -- "--bed ont_s.mitogenome.bed " "${script}" || { cat "${script}"; return 1; }
+}

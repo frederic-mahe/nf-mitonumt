@@ -117,3 +117,15 @@ def test_num03f_without_annotation(tmp_path: Path) -> None:
     rows = run(tmp_path, [paf("mt1", 0, 1000, 1000)], {"mt1": "mt"})
     assert list(rows) == ["all"]
     assert (rows["all"]["start"], rows["all"]["end"]) == ("1", str(L))
+
+
+def test_num03g_the_final_bed_control_region_is_the_noncoding_row(
+        tmp_path: Path) -> None:
+    """NUM-03g the final annotation (CUR-09) carries `control_region`: it
+    gets no row of its own and does not hide the non-coding stretch."""
+    rows = run(tmp_path, [], {}, [
+        (0, 800, "cox3"), (800, 870, "trnG(tcc)"), (870, 1200, "rrnS"),
+        (1200, 1400, "control_region"), (1400, 2000, "nad1")])
+    assert list(rows) == ["all", "cox3", "rrnS", "noncoding", "nad1"]
+    assert (rows["noncoding"]["start"], rows["noncoding"]["end"]) == (
+        "1201", "1400")

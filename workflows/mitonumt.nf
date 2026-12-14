@@ -237,19 +237,19 @@ workflow MITONUMT {
 
         // Final annotation (CUR-09): the last BED of the chain, for every
         // annotated sample.
-        FINAL_ANNOTATION(rrna_bed
-            .filter { meta, bed -> !wants_genes.call(meta) }
-            .mix(GENE_ENDS.out.bed))
+        FINAL_ANNOTATION(FINALIZE_MITOGENOME.out.mitogenome
+            .map { meta, fasta -> [meta.id, meta, fasta] }
+            .join(rrna_bed
+                .filter { meta, bed -> !wants_genes.call(meta) }
+                .mix(GENE_ENDS.out.bed)
+                .map { meta, bed -> [meta.id, bed] })
+            .map { id, meta, fasta, bed -> [meta, fasta, bed] })
         ch_versions = ch_versions.mix(FINAL_ANNOTATION.out.versions)
 
         // The final annotation's BED, per sample (NUM-03): the rRNA-ends
         // BED when that runs, else the tRNA-rescue BED, else MITOS2's.
-        ch_beds = MITOS2_ANNOTATE.out.annotation
-            .map { meta, dir -> [meta.id, meta, dir.resolve('result.bed')] }
-            .join(TRNA_RESCUE.out.bed.map { meta, bed -> [meta.id, bed] }, remainder: true)
-            .join(RRNA_ENDS.out.bed.map { meta, bed -> [meta.id, bed] }, remainder: true)
-            .filter { row -> row[1] != null }
-            .map { id, meta, mitos, rescued, rrna -> [meta, rrna ?: rescued ?: mitos] }
+        // Since 1.1.0 (developer, 2026-12-14): <sample>.mitogenome.bed (CUR-09).
+        ch_beds = FINAL_ANNOTATION.out.bed
     }
 
     // Curation (M3), per platform entry: the homopolymer table (CUR-01) on

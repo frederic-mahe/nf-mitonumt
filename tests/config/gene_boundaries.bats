@@ -9,7 +9,7 @@
 #          tRNA-rescue BED when that runs, else MITOS2's;
 #          curation.trna_realign, only when annotating
 #   CUR-09 final annotation: <sample>.mitogenome.bed from the last BED of
-#          the chain, whenever annotation is on
+#          the chain, with the control region, whenever annotation is on
 #
 # The decisions themselves are tested in tests/python/test_trna_realign.py,
 # test_gene_ends.py and test_final_annotation.py.
@@ -138,7 +138,7 @@ curation_config() {
     local script
     script="$(task_script FINAL_ANNOTATION ont_s "${BATS_TEST_TMPDIR}")"
     [ -f "${script}" ] || { echo "no FINAL_ANNOTATION"; return 1; }
-    grep -q "final_annotation.py --bed result.bed --out-bed ont_s.mitogenome.bed" "${script}" \
+    grep -q "final_annotation.py --fasta ont_s.mitogenome.fa --bed result.bed --out-bed ont_s.mitogenome.bed" "${script}" \
         || { cat "${script}"; return 1; }
     [ -f "${BATS_TEST_TMPDIR}/out/ont_s/ont_s.mitogenome.bed" ]
     [ -f "${BATS_TEST_TMPDIR}/out/ont_s/ont_s.mitogenome.fa" ]
@@ -156,7 +156,7 @@ curation_config() {
         curation_config "${c%%|*}"
         nf_valid -stub-run -c "${BATS_TEST_TMPDIR}/c.config"
         [ "${status}" -eq 0 ] || { echo "${output}"; return 1; }
-        grep -q "final_annotation.py --bed ${c##*|} " \
+        grep -q "final_annotation.py --fasta ont_s.mitogenome.fa --bed ${c##*|} " \
             "$(task_script FINAL_ANNOTATION ont_s "${BATS_TEST_TMPDIR}")" \
             || { echo "${c}"; return 1; }
     done

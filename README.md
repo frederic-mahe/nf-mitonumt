@@ -155,8 +155,8 @@ The mitogenome itself is never edited; the outputs go to
 `<sample>/curation/`. Whenever annotation is on,
 `<sample>/<sample>.mitogenome.bed` gathers the corrections that ran (in
 the order tRNA rescue, short tRNAs, rRNA ends, gene ends), without
-MITOS2's `OH_*` origin calls; with no correction it is MITOS2's BED
-without them.
+MITOS2's `OH_*` origin calls, with a `control_region` row over the
+longest stretch the annotation leaves empty.
 
 ### NUMT and COI modules (optional)
 
@@ -218,7 +218,8 @@ results/
 ├── <sample>/
 │   ├── <sample>.mitogenome.fa     final mitogenome, rotated to start at cox1
 │   ├── <sample>.mitogenome.bed    its annotation: MITOS2's, with the curation
-│   │                              corrections that ran, without OH_* calls
+│   │                              corrections that ran and the control
+│   │                              region, without OH_* calls
 │   ├── <sample>.summary.tsv       one-row summary: length, circularity, genes
 │   │                              found / split, read classes, mean and
 │   │                              minimum depth, reads across the circle's
