@@ -184,6 +184,9 @@ same commit. Test paths are relative to `tests/`.
 | `CUR-04` | **rRNA profiles** (developer, 2026-11-30). `assets/rrna/build_rrna_hmms.py` builds nucleot... | `python/test_rrna_hmms.py` | done |
 | `CUR-05` | **Frame check** (D32). With `curation.frame` true for the sample's platform and an... | `python/test_frame_check.py`, `config/frame_check.bats` | done |
 | `CUR-06` | **Homopolymer resolution** (D34). With `curation.resolve` true (it needs `curation.frame`; e... | `python/test_homopolymer_resolve.py`, `config/homopolymer_resolve.bats` | done |
+| `CUR-07` | **Gene boundaries** (D39). With `curation.gene_ends` true for the sample's platform a... | — | TODO |
+| `CUR-08` | **Short tRNAs** (D39). With `curation.trna_realign` true for the sample's platform an... | — | TODO |
+| `CUR-09` | **Final annotation** (D39). Whenever annotation is on, `bin/final_annotation.py` writ... | — | TODO |
 | `RPT-01` | **Sample summary** (D29). Every sample gets `<outdir>/<sample>/<sample>.summary... | `python/test_sample_summary.py`, `config/report.bats` | done |
 | `RPT-02` | The sample summary also reports (developer, 2026-11-30), from the polishing reads mapped... | `python/test_sample_summary.py`, `config/report.bats` | done |
 | `RPT-03` | Every sample of the samplesheet gets a summary row (developer, 2026-12-01): a sample with... | `python/test_failed_summary.py`, `config/failed_assembler.bats` | done |

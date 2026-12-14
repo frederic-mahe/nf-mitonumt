@@ -1020,3 +1020,60 @@ Primers located with at most 3 mismatches (inosine written `N`).
 Copies per diploid genome = 2 × (reads / f) / d, f = mito spanning reads
 / mito depth over the amplicon, d from NUM-08: empty without insertion
 sites.
+
+## D39 — Gene boundaries and the final annotation (1.1.0)
+
+**Affects:** `CUR-07`, `CUR-08`, `CUR-09`
+**Status:** `resolved` for the choices below (developer, 2026-12-14);
+the details marked *(to confirm)* were set while specifying.
+
+Generic version of the comparative curation "version 2" of the three
+*Dorylus* mitogenomes (Magnan, `DoryNUMT-DP_v0.1/05_mitogenomes/curated_v2/`,
+2026-12-14): MITOS2 starts some genes late (M25 *cox1* 12 codons, *nad1*
+9–66 bp, *nad6* 15 bp), runs others into the next tRNA (*nad2* 20 bp into
+trnW, F193 *cox1* 8 bp into trnL2), truncates tRNAs (F193 trnD 55 bp,
+trnE 31 bp), and no published BED carries the corrections of CUR-02 and
+CUR-03 together. Version 2 used three genomes at once; the pipeline works
+per sample, so its tRNA ends may differ by 1 bp (ten cases) and F193 trnD
+stays short (below).
+
+Developer's choices (2026-12-14):
+
+1. **Three modules, three IDs**: gene boundaries (`CUR-07`, miniprot),
+   short-tRNA realignment (`CUR-08`, Infernal), final BED (`CUR-09`).
+   CUR-02 and CUR-03 stay as tested.
+2. **miniprot and Infernal** each get their own pinned environment and
+   container, a stub and a versions entry; Infernal reads MITOS2's tRNA
+   covariance models from `--mitos_refdata`.
+3. **Switches**: `curation.gene_ends` and `curation.trna_realign`, off on
+   every platform by default; the final BED is written whenever
+   annotation is on.
+4. **Final BED**: `<outdir>/<sample>/<sample>.mitogenome.bed`, next to
+   `<sample>.mitogenome.fa`, every correction that ran, no `OH_*`
+   features. MITOS2's output and the per-module BEDs and reports stay
+   published unchanged.
+5. **Ambiguous start** (*nad6*: ATA 15 bp upstream or MITOS2's codon):
+   follow the bait proteins; the report names the alternative codon.
+6. **Short tRNAs**: a MITOS2 tRNA under 60 bp takes the tRNAscan-SE call
+   of the same name when there is one, else its realignment with its own
+   MITOS2 covariance model; a call still under 60 bp is kept and flagged.
+   tRNAscan-SE has neither trnD nor trnE in F193; the realignment
+   (`cmsearch -g --max`, Infernal 1.1.5, all 22 tRNA models over the
+   whole F193 mitogenome, 136 s on 4 CPUs) gives trnE 4825–4894 (version
+   2's span, E 1.5e-05) and leaves trnD at 2415–2469 (the model skips 11
+   bases of the T-arm; version 2: 2416–2484).
+7. **Acceptance** against version 2: sequence identical; features equal
+   on columns 2–4 and 6, with 1 bp of tolerance on tRNA ends; F193 trnD
+   and the F193 *cox3* split (homopolymer, CUR-05/06) are known
+   differences.
+
+Details *(to confirm)*: CUR-07 projects each gene's N-terminus from the
+best-scoring bait of that gene (miniprot score) that overlaps the MITOS2
+gene on its strand; MITOS2's start stays when it is a valid start codon
+within 6 bp of the projection; a gene ends on a partial stop (T or TA)
+when its first in-frame stop lies more than 3 bp inside the next tRNA on
+the same strand (the 10 bp of CUR-02 was set on F192 *cob*/trnS2, a 1 bp
+overlap on a complete TAA, which this rule leaves alone too). CUR-08
+keeps a realigned call only with E ≤ 1e-3 and overlapping the MITOS2
+call. CUR-09 order: MITOS2 → CUR-02 → CUR-08 → CUR-03 → CUR-07 (gene ends
+see the corrected tRNAs).
