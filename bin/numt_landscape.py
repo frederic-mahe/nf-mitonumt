@@ -13,6 +13,8 @@ of the final annotation, pieces merged by name (the name up to the first
 `(`, `-` or `_`: cox3-a + cox3-b, `rrnS (5' end approx.)`), tRNAs and
 origins (OH, OL) without a row; and `noncoding`, the longest stretch no
 gene or tRNA covers (origins ignored; it may wrap around position 1).
+The final annotation's `control_region` (CUR-09) is ignored like the
+origins: the non-coding stretch then covers it.
 Rows after `all` are sorted by start. Positions are 1-based.
 
   numt_landscape.py --fasta mito.fa --paf reads_vs_doubled.paf \\
@@ -99,7 +101,8 @@ def read_regions(bed: str, length: int
                 continue
             start, end = int(fields[1]), int(fields[2])
             name = region_name(fields[3])
-            if name.startswith(("OH", "OL")):
+            if name.startswith(("OH", "OL")) \
+                    or fields[3].startswith("control_region"):
                 continue
             for i in range(start, min(end, length)):
                 covered[i] = True

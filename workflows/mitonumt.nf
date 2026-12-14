@@ -32,8 +32,13 @@ include { HOMOPOLYMER_TABLE as HOMOPOLYMER_TABLE_SR } from '../modules/homopolym
 include { FRAME_CHECK                       } from '../modules/frame_check'
 include { HOMOPOLYMER_RESOLVE               } from '../modules/homopolymer_resolve'
 include { TRNA_RESCUE                       } from '../modules/trna_rescue'
+include { INFERNAL_CMSEARCH                 } from '../modules/infernal_cmsearch'
+include { TRNA_REALIGN                      } from '../modules/trna_realign'
 include { RRNA_ENDS                         } from '../modules/rrna_ends'
 include { NHMMER_RRNA                       } from '../modules/nhmmer_rrna'
+include { MINIPROT_ALIGN                    } from '../modules/miniprot_align'
+include { GENE_ENDS                         } from '../modules/gene_ends'
+include { FINAL_ANNOTATION                  } from '../modules/final_annotation'
 include { SAMPLE_SUMMARY                    } from '../modules/sample_summary'
 include { FAILED_SUMMARY                    } from '../modules/failed_summary'
 include { NUMT                              } from '../subworkflows/numt'
@@ -163,14 +168,38 @@ workflow MITONUMT {
         ch_rescue = TRNA_RESCUE.out.report
         ch_versions = ch_versions.mix(TRNA_RESCUE.out.versions)
 
+        // Short tRNAs (CUR-08): on the tRNA-rescue BED when that runs for
+        // the sample, else on MITOS2's.
+        def wants_realign = { meta -> curation_of(meta).trna_realign == true }
+        def mitos_bed = MITOS2_ANNOTATE.out.annotation
+            .map { meta, dir -> [meta, dir.resolve('result.bed')] }
+        def rescued_bed = mitos_bed
+            .filter { meta, bed -> !(curation_of(meta).trna_rescue == true) }
+            .mix(TRNA_RESCUE.out.bed)
+        INFERNAL_CMSEARCH(FINALIZE_MITOGENOME.out.mitogenome
+            .filter { meta, fasta -> wants_realign.call(meta) }, refdata)
+        def realign_in = rescued_bed
+            .filter { meta, bed -> wants_realign.call(meta) }
+            .map { meta, bed -> [meta.id, meta, bed] }
+            .join(TRNASCAN_SE.out.trnas.map { meta, txt, ss -> [meta.id, txt] })
+            .join(INFERNAL_CMSEARCH.out.table.map { meta, tbl -> [meta.id, tbl] })
+            .map { id, meta, bed, txt, tbl -> [meta, bed, txt, tbl] }
+        TRNA_REALIGN(realign_in)
+        ch_versions = ch_versions
+            .mix(INFERNAL_CMSEARCH.out.versions)
+            .mix(TRNA_REALIGN.out.versions)
+        // The tRNAs as corrected so far: the short-tRNA BED when that runs,
+        // else the tRNA-rescue BED, else MITOS2's.
+        def trna_bed = rescued_bed
+            .filter { meta, bed -> !wants_realign.call(meta) }
+            .mix(TRNA_REALIGN.out.bed)
+
         // rRNA ends (CUR-03): on the tRNA-rescue BED when that runs for
         // the sample, else on MITOS2's.
+        // With curation.trna_realign: on the short-tRNA BED (CUR-08).
         def wants_rrna = { meta -> curation_of(meta).rrna_ends == true }
-        def rrna_in = TRNA_RESCUE.out.bed
+        def rrna_in = trna_bed
             .filter { meta, bed -> wants_rrna.call(meta) }
-            .mix(MITOS2_ANNOTATE.out.annotation
-                .filter { meta, dir -> wants_rrna.call(meta) && !(curation_of(meta).trna_rescue == true) }
-                .map { meta, dir -> [meta, dir.resolve('result.bed')] })
         // with --rrna_hmms, the profiles set the ends no tRNA fixes
         def rrna_tables = channel.empty()
         if (params.rrna_hmms) {
@@ -187,14 +216,38 @@ workflow MITONUMT {
         RRNA_ENDS(rrna_with_tables)
         ch_versions = ch_versions.mix(RRNA_ENDS.out.versions)
 
-        // The final annotation's BED, per sample (NUM-03): the rRNA-ends
-        // BED when that runs, else the tRNA-rescue BED, else MITOS2's.
-        ch_beds = MITOS2_ANNOTATE.out.annotation
-            .map { meta, dir -> [meta.id, meta, dir.resolve('result.bed')] }
-            .join(TRNA_RESCUE.out.bed.map { meta, bed -> [meta.id, bed] }, remainder: true)
-            .join(RRNA_ENDS.out.bed.map { meta, bed -> [meta.id, bed] }, remainder: true)
-            .filter { row -> row[1] != null }
-            .map { id, meta, mitos, rescued, rrna -> [meta, rrna ?: rescued ?: mitos] }
+        // Gene boundaries (CUR-07): on the last corrected BED, the rRNA-ends
+        // BED when that runs, else the tRNAs as corrected so far.
+        def wants_genes = { meta -> curation_of(meta).gene_ends == true }
+        def rrna_bed = trna_bed
+            .filter { meta, bed -> !wants_rrna.call(meta) }
+            .mix(RRNA_ENDS.out.bed)
+        MINIPROT_ALIGN(FINALIZE_MITOGENOME.out.mitogenome
+            .filter { meta, fasta -> wants_genes.call(meta) }, baits)
+        def genes_in = FINALIZE_MITOGENOME.out.mitogenome
+            .filter { meta, fasta -> wants_genes.call(meta) }
+            .map { meta, fasta -> [meta.id, meta, fasta] }
+            .join(rrna_bed.map { meta, bed -> [meta.id, bed] })
+            .join(MINIPROT_ALIGN.out.gff.map { meta, gff -> [meta.id, gff] })
+            .map { id, meta, fasta, bed, gff -> [meta, fasta, bed, gff] }
+        GENE_ENDS(genes_in, baits)
+        ch_versions = ch_versions
+            .mix(MINIPROT_ALIGN.out.versions)
+            .mix(GENE_ENDS.out.versions)
+
+        // Final annotation (CUR-09): the last BED of the chain, for every
+        // annotated sample.
+        FINAL_ANNOTATION(FINALIZE_MITOGENOME.out.mitogenome
+            .map { meta, fasta -> [meta.id, meta, fasta] }
+            .join(rrna_bed
+                .filter { meta, bed -> !wants_genes.call(meta) }
+                .mix(GENE_ENDS.out.bed)
+                .map { meta, bed -> [meta.id, bed] })
+            .map { id, meta, fasta, bed -> [meta, fasta, bed] })
+        ch_versions = ch_versions.mix(FINAL_ANNOTATION.out.versions)
+
+        // The final annotation's BED, per sample (NUM-03): <sample>.mitogenome.bed (CUR-09).
+        ch_beds = FINAL_ANNOTATION.out.bed
     }
 
     // Curation (M3), per platform entry: the homopolymer table (CUR-01) on

@@ -125,6 +125,7 @@ expected_for() {
         echo "FINALIZE_MITOGENOME 1"
         echo "MITOS2_ANNOTATE 1"
         echo "TRNASCAN_SE 1"
+        echo "FINAL_ANNOTATION 1"   # CUR-09: every annotated sample
         if [[ "${homopolymers}" == "true" ]] ; then
             printf '%s\n' "MINIMAP2_CS 1" "HOMOPOLYMER_TABLE 1"   # CUR-01
         fi

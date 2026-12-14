@@ -5,6 +5,35 @@ All notable changes to nf-mitonumt are listed here. Versions follow
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 
+## [Unreleased]
+
+### Added
+
+- `<sample>/<sample>.mitogenome.bed`, next to the mitogenome, whenever
+  annotation is on: MITOS2's annotation with the curation corrections
+  that ran (tRNA rescue, short tRNAs, rRNA ends, gene ends, in that
+  order), without MITOS2's `OH_*` origin calls, with a `control_region`
+  row over the longest stretch the annotation leaves empty (`CUR-09`,
+  D39).
+- Curation module `trna_realign`: a tRNA MITOS2 calls shorter than 60 bp
+  takes tRNAscan-SE's call of the same name, else the span its own MITOS2
+  covariance model finds (Infernal 1.1.5 `cmsearch`, a new pinned
+  environment); one still short is flagged (`CUR-08`). Off by default.
+- Curation module `gene_ends`: each protein-coding gene's start and end
+  from the bait proteins aligned by miniprot 0.18 (a new pinned
+  environment) with the sample's genetic code; a gene runs from the start
+  codon the proteins point to, to its stop codon, or to an incomplete T /
+  TA stop before the next tRNA on its strand or after the end of
+  full-length proteins; frameshifted genes are left as they are
+  (`CUR-07`). Off by default.
+
+### Changed
+
+- With `trna_realign`, the rRNA ends (`CUR-03`) read the short-tRNA BED.
+- The NUMT landscape reads the final annotation, `<sample>.mitogenome.bed`
+  (`NUM-03`).
+
+
 ## [1.0.1] - 2026-12-14
 
 ### Fixed
